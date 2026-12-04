@@ -123,7 +123,7 @@ export class AlranRuntime implements vscode.Disposable {
     const config = this.configuration;
     return {
       enterWhileRunning: config.get<'steer' | 'queue'>('chat.enterWhileRunning', 'steer'),
-      showThinking: config.get('chat.showThinking', true),
+      detail: config.get<'compact' | 'detailed'>('chat.detail', 'compact'),
       includeActiveFile: config.get('context.includeActiveFile', true),
       sendShortcut: config.get<'enter' | 'ctrlEnter'>('chat.sendShortcut', 'enter'),
     };

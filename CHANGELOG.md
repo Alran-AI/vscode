@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0
+
+The transcript now reads like the terminal UI does: runs of shell commands, file edits and reads/searches fold into a single line, and file edits carry their diff stats right on that line. A new `alran.chat.detail` setting (compact, the default, or detailed) controls how much the transcript shows. The model's reasoning is no longer rendered anywhere in the chat — detailed mode at most adds a one-line "Thinking…" status.
+
+### Changed
+
+- **Activity groups in the transcript.** Three or more consecutive reads/searches fold into one line (`Read 4 files, searched 2 times`), as before; two or more shell commands now fold too (`Ran 3 shell commands`, `Running 1 shell command` while one is in flight), and two or more file changes fold with the aggregated diff stats on the header (`Edited 2 files`, `Wrote 3 files` for new files, `+12 −4`). Each group opens into the individual calls, and each call keeps its diff, failure line, and open-file/open-diff actions. The groups are a view over the session's items — the original events are untouched.
+- **Thinking is a status, not a transcript.** The expandable thought rows are gone. In detailed mode the transcript shows a one-line `Thinking…` / `Thought` status where the model thought; in compact mode it is not shown at all. The reasoning content itself is never rendered.
+- **`alran.chat.detail` replaces `alran.chat.showThinking`.** `compact` (the default) folds activity runs and hides thinking; `detailed` shows every tool call on its own line plus the thinking status line. The old `alran.chat.showThinking` setting no longer exists; set `alran.chat.detail` instead.
+- The Changes tab (session file diffs with one-click revert) is unchanged and remains the place to review what a turn did to your files.
+
 ## 1.1.0
 
 The VS Code extension now uses Alran Runtime's durable ACP queue for text-only messages. It synchronizes queue state on attach and as the Runtime changes it, and supports editing, deleting and sending queued messages immediately. Older CLIs retain the local queue; prompts with file or image attachments also stay in the local queue because ACP's queue API accepts text only.

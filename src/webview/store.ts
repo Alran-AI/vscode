@@ -50,7 +50,7 @@ let state: ChatState = {
   badges: { changes: 0, agents: 0 },
   preferences: {
     enterWhileRunning: 'steer',
-    showThinking: true,
+    detail: 'compact',
     includeActiveFile: true,
     sendShortcut: 'enter',
   },

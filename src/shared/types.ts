@@ -329,7 +329,8 @@ export type AccountView =
 
 export interface ChatPreferences {
   readonly enterWhileRunning: 'steer' | 'queue';
-  readonly showThinking: boolean;
+  /** Compact folds tool runs into one line and hides thinking; detailed shows every call plus a thinking status line. */
+  readonly detail: 'compact' | 'detailed';
   readonly includeActiveFile: boolean;
   readonly sendShortcut: 'enter' | 'ctrlEnter';
 }
