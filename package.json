@@ -2,7 +2,7 @@
   "name": "alran-vscode",
   "displayName": "Alran Code",
   "description": "Ottili's AI coding agent for VS Code. Describe a task and it plans it, edits the files, runs your tests and keeps going — with Ottili Werk, Claude or your own model. Needs the Alran Code CLI.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "publisher": "ottili",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -901,10 +901,18 @@
           "default": "enter",
           "description": "Key that sends a message. The other combination inserts a new line."
         },
-        "alran.chat.showThinking": {
-          "type": "boolean",
-          "default": true,
-          "description": "Show the model's reasoning in the transcript."
+        "alran.chat.detail": {
+          "type": "string",
+          "enum": [
+            "compact",
+            "detailed"
+          ],
+          "default": "compact",
+          "enumDescriptions": [
+            "Fold runs of shell commands, edits and reads/searches into single lines; hide the model's thinking.",
+            "Show every tool call on its own line, plus a one-line status when the model thinks."
+          ],
+          "description": "How the transcript shows the agent's work. The model's reasoning is never shown; detailed mode only adds a one-line status."
         },
         "alran.context.includeActiveFile": {
           "type": "boolean",

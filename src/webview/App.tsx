@@ -474,7 +474,7 @@ export function App() {
           <Welcome account={account} />
         )
       ) : (
-        <Transcript items={items} showThinking={preferences.showThinking} busy={status === 'running'} />
+        <Transcript items={items} detail={preferences.detail} busy={status === 'running'} />
       )}
       {meta ? <QueueList meta={meta} /> : null}
       <Composer

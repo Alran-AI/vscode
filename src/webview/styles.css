@@ -623,13 +623,19 @@ button:disabled {
   background: var(--hover);
 }
 
-.thought-text {
-  white-space: pre-wrap;
+/* The model's thinking is a one-line status; its content is never rendered. */
+.thought {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
   color: var(--subtle);
   font-size: 12px;
-  padding: 4px 8px 4px 22px;
-  border-left: 2px solid var(--border);
-  margin-left: 10px;
+  font-style: italic;
+}
+
+.thought-icon {
+  display: flex;
 }
 
 .tool-title {

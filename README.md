@@ -113,7 +113,7 @@ On Windows, `Ctrl+Alt` is the same key as `AltGr`, which types characters such a
 | `alran.appendSystemPrompt`, `alran.appendSystemPromptFile` | Add to the identity prompt |
 | `alran.mcpServers` | MCP servers added to sessions opened from this editor |
 | `alran.chat.enterWhileRunning` | Whether Enter steers or queues during a task |
-| `alran.chat.sendShortcut`, `alran.chat.showThinking` | Composer and transcript behaviour |
+| `alran.chat.sendShortcut`, `alran.chat.detail` | Composer and transcript behaviour (compact folds runs of tool calls into one line; detailed shows each call) |
 | `alran.context.includeActiveFile` | Share the current file by default |
 | `alran.notifications.when`, `alran.notifications.events` | Notifications, matching the terminal UI's options |
 | `alran.confirmFullAccess` | Confirm before enabling Full Access |

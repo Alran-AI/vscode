@@ -15,11 +15,12 @@ import type {
   UserItem,
 } from '../../shared/types';
 import {
-  describeExploration,
+  activityStat,
+  describeActivity,
   formatElapsed,
-  groupExploration,
+  groupActivity,
   patchStat,
-  type ExplorationGroup,
+  type ActivityGroup,
   type TranscriptEntryModel,
 } from '../../shared/ui';
 import { composerEvents, post } from '../store';
@@ -132,15 +133,16 @@ function AssistantMessage({
   );
 }
 
+/**
+ * Thinking is shown as a status line only, never with the reasoning content.
+ * In detailed view it marks where the agent thought; in compact view it is
+ * omitted entirely by the caller.
+ */
 function Thought({ item }: { readonly item: ThoughtItem }) {
-  const [open, setOpen] = useState(false);
   return (
     <div class="thought">
-      <button class="row-button" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <Icon name={open ? 'chevron-down' : 'chevron-right'} />
-        <span>{item.streaming ? 'Thinking…' : 'Thought'}</span>
-      </button>
-      {open ? <div class="thought-text">{item.text}</div> : null}
+      <span class="thought-icon">{item.streaming ? <Icon name="loading" spin /> : <Icon name="lightbulb" />}</span>
+      <span>{item.streaming ? 'Thinking…' : 'Thought'}</span>
     </div>
   );
 }
@@ -245,17 +247,23 @@ function ToolRow({ item, children }: { readonly item: ToolItem; readonly childre
   );
 }
 
-/** A long run of reads and searches, folded into one line that opens into the calls. */
-function Exploration({ group, children }: { readonly group: ExplorationGroup; readonly children: ReadonlyMap<string, readonly ToolItem[]> }) {
+/**
+ * A run of tools in the same family (shell commands, file edits, reads/searches),
+ * folded into one line. The header carries the family label and, for edits,
+ * the aggregated diff stats; opening it reveals the individual calls.
+ */
+function Activity({ group, children }: { readonly group: ActivityGroup; readonly children: ReadonlyMap<string, readonly ToolItem[]> }) {
   const [open, setOpen] = useState(false);
   const running = group.tools.some((tool) => tool.status === 'in_progress' || tool.status === 'pending');
   const failed = group.tools.filter((tool) => tool.status === 'failed').length;
+  const stat = useMemo(() => activityStat(group.tools), [group.tools]);
   return (
-    <div class={`tool exploration${failed ? ' status-failed' : ''}${open ? ' open' : ''}`}>
+    <div class={`tool activity${failed ? ' status-failed' : ''}${open ? ' open' : ''}`}>
       <div class="tool-line">
         <button class="row-button tool-header" onClick={() => setOpen(!open)} aria-expanded={open}>
           <Icon name={open ? 'chevron-down' : 'chevron-right'} />
-          <span class="tool-title">{describeExploration(group.tools)}</span>
+          <span class="tool-title">{describeActivity(group)}</span>
+          {stat ? <DiffStatBadge stat={stat} /> : null}
           {failed ? <span class="tool-count">{failed} failed</span> : null}
           <span class="tool-status">{running ? <Icon name="loading" spin /> : failed ? <Icon name="error" /> : <Icon name="check" />}</span>
         </button>
@@ -559,22 +567,22 @@ const TranscriptEntry = memo(function TranscriptEntry({
   item,
   childTools,
   childrenOf,
-  showThinking,
+  detail,
 }: {
   readonly item: TranscriptEntryModel;
   readonly childTools: readonly ToolItem[];
   readonly childrenOf: ReadonlyMap<string, readonly ToolItem[]>;
-  readonly showThinking: boolean;
+  readonly detail: 'compact' | 'detailed';
 }) {
   switch (item.kind) {
-    case 'exploration':
-      return <Exploration group={item} children={childrenOf} />;
+    case 'activity':
+      return <Activity group={item} children={childrenOf} />;
     case 'user':
       return <UserMessage item={item} />;
     case 'assistant':
       return <AssistantMessage text={item.text} streaming={item.streaming} plain={item.plain === true} />;
     case 'thought':
-      return showThinking ? <Thought item={item} /> : null;
+      return detail === 'detailed' ? <Thought item={item} /> : null;
     case 'tool':
       return <ToolRow item={item} children={childTools} />;
     case 'permission':
@@ -630,11 +638,11 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 export function Transcript({
   items,
-  showThinking,
+  detail,
   busy,
 }: {
   readonly items: readonly TranscriptItem[];
-  readonly showThinking: boolean;
+  readonly detail: 'compact' | 'detailed';
   readonly busy: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -652,8 +660,10 @@ export function Transcript({
     }
     const ids = new Set(items.map((item) => item.id));
     const topLevel = items.filter((item) => !(item.kind === 'tool' && item.parentId && ids.has(item.parentId)));
-    return { entries: groupExploration(topLevel, { skipThoughts: !showThinking }), children: byParent };
-  }, [items, showThinking]);
+    // Compact view folds runs of same-family tools; detailed shows every call on its own row.
+    const options = detail === 'detailed' ? { minimum: Number.POSITIVE_INFINITY } : {};
+    return { entries: groupActivity(topLevel, options), children: byParent };
+  }, [items, detail]);
 
   useEffect(() => {
     const element = scroller.current;
@@ -686,7 +696,7 @@ export function Transcript({
             item={item}
             childTools={item.kind === 'tool' ? (children.get(item.id) ?? NO_CHILDREN) : NO_CHILDREN}
             childrenOf={children}
-            showThinking={showThinking}
+            detail={detail}
           />
         ))}
         {busy ? <Working items={items} /> : null}

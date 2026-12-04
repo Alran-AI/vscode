@@ -1,7 +1,7 @@
 /**
  * Small pure helpers for the chat UI: ranking and highlighting for the `/` and `@` menus, the
- * elapsed-time label, the +/- statistic of an edit and the folding of long runs of read-only tool
- * calls. No `vscode` and no Node imports (see `types.ts`).
+ * elapsed-time label, the +/- statistic of an edit and the folding of long runs of related tool
+ * calls (commands, reads and searches, edits). No `vscode` and no Node imports (see `types.ts`).
  */
 
 import { diffText, patchToDiffLines } from './patch';
@@ -86,48 +86,82 @@ export function textStat(before: string, after: string): DiffStat | undefined {
   return added + removed > 0 ? { added, removed } : undefined;
 }
 
-/** Tools that only look at the project; a long run of them is noise next to an edit. */
-export function isExploration(item: TranscriptItem): item is ToolItem {
-  return item.kind === 'tool' && !item.parentId && (item.toolKind === 'read' || item.toolKind === 'search');
+/** The family of a tool call for activity grouping; `undefined` when it is not groupable. */
+export type ActivityFamily = 'exploration' | 'execute' | 'edit';
+
+/**
+ * Tools that only look at the project, a command on the terminal, or a change to a file. Anything
+ * else (fetches, skills, unknown tools) keeps its own row.
+ */
+export function toolFamily(item: TranscriptItem): ActivityFamily | undefined {
+  if (item.kind !== 'tool' || item.parentId) return undefined;
+  const kind = item.toolKind;
+  const name = item.name.toLowerCase();
+  if (kind === 'read' || kind === 'search' || name === 'read' || name === 'grep' || name === 'glob' || name === 'search') {
+    return 'exploration';
+  }
+  if (kind === 'execute' || name === 'bash' || name === 'shell' || name === 'terminal') return 'execute';
+  if (kind === 'edit' || kind === 'delete' || kind === 'move' || name === 'edit' || name === 'write' || name === 'multi_edit' || name === 'apply_patch') {
+    return 'edit';
+  }
+  return undefined;
 }
 
-export interface ExplorationGroup {
-  readonly kind: 'exploration';
+export interface ActivityGroup {
+  readonly kind: 'activity';
+  readonly family: ActivityFamily;
   /** The id of the first tool, so the group keeps its identity while it grows. */
   readonly id: string;
   readonly tools: readonly ToolItem[];
+  /** Added and removed lines across the group, when any member carried a real diff. */
+  readonly stat?: DiffStat;
 }
 
-export type TranscriptEntryModel = TranscriptItem | ExplorationGroup;
+export type TranscriptEntryModel = TranscriptItem | ActivityGroup;
+
+/** Per-family run length before it becomes a group. */
+const FAMILY_MINIMUM: Readonly<Record<ActivityFamily, number>> = { exploration: 3, execute: 2, edit: 2 };
+
+function isGroupRunning(tools: readonly ToolItem[]): boolean {
+  return tools.some((tool) => tool.status === 'in_progress' || tool.status === 'pending');
+}
 
 /**
- * Folds runs of at least `minimum` consecutive read-only tool calls into one group. Hidden thoughts
- * do not break a run. Everything else keeps its place and its order.
+ * Folds runs of at least the family minimum of consecutive same-family tool calls into one group.
+ * Thoughts do not break a run. Everything else keeps its place and its order. The original items
+ * stay the source of truth; a group is a view over them, rebuilt from the same list on every render.
  */
-export function groupExploration(
+export function groupActivity(
   items: readonly TranscriptItem[],
-  options: { readonly skipThoughts: boolean; readonly minimum?: number },
+  options: { readonly minimum?: number } = {},
 ): TranscriptEntryModel[] {
-  const minimum = options.minimum ?? 3;
   const result: TranscriptEntryModel[] = [];
   let run: ToolItem[] = [];
+  let family: ActivityFamily | undefined;
   let pending: TranscriptItem[] = [];
   const flush = () => {
-    if (run.length >= minimum) {
+    if (run.length > 0 && family && run.length >= (options.minimum ?? FAMILY_MINIMUM[family])) {
       const [first] = run;
-      if (first) result.push({ kind: 'exploration', id: first.id, tools: run });
+      if (first) {
+        const stat = activityStat(run);
+        result.push({ kind: 'activity', family, id: first.id, tools: run, ...(stat ? { stat } : {}) });
+      }
     } else {
       result.push(...run);
     }
     result.push(...pending);
     run = [];
+    family = undefined;
     pending = [];
   };
   for (const item of items) {
-    if (isExploration(item)) {
-      // A thought that sat between two reads stays where it was, after the group.
+    const itemFamily = toolFamily(item);
+    if (itemFamily !== undefined && item.kind === 'tool') {
+      if (family !== undefined && family !== itemFamily) flush();
+      family = itemFamily;
       run.push(item);
-    } else if (options.skipThoughts && item.kind === 'thought' && run.length > 0) {
+    } else if (item.kind === 'thought' && run.length > 0) {
+      // A thought that sat between two calls stays where it was, after the group.
       pending.push(item);
     } else {
       flush();
@@ -136,6 +170,39 @@ export function groupExploration(
   }
   flush();
   return result;
+}
+
+/** A summary such as `Ran 3 shell commands` for a group of tool calls. */
+export function describeActivity(group: Pick<ActivityGroup, 'family' | 'tools'>): string {
+  const tools = group.tools;
+  const count = tools.length;
+  switch (group.family) {
+    case 'exploration':
+      return describeExploration(tools);
+    case 'execute': {
+      const word = count === 1 ? 'shell command' : 'shell commands';
+      return isGroupRunning(tools) ? `Running ${String(count)} ${word}` : `Ran ${String(count)} ${word}`;
+    }
+    case 'edit': {
+      const word = count === 1 ? 'file' : 'files';
+      const verb = isGroupRunning(tools) ? 'Editing' : tools.every((tool) => tool.created) ? 'Wrote' : 'Edited';
+      return `${verb} ${String(count)} ${word}`;
+    }
+  }
+}
+
+/** Added and removed lines across a group of tool calls; `undefined` when none carried a diff. */
+export function activityStat(tools: readonly ToolItem[]): DiffStat | undefined {
+  let added = 0;
+  let removed = 0;
+  for (const tool of tools) {
+    const stat = patchStat(tool.patch);
+    if (stat) {
+      added += stat.added;
+      removed += stat.removed;
+    }
+  }
+  return added + removed > 0 ? { added, removed } : undefined;
 }
 
 /** A summary such as `Read 4 files, searched 2 times` for a group of read-only tool calls. */
