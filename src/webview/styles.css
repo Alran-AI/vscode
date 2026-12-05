@@ -1140,6 +1140,20 @@ kbd {
   border-color: var(--accent);
 }
 
+.composer-input-row {
+  display: flex;
+  align-items: flex-start;
+}
+
+.composer-prompt {
+  flex: none;
+  padding: 7px 0 2px 9px;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--accent);
+  user-select: none;
+}
+
 .composer-input {
   width: 100%;
   border: none;
@@ -1148,7 +1162,7 @@ kbd {
   font: inherit;
   color: var(--vscode-input-foreground);
   background: transparent;
-  padding: 7px 9px 2px;
+  padding: 7px 9px 2px 4px;
   max-height: 240px;
 }
 
@@ -1162,6 +1176,14 @@ kbd {
   flex-wrap: wrap;
   gap: 3px;
   padding: 3px 4px 4px;
+}
+
+/* The one hint: what the keys do right now, only while a turn runs. */
+.composer-hint {
+  color: var(--subtle);
+  font-size: 11px;
+  white-space: nowrap;
+  margin-left: 2px;
 }
 
 .chips {

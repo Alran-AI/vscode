@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
+import { composerHint } from '../../shared/composer';
 import { mergeCommands } from '../../shared/commands';
 import { formatTokensPerSecond } from '../../shared/rate';
 import type {
@@ -406,10 +407,20 @@ export function Composer({
   const usagePercent = usage && usage.size > 0 ? Math.round((usage.used / usage.size) * 100) : undefined;
   const busyAction = preferences.enterWhileRunning === 'steer' ? 'steer' : 'queue';
   const modifier = IS_MAC ? 'Cmd' : 'Ctrl';
+  // What the keys do right now, in the TUI's words: the one hint in the footer.
+  const hint = composerHint({
+    busy,
+    hasDraft: text.trim().length > 0 || attachments.length > 0,
+    enterWhileRunning: preferences.enterWhileRunning,
+    sendShortcut: preferences.sendShortcut,
+    modifier,
+  });
   const placeholder = disabled
     ? 'Connect Alran Code above to start'
     : busy
-      ? `Send to ${busyAction} the running task (${modifier}+Enter to ${busyAction === 'steer' ? 'queue' : 'steer'})`
+      ? busyAction === 'steer'
+        ? 'Type to steer the running task'
+        : 'Type to queue for the next turn'
       : preferences.sendShortcut === 'ctrlEnter'
         ? `Ask Alran. @ for context, / for commands, ${modifier}+Enter to send`
         : 'Ask Alran. @ for context, / for commands';
@@ -486,27 +497,30 @@ export function Composer({
             ))}
           </div>
         ) : null}
-        <textarea
-          ref={textarea}
-          class="composer-input"
-          rows={1}
-          value={text}
-          disabled={disabled}
-          placeholder={placeholder}
-          aria-label="Message Alran"
-          onInput={(event) => {
-            const element = event.target as HTMLTextAreaElement;
-            setText(element.value);
-            setCursor(element.selectionStart);
-            setMenuDismissed(false);
-            setMenuIndex(0);
-            historyIndex.current = null;
-          }}
-          onKeyUp={(event) => setCursor((event.target as HTMLTextAreaElement).selectionStart)}
-          onClick={(event) => setCursor((event.target as HTMLTextAreaElement).selectionStart)}
-          onKeyDown={onKeyDown}
-          onPaste={onPaste}
-        />
+        <div class="composer-input-row">
+          <span class="composer-prompt" aria-hidden="true">&gt;</span>
+          <textarea
+            ref={textarea}
+            class="composer-input"
+            rows={1}
+            value={text}
+            disabled={disabled}
+            placeholder={placeholder}
+            aria-label="Message Alran"
+            onInput={(event) => {
+              const element = event.target as HTMLTextAreaElement;
+              setText(element.value);
+              setCursor(element.selectionStart);
+              setMenuDismissed(false);
+              setMenuIndex(0);
+              historyIndex.current = null;
+            }}
+            onKeyUp={(event) => setCursor((event.target as HTMLTextAreaElement).selectionStart)}
+            onClick={(event) => setCursor((event.target as HTMLTextAreaElement).selectionStart)}
+            onKeyDown={onKeyDown}
+            onPaste={onPaste}
+          />
+        </div>
         <div class="composer-footer">
           <button class="icon-button" title="Attach files or images" aria-label="Attach files or images" disabled={disabled} onClick={() => post({ type: 'pickAttachment' })}>
             <Icon name="add" />
@@ -530,6 +544,7 @@ export function Composer({
           {effortOption ? <ConfigSelect option={effortOption} icon="lightbulb" /> : null}
           {permissionOption ? <ConfigSelect option={permissionOption} icon="shield" /> : null}
           <span class="spacer" />
+          {hint ? <span class="composer-hint">{hint}</span> : null}
           {meta?.outputRate ? (
             <span
               class={`rate-meter${meta.outputRate.live ? ' live' : ''}`}
