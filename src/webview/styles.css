@@ -1844,6 +1844,21 @@ button.account-line:hover {
   opacity: 0.85;
 }
 
+/* A wave is a muted summary of a run of tool calls; the counts stay quiet, the state says itself. */
+.wave-summary {
+  color: var(--subtle);
+}
+
+/* A failed call never folds into the wave's summary: it keeps its own red line. */
+.wave-failure {
+  margin: 0 0 2px 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--error);
+}
+
 /* ---- More actions menu ---- */
 .dropdown {
   max-height: calc(100vh - 44px);

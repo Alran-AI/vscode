@@ -15,11 +15,14 @@ import type {
   UserItem,
 } from '../../shared/types';
 import {
-  describeExploration,
+  failedCauseLine,
   formatElapsed,
-  groupExploration,
+  groupToolWaves,
   patchStat,
-  type ExplorationGroup,
+  describeWave,
+  waveDiffStat,
+  waveFailureLines,
+  type WaveGroup,
   type TranscriptEntryModel,
 } from '../../shared/ui';
 import { composerEvents, post } from '../store';
@@ -171,17 +174,13 @@ function inputPreview(item: ToolItem): string | undefined {
   return JSON.stringify(item.input, null, 2);
 }
 
-function firstLine(text: string | undefined): string | undefined {
-  const line = text?.split('\n').find((candidate) => candidate.trim() !== '');
-  return line ? line.trim().slice(0, 200) : undefined;
-}
-
 function ToolRow({ item, children }: { readonly item: ToolItem; readonly children: readonly ToolItem[] }) {
   const [open, setOpen] = useState(false);
   const preview = inputPreview(item);
   const stat = useMemo(() => patchStat(item.patch), [item.patch]);
-  // A failed call says why in one line, without opening it.
-  const failure = item.status === 'failed' ? firstLine(item.output) : undefined;
+  // A failed call says why in one line, without opening it: the last line that looks like the
+  // error, since error output ends with the message that matters.
+  const failure = item.status === 'failed' ? failedCauseLine(item.output) : undefined;
   const failedChildren = children.filter((child) => child.status === 'failed').length;
   const hasDetail =
     preview !== undefined || !!item.output || !!item.patch || item.blocks.length > 0 || children.length > 0;
@@ -245,21 +244,32 @@ function ToolRow({ item, children }: { readonly item: ToolItem; readonly childre
   );
 }
 
-/** A long run of reads and searches, folded into one line that opens into the calls. */
-function Exploration({ group, children }: { readonly group: ExplorationGroup; readonly children: ReadonlyMap<string, readonly ToolItem[]> }) {
+/**
+ * A run of tool calls, folded into one muted line that opens into the calls. Failed calls never
+ * fold into the summary: each keeps its own red line under the header.
+ */
+function Wave({ group, children }: { readonly group: WaveGroup; readonly children: ReadonlyMap<string, readonly ToolItem[]> }) {
   const [open, setOpen] = useState(false);
   const running = group.tools.some((tool) => tool.status === 'in_progress' || tool.status === 'pending');
-  const failed = group.tools.filter((tool) => tool.status === 'failed').length;
+  const failed = group.tools.some((tool) => tool.status === 'failed');
+  const stat = waveDiffStat(group.tools);
+  const failures = waveFailureLines(group.tools);
   return (
-    <div class={`tool exploration${failed ? ' status-failed' : ''}${open ? ' open' : ''}`}>
+    <div class={`tool wave${failed ? ' status-failed' : ''}${open ? ' open' : ''}`}>
       <div class="tool-line">
         <button class="row-button tool-header" onClick={() => setOpen(!open)} aria-expanded={open}>
           <Icon name={open ? 'chevron-down' : 'chevron-right'} />
-          <span class="tool-title">{describeExploration(group.tools)}</span>
-          {failed ? <span class="tool-count">{failed} failed</span> : null}
+          <span class="tool-title wave-summary">{describeWave(group.tools)}</span>
+          {stat ? <DiffStatBadge stat={stat} /> : null}
           <span class="tool-status">{running ? <Icon name="loading" spin /> : failed ? <Icon name="error" /> : <Icon name="check" />}</span>
         </button>
       </div>
+      {failures.map((failure) => (
+        <div key={failure.toolId} class="wave-failure" title={failure.cause}>
+          ✕ {failure.label}
+          {failure.cause ? ` · ${failure.cause}` : ''}
+        </div>
+      ))}
       {open ? (
         <div class="tool-body">
           {group.tools.map((tool) => (
@@ -567,8 +577,8 @@ const TranscriptEntry = memo(function TranscriptEntry({
   readonly showThinking: boolean;
 }) {
   switch (item.kind) {
-    case 'exploration':
-      return <Exploration group={item} children={childrenOf} />;
+    case 'wave':
+      return <Wave group={item} children={childrenOf} />;
     case 'user':
       return <UserMessage item={item} />;
     case 'assistant':
@@ -652,7 +662,7 @@ export function Transcript({
     }
     const ids = new Set(items.map((item) => item.id));
     const topLevel = items.filter((item) => !(item.kind === 'tool' && item.parentId && ids.has(item.parentId)));
-    return { entries: groupExploration(topLevel, { skipThoughts: !showThinking }), children: byParent };
+    return { entries: groupToolWaves(topLevel, { skipThoughts: !showThinking }), children: byParent };
   }, [items, showThinking]);
 
   useEffect(() => {

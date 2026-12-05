@@ -5,6 +5,7 @@
  */
 
 import { diffText, patchToDiffLines } from './patch';
+import { describeTool } from './model';
 import type { ToolItem, TranscriptItem } from './types';
 
 /**
@@ -86,36 +87,37 @@ export function textStat(before: string, after: string): DiffStat | undefined {
   return added + removed > 0 ? { added, removed } : undefined;
 }
 
-/** Tools that only look at the project; a long run of them is noise next to an edit. */
-export function isExploration(item: TranscriptItem): item is ToolItem {
-  return item.kind === 'tool' && !item.parentId && (item.toolKind === 'read' || item.toolKind === 'search');
+/** A top-level tool call, of any kind: a wave member. */
+export function isWaveTool(item: TranscriptItem): item is ToolItem {
+  return item.kind === 'tool' && !item.parentId;
 }
 
-export interface ExplorationGroup {
-  readonly kind: 'exploration';
+export interface WaveGroup {
+  readonly kind: 'wave';
   /** The id of the first tool, so the group keeps its identity while it grows. */
   readonly id: string;
   readonly tools: readonly ToolItem[];
 }
 
-export type TranscriptEntryModel = TranscriptItem | ExplorationGroup;
+export type TranscriptEntryModel = TranscriptItem | WaveGroup;
 
 /**
- * Folds runs of at least `minimum` consecutive read-only tool calls into one group. Hidden thoughts
- * do not break a run. Everything else keeps its place and its order.
+ * Folds runs of at least `minimum` consecutive tool calls, of any kind, into one wave. Hidden
+ * thoughts do not break a run. Everything else (messages, cards) keeps its place and its order.
+ * Two or more calls read as one summary row; a lone call keeps its individual presentation.
  */
-export function groupExploration(
+export function groupToolWaves(
   items: readonly TranscriptItem[],
   options: { readonly skipThoughts: boolean; readonly minimum?: number },
 ): TranscriptEntryModel[] {
-  const minimum = options.minimum ?? 3;
+  const minimum = options.minimum ?? 2;
   const result: TranscriptEntryModel[] = [];
   let run: ToolItem[] = [];
   let pending: TranscriptItem[] = [];
   const flush = () => {
     if (run.length >= minimum) {
       const [first] = run;
-      if (first) result.push({ kind: 'exploration', id: first.id, tools: run });
+      if (first) result.push({ kind: 'wave', id: first.id, tools: run });
     } else {
       result.push(...run);
     }
@@ -124,8 +126,8 @@ export function groupExploration(
     pending = [];
   };
   for (const item of items) {
-    if (isExploration(item)) {
-      // A thought that sat between two reads stays where it was, after the group.
+    if (isWaveTool(item)) {
+      // A thought that sat between two calls stays where it was, after the group.
       run.push(item);
     } else if (options.skipThoughts && item.kind === 'thought' && run.length > 0) {
       pending.push(item);
@@ -138,13 +140,95 @@ export function groupExploration(
   return result;
 }
 
-/** A summary such as `Read 4 files, searched 2 times` for a group of read-only tool calls. */
-export function describeExploration(tools: readonly ToolItem[]): string {
-  const searches = tools.filter((tool) => tool.toolKind === 'search').length;
-  const reads = tools.length - searches;
-  const parts: string[] = [];
-  if (reads > 0) parts.push(`read ${String(reads)} file${reads === 1 ? '' : 's'}`);
-  if (searches > 0) parts.push(`searched ${String(searches)} time${searches === 1 ? '' : 's'}`);
-  const text = parts.join(', ');
-  return text.charAt(0).toUpperCase() + text.slice(1);
+interface WavePartPresentation {
+  readonly done: string;
+  readonly running: string;
+  readonly singular: string;
+  readonly plural: string;
+}
+
+const WAVE_PARTS: Readonly<Record<string, WavePartPresentation>> = {
+  execute: { done: 'Ran', running: 'Running', singular: 'command', plural: 'commands' },
+  edit: { done: 'Edited', running: 'Editing', singular: 'file', plural: 'files' },
+  read: { done: 'Read', running: 'Reading', singular: 'file', plural: 'files' },
+  search: { done: 'Searched', running: 'Searching', singular: 'time', plural: 'times' },
+  fetch: { done: 'Fetched', running: 'Fetching', singular: 'time', plural: 'times' },
+};
+
+const WAVE_PART_OTHER: WavePartPresentation = { done: 'Ran', running: 'Running', singular: 'tool', plural: 'tools' };
+
+/**
+ * The wave's single muted summary: one part per kind of work, in first-appearance order
+ * (`Read 2 files · Ran 1 command`). A kind that is still running uses its running verb. Failed
+ * calls never fold into the summary; each gets its own red line.
+ */
+export function describeWave(tools: readonly ToolItem[]): string {
+  const parts = new Map<string, ToolItem[]>();
+  for (const tool of tools) {
+    if (tool.status === 'failed') continue;
+    const part = parts.get(tool.toolKind);
+    if (part) part.push(tool);
+    else parts.set(tool.toolKind, [tool]);
+  }
+  return [...parts.entries()]
+    .map(([kind, partTools]) => {
+      const presentation = WAVE_PARTS[kind] ?? WAVE_PART_OTHER;
+      const running = partTools.some((tool) => tool.status === 'in_progress' || tool.status === 'pending');
+      const noun = partTools.length === 1 ? presentation.singular : presentation.plural;
+      return `${running ? presentation.running : presentation.done} ${String(partTools.length)} ${noun}`;
+    })
+    .join(' · ');
+}
+
+/** The +/− totals of every patch in the wave; `undefined` when no call carried a diff. */
+export function waveDiffStat(tools: readonly ToolItem[]): DiffStat | undefined {
+  let added = 0;
+  let removed = 0;
+  for (const tool of tools) {
+    const stat = patchStat(tool.patch);
+    if (!stat) continue;
+    added += stat.added;
+    removed += stat.removed;
+  }
+  return added + removed > 0 ? { added, removed } : undefined;
+}
+
+const ERRORISH_LINE_PATTERN =
+  /error|fail|exception|denied|enoent|cannot|refused|panic|traceback|unhandled|no such file|usage:|abort|not iterable/iu;
+
+/**
+ * The most informative line of a failed tool's output: the last line that looks like an error
+ * message, falling back to the last visible line. Error output conventionally ends with the
+ * message that matters.
+ */
+export function failedCauseLine(output: string | undefined): string | undefined {
+  const lines = (output ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+  if (lines.length === 0) return undefined;
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    const line = lines[index] ?? '';
+    if (ERRORISH_LINE_PATTERN.test(line)) return line.slice(0, 200);
+  }
+  const last = lines[lines.length - 1] ?? '';
+  return last === '' ? undefined : last.slice(0, 200);
+}
+
+export interface WaveFailureLine {
+  readonly toolId: string;
+  /** One-line human title of the call, e.g. `Search foo` or `Run npm test`. */
+  readonly label: string;
+  /** Why it failed, in one line, when the output says so. */
+  readonly cause?: string;
+}
+
+/** The red lines under a wave's summary: one per failed call, in the order the calls ran. */
+export function waveFailureLines(tools: readonly ToolItem[]): WaveFailureLine[] {
+  return tools
+    .filter((tool) => tool.status === 'failed')
+    .map((tool) => {
+      const cause = failedCauseLine(tool.output);
+      return { toolId: tool.id, label: describeTool(tool), ...(cause ? { cause } : {}) };
+    });
 }
