@@ -600,52 +600,14 @@ const TranscriptEntry = memo(function TranscriptEntry({
 
 const NO_CHILDREN: readonly ToolItem[] = [];
 
-/** What Alran is doing right now, in a few words. */
-function currentActivity(items: readonly TranscriptItem[]): string {
-  for (let index = items.length - 1; index >= 0; index -= 1) {
-    const item = items[index];
-    if (!item) continue;
-    // A running tool names itself in its own row; the line below only adds the time.
-    if (item.kind === 'tool' && (item.status === 'in_progress' || item.status === 'pending')) return 'Working';
-    if (item.kind === 'permission' || item.kind === 'question') {
-      if (!item.resolution) return 'Waiting for you';
-    } else if (item.kind === 'thought' && item.streaming) return 'Thinking';
-    else if (item.kind === 'assistant' && item.streaming) return 'Writing';
-    else if (item.kind === 'user') break;
-  }
-  return 'Working';
-}
-
-function Working({ items }: { readonly items: readonly TranscriptItem[] }) {
-  const started = useRef(Date.now());
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  // From the question this run answers when the clocks agree; otherwise from when it was first seen.
-  const lastQuestion = [...items].reverse().find((item) => item.kind === 'user' && !item.steered);
-  const asked = lastQuestion?.timestamp;
-  const since = asked !== undefined && now - asked >= 0 && now - asked < 6 * 3_600_000 ? asked : started.current;
-  return (
-    <div class="working" role="status">
-      <AlranMark live size={20} />
-      <span class="working-activity">{currentActivity(items)}…</span>
-      <span class="working-time">{formatElapsed(now - since)}</span>
-    </div>
-  );
-}
-
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 export function Transcript({
   items,
   showThinking,
-  busy,
 }: {
   readonly items: readonly TranscriptItem[];
   readonly showThinking: boolean;
-  readonly busy: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const stuckToBottom = useRef(true);
@@ -699,7 +661,6 @@ export function Transcript({
             showThinking={showThinking}
           />
         ))}
-        {busy ? <Working items={items} /> : null}
       </div>
       {!atBottom ? (
         <button class={`jump-latest${waiting ? ' waiting' : ''}`} onClick={jumpToLatest}>

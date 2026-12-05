@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { describeStartupFailure } from '../shared/errors';
 import type { AccountView, ConnectionState, GoalView, SessionMeta, TabView } from '../shared/types';
 import { Composer } from './components/Composer';
+import { LiveAgentArea } from './components/LiveArea';
 import { AlranMark } from './components/Mark';
 import { PageNav, PagePanel, type ChatActivity } from './components/Pages';
 import { Icon, Transcript } from './components/Transcript';
@@ -173,20 +174,6 @@ function GoalBar({ goal }: { readonly goal: GoalView }) {
       <button class="icon-button" title="Clear Goal" onClick={() => post({ type: 'goal', operation: { op: 'clear' } })}>
         <Icon name="close" />
       </button>
-    </div>
-  );
-}
-
-function DelegationBar({ meta }: { readonly meta: SessionMeta }) {
-  const active = meta.delegation.filter((member) => member.status === 'running' || member.status === 'queued');
-  if (active.length === 0) return null;
-  return (
-    <div class="delegation-bar">
-      <Icon name="loading" spin />
-      <span>{active.length} sub-agent{active.length === 1 ? '' : 's'} running</span>
-      <span class="spacer" />
-      <button class="link-button" onClick={() => openPage('agents')}>Show</button>
-      <button class="link-button" onClick={() => post({ type: 'stopDelegation' })}>Stop all</button>
     </div>
   );
 }
@@ -443,7 +430,6 @@ export function App() {
       <PageNav page={page} badges={badges} activity={activity} onOpen={openPage} />
       <Header tabs={tabs} {...(activeId ? { activeId } : {})} surface={surface} />
       {meta?.goal ? <GoalBar goal={meta.goal} /> : null}
-      {meta ? <DelegationBar meta={meta} /> : null}
       {connection.state === 'auth-required' && hasConversation ? (
         <div class="delegation-bar warning">
           <Icon name="account" /> Sign in to continue this session.
@@ -474,9 +460,10 @@ export function App() {
           <Welcome account={account} />
         )
       ) : (
-        <Transcript items={items} showThinking={preferences.showThinking} busy={status === 'running'} />
+        <Transcript items={items} showThinking={preferences.showThinking} />
       )}
       {meta ? <QueueList meta={meta} /> : null}
+      {meta ? <LiveAgentArea key={activeId ?? 'none'} meta={meta} items={items} /> : null}
       <Composer
         key={activeId ?? 'none'}
         sessionId={activeId}
