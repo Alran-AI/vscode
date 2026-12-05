@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import type { ThoughtItem, ToolItem, TranscriptItem } from '../../src/shared/types';
 import {
-  describeExploration,
+  describeWave,
+  failedCauseLine,
   formatElapsed,
-  groupExploration,
+  groupToolWaves,
   patchStat,
   rankByQuery,
   splitMatch,
   textStat,
+  waveDiffStat,
+  waveFailureLines,
 } from '../../src/shared/ui';
 
 function tool(id: string, toolKind: string, extra: Partial<ToolItem> = {}): ToolItem {
@@ -90,56 +93,120 @@ describe('patchStat', () => {
   });
 });
 
-describe('groupExploration', () => {
-  const group = (items: readonly TranscriptItem[], skipThoughts = false) => groupExploration(items, { skipThoughts });
+describe('groupToolWaves', () => {
+  const group = (items: readonly TranscriptItem[], skipThoughts = false) => groupToolWaves(items, { skipThoughts });
   const shape = (entries: ReturnType<typeof group>) =>
-    entries.map((entry) => (entry.kind === 'exploration' ? `[${entry.tools.map((item) => item.id).join(',')}]` : entry.id));
+    entries.map((entry) => (entry.kind === 'wave' ? `[${entry.tools.map((item) => item.id).join(',')}]` : entry.id));
 
-  it('folds three or more consecutive reads and searches', () => {
-    const items = [tool('a', 'read'), tool('b', 'search'), tool('c', 'read'), tool('d', 'edit')];
-    expect(shape(group(items))).toEqual(['[a,b,c]', 'd']);
-  });
-
-  it('leaves a short run alone', () => {
-    const items = [tool('a', 'read'), tool('b', 'read'), tool('c', 'edit')];
-    expect(shape(group(items))).toEqual(['a', 'b', 'c']);
-  });
-
-  it('is broken by anything that is not a read-only tool', () => {
-    const items = [tool('a', 'read'), tool('b', 'read'), tool('x', 'execute'), tool('c', 'read'), tool('d', 'read')];
-    expect(shape(group(items))).toEqual(['a', 'b', 'x', 'c', 'd']);
-  });
-
-  it('keeps a group that is still running together with its finished calls', () => {
-    const items = [tool('a', 'read'), tool('b', 'read'), tool('c', 'read', { status: 'in_progress' })];
+  it('folds two or more consecutive tools of any kind', () => {
+    const items = [tool('a', 'read'), tool('b', 'execute'), tool('c', 'edit')];
     expect(shape(group(items))).toEqual(['[a,b,c]']);
   });
 
-  it('does not take child calls of a program run into a group', () => {
-    const items = [tool('a', 'read'), tool('b', 'read', { parentId: 'p' }), tool('c', 'read'), tool('d', 'read')];
-    expect(shape(group(items))).toEqual(['a', 'b', 'c', 'd']);
+  it('leaves a lone tool alone', () => {
+    expect(shape(group([tool('a', 'read')]))).toEqual(['a']);
+  });
+
+  it('is broken by anything that is not a tool call', () => {
+    const assistant: TranscriptItem = { kind: 'assistant', id: 'm', text: '…', streaming: false, timestamp: 0 };
+    const items = [tool('a', 'read'), assistant, tool('b', 'read'), tool('c', 'read')];
+    expect(shape(group(items))).toEqual(['a', 'm', '[b,c]']);
+  });
+
+  it('keeps a wave that is still running together with its finished calls', () => {
+    const items = [tool('a', 'execute'), tool('b', 'read', { status: 'in_progress' })];
+    expect(shape(group(items))).toEqual(['[a,b]']);
+  });
+
+  it('keeps a program and its own run separate from its child calls', () => {
+    const items = [tool('p', 'execute'), tool('a', 'read', { parentId: 'p' }), tool('b', 'read'), tool('c', 'read')];
+    expect(shape(group(items))).toEqual(['p', 'a', '[b,c]']);
   });
 
   it('lets a thought that is not shown sit inside a run', () => {
-    const items = [tool('a', 'read'), thought('t'), tool('b', 'read'), tool('c', 'read')];
-    expect(shape(group(items, true))).toEqual(['[a,b,c]', 't']);
-    expect(shape(group(items, false))).toEqual(['a', 't', 'b', 'c']);
+    const items = [tool('a', 'read'), thought('t'), tool('b', 'read')];
+    expect(shape(group(items, true))).toEqual(['[a,b]', 't']);
+    expect(shape(group(items, false))).toEqual(['a', 't', 'b']);
   });
 
-  it('keeps the id of the first call when the group grows', () => {
+  it('keeps the id of the first call when the wave grows', () => {
+    const two = group([tool('a', 'read'), tool('b', 'read')]);
     const three = group([tool('a', 'read'), tool('b', 'read'), tool('c', 'read')]);
-    const four = group([tool('a', 'read'), tool('b', 'read'), tool('c', 'read'), tool('d', 'read')]);
-    expect(three[0]?.id).toBe(four[0]?.id);
+    expect(two[0]?.id).toBe(three[0]?.id);
   });
 });
 
-describe('describeExploration', () => {
-  it('says how many files were read and how often the code was searched', () => {
-    expect(describeExploration([tool('a', 'read'), tool('b', 'read'), tool('c', 'search')])).toBe(
-      'Read 2 files, searched 1 time',
+describe('describeWave', () => {
+  it('sums up the kinds of work in first-appearance order', () => {
+    expect(describeWave([tool('a', 'read'), tool('b', 'execute'), tool('c', 'read'), tool('d', 'search')])).toBe(
+      'Read 2 files · Ran 1 command · Searched 1 time',
     );
-    expect(describeExploration([tool('a', 'search'), tool('b', 'search')])).toBe('Searched 2 times');
-    expect(describeExploration([tool('a', 'read')])).toBe('Read 1 file');
+    expect(describeWave([tool('a', 'search'), tool('b', 'search')])).toBe('Searched 2 times');
+    expect(describeWave([tool('a', 'move')])).toBe('Ran 1 tool');
+  });
+
+  it('uses the running verb for a kind that is still running', () => {
+    expect(describeWave([tool('a', 'read'), tool('b', 'read', { status: 'in_progress' })])).toBe('Reading 2 files');
+    expect(describeWave([tool('a', 'execute', { status: 'pending' })])).toBe('Running 1 command');
+  });
+
+  it('leaves failed calls out of the summary; they get their own red line', () => {
+    expect(describeWave([tool('a', 'read'), tool('b', 'read', { status: 'failed' })])).toBe('Read 1 file');
+    expect(describeWave([tool('a', 'execute', { status: 'failed' }), tool('b', 'execute', { status: 'in_progress' })])).toBe(
+      'Running 1 command',
+    );
+  });
+});
+
+describe('waveDiffStat', () => {
+  const patch = (added: number, removed: number) =>
+    ['--- a/x.ts', '+++ b/x.ts', '@@ -1 +1 @@', ...Array.from({ length: added }, () => '+new'), ...Array.from({ length: removed }, () => '-old')].join('\n');
+
+  it('adds up the patches of the wave', () => {
+    expect(waveDiffStat([tool('a', 'edit', { patch: patch(2, 1) }), tool('b', 'edit', { patch: patch(1, 0) })])).toEqual({
+      added: 3,
+      removed: 1,
+    });
+  });
+
+  it('is undefined when no call carried a diff', () => {
+    expect(waveDiffStat([tool('a', 'read'), tool('b', 'execute')])).toBeUndefined();
+  });
+});
+
+describe('failedCauseLine', () => {
+  it('takes the last line that looks like an error', () => {
+    expect(failedCauseLine('some output\nTypeError: boom\n    at x')).toBe('TypeError: boom');
+    expect(failedCauseLine('Error: first\nError: second')).toBe('Error: second');
+  });
+
+  it('falls back to the last visible line', () => {
+    expect(failedCauseLine('hello\nworld')).toBe('world');
+    expect(failedCauseLine('error: bad\n\n\n')).toBe('error: bad');
+  });
+
+  it('is undefined for empty output and truncates long lines', () => {
+    expect(failedCauseLine(undefined)).toBeUndefined();
+    expect(failedCauseLine('')).toBeUndefined();
+    expect(failedCauseLine('x'.repeat(400))).toHaveLength(200);
+  });
+});
+
+describe('waveFailureLines', () => {
+  it('names the call and its cause in one line, for every failed call in order', () => {
+    const lines = waveFailureLines([
+      tool('a', 'search', { name: 'grep', title: 'grep', input: { pattern: 'AI SDK|ai-sdk|aisdk' }, status: 'failed', output: 'no matches\n' }),
+      tool('b', 'read'),
+      tool('c', 'execute', { name: 'bash', title: 'bash', input: { command: 'npm test' }, status: 'failed', output: 'exit 1\nError: suite failed' }),
+    ]);
+    expect(lines).toEqual([
+      { toolId: 'a', label: 'Search AI SDK|ai-sdk|aisdk', cause: 'no matches' },
+      { toolId: 'c', label: 'Run npm test', cause: 'Error: suite failed' },
+    ]);
+  });
+
+  it('omits the cause when the output says nothing', () => {
+    expect(waveFailureLines([tool('a', 'read', { status: 'failed' })])).toEqual([{ toolId: 'a', label: 'Read' }]);
   });
 });
 

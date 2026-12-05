@@ -12,6 +12,8 @@
   --success: var(--vscode-testing-iconPassed, #3fb950);
   --error: var(--vscode-errorForeground, #f14c4c);
   --warning: var(--vscode-editorWarning-foreground, #cca700);
+  /* The live agent rail: the Ottili Foundation kit's violet accent, as in the TUI. */
+  --live-rail: #b8a1fb;
   --diff-add: var(--vscode-diffEditor-insertedLineBackground, rgba(46, 160, 67, 0.2));
   --diff-remove: var(--vscode-diffEditor-removedLineBackground, rgba(248, 81, 73, 0.2));
 }
@@ -37,6 +39,7 @@ body.vscode-light {
   --on-ribbon: #ffffff;
   --steel-lo: #2a2d33;
   --steel-hi: #8d97a7;
+  --live-rail: #6227c9;
 }
 
 /* High-contrast themes decide their own colours; the ribbon follows their button colour. */
@@ -49,6 +52,7 @@ body.vscode-high-contrast-light {
   --steel-hi: var(--vscode-foreground);
   /* Lines, chevrons and marks use the theme's contrast border; only fills follow the button colour. */
   --accent: var(--vscode-contrastActiveBorder, var(--vscode-focusBorder, var(--vscode-foreground)));
+  --live-rail: var(--vscode-contrastActiveBorder, var(--vscode-foreground));
 }
 
 * {
@@ -402,28 +406,6 @@ button:disabled {
   margin-top: 2px;
   background: var(--vscode-foreground);
   animation: pulse 1s steps(2) infinite;
-}
-
-.working {
-  color: var(--subtle);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  min-width: 0;
-}
-
-.working-activity {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.working-time {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.8;
 }
 
 /* Markdown */
@@ -1052,6 +1034,92 @@ kbd {
   white-space: nowrap;
 }
 
+/* Live agent area: one rail row for the agent itself, one row per sub-agent, above the composer.
+   The violet rail is the brand mark; the state word says what the colour would. */
+
+.live-area {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px 10px 4px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.live-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.live-rail {
+  color: var(--live-rail);
+  font-weight: 700;
+  flex: none;
+}
+
+.live-state {
+  font-weight: 600;
+  flex: none;
+}
+
+.live-state.running {
+  color: var(--live-rail);
+}
+
+.live-state.stopping {
+  color: var(--error);
+}
+
+.live-state.waiting {
+  color: var(--warning);
+}
+
+.live-state.queued {
+  color: var(--subtle);
+  font-weight: 400;
+}
+
+.live-activity,
+.live-label {
+  color: var(--subtle);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-label {
+  color: var(--vscode-foreground);
+}
+
+.live-subtle {
+  color: var(--subtle);
+}
+
+.live-elapsed {
+  opacity: 0.8;
+  flex: none;
+}
+
+.live-rate {
+  flex: none;
+}
+
+.live-stall {
+  color: var(--warning);
+  flex: none;
+}
+
+.live-actions {
+  display: flex;
+  gap: 10px;
+  padding-left: 22px;
+}
+
 /* Composer */
 
 .composer {
@@ -1072,6 +1140,20 @@ kbd {
   border-color: var(--accent);
 }
 
+.composer-input-row {
+  display: flex;
+  align-items: flex-start;
+}
+
+.composer-prompt {
+  flex: none;
+  padding: 7px 0 2px 9px;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--accent);
+  user-select: none;
+}
+
 .composer-input {
   width: 100%;
   border: none;
@@ -1080,7 +1162,7 @@ kbd {
   font: inherit;
   color: var(--vscode-input-foreground);
   background: transparent;
-  padding: 7px 9px 2px;
+  padding: 7px 9px 2px 4px;
   max-height: 240px;
 }
 
@@ -1094,6 +1176,14 @@ kbd {
   flex-wrap: wrap;
   gap: 3px;
   padding: 3px 4px 4px;
+}
+
+/* The one hint: what the keys do right now, only while a turn runs. */
+.composer-hint {
+  color: var(--subtle);
+  font-size: 11px;
+  white-space: nowrap;
+  margin-left: 2px;
 }
 
 .chips {
@@ -1844,6 +1934,21 @@ button.account-line:hover {
   opacity: 0.85;
 }
 
+/* A wave is a muted summary of a run of tool calls; the counts stay quiet, the state says itself. */
+.wave-summary {
+  color: var(--subtle);
+}
+
+/* A failed call never folds into the wave's summary: it keeps its own red line. */
+.wave-failure {
+  margin: 0 0 2px 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--error);
+}
+
 /* ---- More actions menu ---- */
 .dropdown {
   max-height: calc(100vh - 44px);
@@ -1997,7 +2102,8 @@ button.account-line:hover {
 }
 
 /* Readouts: figures that change are mono with tabular digits, so they do not jitter. */
-.working-time,
+.live-elapsed,
+.live-rate,
 .rate-meter,
 .context-meter,
 .tool-stat,
