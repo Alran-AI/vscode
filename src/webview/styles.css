@@ -3144,3 +3144,12 @@ body.vscode-light .composer-box{ border-color:#E4E5EC; box-shadow:0 2px 10px rgb
 .cap-row .sq{width:8px;height:8px}
 .hbar i{box-shadow:none!important}
 .dot{box-shadow:none!important}
+
+/* skin-v62 — calm washes: the light capability tiles carried an 18% accent wash on
+   every row (3.7k lavender px per page capture, the main violet mass left after v61),
+   and primary buttons were full-strength accent. Tiles now use the neutral button
+   surface like the base rule intended; accent stays for text/icons and real primaries. */
+body.vscode-light .cap-tile{ background:var(--alran-btn2); }
+body.vscode-light .page-capabilities .cap-tile{ background:var(--alran-btn2); }
+body.vscode-light .status-pill.install{ background:color-mix(in srgb,var(--alran-accent) 9%,transparent); }
+body.vscode-light .chip{ background:color-mix(in srgb,var(--alran-accent) 8%,transparent); }
