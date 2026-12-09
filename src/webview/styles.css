@@ -2071,20 +2071,24 @@ button.account-line:hover {
    Tokens derive from the Alran look: accent #6D3FD0, card 10px, btn 8px.
    ====================================================================== */
 :root{
-  --alran-accent:#6D3FD0; --alran-accent-ink:#B79CFF;
-  --alran-shell:var(--vscode-sideBar-background,#17171C);
-  --alran-border:var(--vscode-panel-border,#2D2D36);
-  --alran-border-soft:var(--vscode-panel-border,#25252D);
-  --alran-card:var(--vscode-editorWidget-background,#1F1F26);
-  --alran-muted:var(--vscode-descriptionForeground,#9A9BAB);
+  --alran-accent:#6D3FD0; --alran-accent-strong:#7E52DC; --alran-accent-ink:#B79CFF;
+  /* Hard Alran surfaces (not theme vars): the renders are neutral charcoal, any VSCode theme must not tint the shell navy. */
+  --alran-shell:#17171C;
+  --alran-border:#2D2D36;
+  --alran-border-soft:#25252D;
+  --alran-card:#1F1F26;
+  --alran-well:#121216;
+  --alran-text:#ECECF2;
+  --alran-muted:#9A9BAB;
+  --alran-faint:#6B6C7E;
   --alran-success:#3DD68C; --alran-error:#FF7B7B; --alran-warning:#F2B33D;
-  --alran-btn2:var(--vscode-button-secondaryBackground,#2A2A33);
+  --alran-btn2:#2A2A33;
   --radius-card:10px; --radius-btn:8px; --radius-composer:16px;
   --ease-out:cubic-bezier(.22,1,.36,1);
 }
-body.vscode-light{ --alran-accent-ink:#6D3FD0; --alran-shell:var(--vscode-sideBar-background,#FFFFFF); --alran-border:var(--vscode-panel-border,#E4E5EC); --alran-border-soft:var(--vscode-panel-border,#EEEEF3); --alran-card:var(--vscode-editorWidget-background,#FFFFFF); --alran-muted:var(--vscode-descriptionForeground,#6B6C7E); --alran-success:#1A9E5C; --alran-error:#D13B3B; --alran-warning:#D98A00; --alran-btn2:var(--vscode-button-secondaryBackground,#F1F1F5); --radius-composer:14px; }
-body.vscode-high-contrast,body.vscode-high-contrast-light{ --alran-accent-ink:var(--vscode-focusBorder,#6D3FD0); --alran-border:var(--vscode-panel-border,var(--vscode-foreground)); }
-body{ font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; font-size:13px; background:var(--alran-shell); }
+body.vscode-light{ --alran-accent-ink:#6D3FD0; --alran-shell:#FFFFFF; --alran-border:#E4E5EC; --alran-border-soft:#EEEEF3; --alran-card:#FFFFFF; --alran-well:#F3F3F7; --alran-text:#0F1017; --alran-muted:#6B6C7E; --alran-faint:#9A9BAB; --alran-success:#1A9E5C; --alran-error:#D13B3B; --alran-warning:#D98A00; --alran-btn2:#F1F1F5; --radius-composer:14px; }
+body.vscode-high-contrast,body.vscode-high-contrast-light{ --alran-accent-ink:var(--vscode-focusBorder,#6D3FD0); --alran-shell:var(--vscode-sideBar-background,#17171C); --alran-card:var(--vscode-editorWidget-background,#1F1F26); --alran-text:var(--vscode-foreground,#ECECF2); --alran-border:var(--vscode-panel-border,var(--vscode-foreground)); --alran-muted:var(--vscode-descriptionForeground,#9A9BAB); }
+body{ font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; font-size:13px; background:var(--alran-shell); color:var(--alran-text); }
 :root{ --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace; --radius:10px; --border:var(--alran-border); --subtle:var(--alran-muted); --surface:var(--alran-card); --hover:color-mix(in srgb,var(--alran-accent) 9%,transparent); --focus:var(--alran-accent); --accent:var(--alran-accent-ink); --ribbon:var(--alran-accent); --ribbon-hover:#7E52DC; --on-ribbon:#FFFFFF; --success:var(--alran-success); --error:var(--alran-error); --warning:var(--alran-warning); }
 body.vscode-light{ --ribbon-hover:#5A32B8; --hover:color-mix(in srgb,var(--alran-accent) 8%,#FFFFFF); }
 :focus-visible{ outline:2px solid var(--alran-accent); outline-offset:2px; border-radius:6px; }
@@ -2369,3 +2373,21 @@ body.vscode-light .permission-card:not(.resolved){ background:#FFF9EB; border-co
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
+/* skin-v3 — decisive Alran surfaces: hard charcoal shell, visible violet system, render-accurate density */
+body{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+.app{ background:var(--alran-shell); color:var(--alran-text); }
+.header{ background:var(--alran-shell); border-bottom:1px solid var(--alran-border); }
+.page-nav{ background:var(--alran-shell); border-bottom:1px solid var(--alran-border); }
+.nav-button.active{ background:color-mix(in srgb,var(--alran-accent) 16%,var(--alran-shell)); color:var(--alran-accent-ink); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 38%,var(--alran-shell)); }
+.tab.active{ background:color-mix(in srgb,var(--alran-accent) 14%,var(--alran-shell)); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 34%,var(--alran-shell)); }
+.button.primary,.composer-send{ background:var(--alran-accent); color:#fff; box-shadow:0 2px 10px color-mix(in srgb,var(--alran-accent) 45%,transparent); }
+.button.primary:hover,.composer-send:hover{ background:var(--alran-accent-strong); }
+.card,.starter,.failure-card{ background:var(--alran-card); border:1px solid var(--alran-border); box-shadow:0 1px 2px rgba(0,0,0,.18); }
+.starter:hover{ border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border)); transform:translateY(-1px); }
+.starter-icon,.suggestion-icon,.icon-tile{ background:color-mix(in srgb,var(--alran-accent) 16%,var(--alran-shell)); color:var(--alran-accent-ink); }
+.welcome-title,.hero-title{ letter-spacing:-.02em; font-weight:600; }
+.section-label{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--alran-muted); }
+.kbd,.kbd-chip{ font-family:var(--mono); font-size:10.5px; padding:1px 5px; border-radius:4px; background:var(--alran-well); border:1px solid var(--alran-border-soft); color:var(--alran-muted); }
+.composer-box,.composer-card,.composer{ background:var(--alran-card); border-color:var(--alran-border); }
+.composer-box:focus-within,.composer-card:focus-within{ border-color:var(--alran-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--alran-accent) 22%,transparent); }
+.transcript,.messages{ scrollbar-width:thin; scrollbar-color:var(--alran-border) transparent; }
