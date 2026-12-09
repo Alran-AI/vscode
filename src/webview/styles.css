@@ -2516,3 +2516,10 @@ body{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
 .page-sessions .page-card{ margin-bottom:10px; }
 .page-sessions .page-card-head{ padding:8px 10px 6px; }
 .page-sessions .page-card-title{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--alran-muted); }
+
+/* skin-v6 — account identity accent (measured: account page violet 0.00-0.02%; renders show a
+   violet avatar tile on the identity row and mono values for versions/credit). */
+.acct-avatar{ flex:none; width:28px; height:28px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; background:var(--alran-accent); color:#fff; font-size:11px; font-weight:700; letter-spacing:.02em; box-shadow:0 2px 8px color-mix(in srgb,var(--alran-accent) 45%,transparent); }
+.page-account .row-description{ font-family:var(--mono); font-size:11.5px; font-variant-numeric:tabular-nums; }
+.page-account .page-row:has(.acct-avatar){ border-color:color-mix(in srgb,var(--alran-accent) 40%,var(--alran-border)); background:color-mix(in srgb,var(--alran-accent) 5%,var(--alran-card)); }
+.page-account .page-row:has(.acct-avatar) .row-label{ font-weight:600; }

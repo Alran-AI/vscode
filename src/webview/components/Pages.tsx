@@ -243,6 +243,7 @@ function Row({
         <button class="row-main" onClick={activate} disabled={!row.clickable && !hasChildren}>
           {page === 'changes' && depth === 0 ? <span class={`change-letter ${changeLetter(row).toLowerCase()}`}>{changeLetter(row)}</span> : null}
           {page === 'capabilities' && !row.group ? <span class="cap-tile">{initials(row.label.replace(/^\//,''))}</span> : null}
+          {page === 'account' && (row.contextValue === 'account.user' || (row.label === 'Your provider' && row.icon === 'server')) ? <span class="acct-avatar" aria-hidden="true">{initials(row.label)}</span> : null}
           {page === 'sessions' ? <SqMark state={(inferStatus(row) as 'running'|'waiting'|'done'|'error') || 'idle'} /> : null}
           {page === 'agents' ? <SqMark state={(inferStatus(row) as 'running'|'waiting'|'done'|'error') || 'idle'} /> : null}
           <Icon name={name} spin={spin} />
