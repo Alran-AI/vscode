@@ -2589,3 +2589,17 @@ body.vscode-light .cap-skill{ color:#5A32B8; font-weight:600; }
 body.vscode-light .cap-tile{ background:color-mix(in srgb,var(--alran-accent) 22%,#FFFFFF); color:#5A32B8; }
 body.vscode-light .changes-mark .change-letter.m{ background:color-mix(in srgb,var(--alran-warning) 45%,#FFFFFF); }
 body.vscode-light .changes-mark .change-letter.a{ background:color-mix(in srgb,var(--alran-success) 40%,#FFFFFF); }
+
+/* skin-v14 — light capabilities heads: group titles and tiles need presence on white
+   (measured: light capabilities had no measurable dark-text bands; titles washed out). */
+body.vscode-light .page-card-title{ color:#0F1017; font-weight:600; }
+body.vscode-light .page-card-head .alran-icon{ color:#5A32B8; }
+body.vscode-light .ghost-link{ color:#5A32B8; font-weight:600; }
+body.vscode-light .row-count{ background:#EFEEF6; color:#3D3E4D; }
+body.vscode-light .status-pill.connected,body.vscode-light .status-pill.enabled,body.vscode-light .status-pill.active{ color:#147A44; font-weight:600; }
+body.vscode-light .status-pill.install{ color:#5A32B8; font-weight:600; }
+
+/* skin-v14b — skeleton bars must read on white too (measured: light skeleton used
+   --alran-btn2 #F1F1F5 on #FFFFFF, ~invisible; loading pages looked blank). */
+body.vscode-light .skeleton-icon,body.vscode-light .skeleton-bar{ background:#E3E4EE; }
+body.vscode-light .skeleton-row{ background:#FAFAFD; border:1px solid #E4E5EC; }
