@@ -2967,3 +2967,27 @@ mark.match{ background:color-mix(in srgb,var(--alran-accent) 30%,transparent); c
 .delegation-bar.warning{ border:1px solid var(--alran-warning); box-shadow:inset 2px 0 0 var(--alran-warning),0 1px 2px rgba(0,0,0,.18); }
 .delegation-bar .link-button{ color:var(--alran-accent-ink); font-weight:600; }
 .goal-bar .icon-button:hover,.delegation-bar .icon-button:hover{ background:color-mix(in srgb,var(--alran-accent) 16%,transparent); }
+
+/* skin-v44 — system states complete: every animation added since v3 respects
+   reduced motion, and the new cards/bars keep their edges under forced colors. */
+@media (prefers-reduced-motion: reduce){
+  .thinking-dots i,.cursor,.sqmark .sq.pulse,.sqmark-run i,.page,.dropdown,.menu,.toast,.banner,.transcript .message,.transcript .tool,.transcript .card,.transcript .thought{ animation:none !important; }
+  .starter:hover,.card:hover,.nav-button:hover:not(.active),.jump-latest:hover,.page-row.interactive:hover{ transform:none !important; }
+  .goal-fill{ transition:none !important; }
+}
+@media (forced-colors: active){
+  .page-card,.page-row,.page-empty-card,.card-center,.empty[aria-busy="true"],.acct-avatar,.cap-tile,.changes-mark .change-letter,.notice-sq,.tool-sq,.permission-card,.failure-card,.question-option,.banner,.toast,.goal-bar,.delegation-bar{ forced-color-adjust:none; border-color:ButtonBorder; }
+  .page-card-head{ border-bottom-color:ButtonBorder; }
+  .nav-button.active,.tab.active{ background:Highlight; color:HighlightText; }
+  .button.primary,.composer-send,.acct-avatar{ background:Highlight; color:HighlightText; }
+  .goal-fill,.context-ring{ background:Highlight; }
+  .hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-built_in,.cap-skill,.ghost-link,.delegation-bar .link-button,.notice .link-button{ color:Highlight; }
+  .failure-card.kind-model-restricted,.failure-card.kind-credits,.failure-card.kind-rate-limit,.failure-card.kind-auth,.failure-card.kind-context-limit,.failure-card.kind-output-limit{ border-left-color:Highlight; }
+}
+@media (max-width: 520px){
+  .page-nav{ padding:6px; }
+  .nav-button .nav-label{ display:none; }
+  .nav-button{ padding:0 8px; }
+  .starters{ grid-template-columns:1fr; }
+  .card-center{ margin:8px; }
+}
