@@ -3079,3 +3079,51 @@ body{ font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; font-si
 .tool-quick:hover{ background:color-mix(in srgb,var(--alran-accent) 16%,var(--alran-card)); color:var(--alran-accent-ink); border-color:color-mix(in srgb,var(--alran-accent) 50%,var(--alran-border)); }
 .tool-quick:focus-visible{ opacity:1; outline:2px solid var(--alran-accent); outline-offset:2px; }
 .tool-line{ padding-right:32px; }
+
+/* skin-v59 — CALM PASS (user feedback: direction good, execution harsh).
+   Softer tokens, no inset rings except focus, halved shadows, quieter violet.
+   Borders now sit between shell and card instead of outlining everything. */
+:root{
+  --alran-border:#23232C;
+  --alran-border-soft:#1E1E26;
+  --alran-card:#1C1C23;
+  --alran-btn2:#262631;
+}
+body.vscode-light{
+  --alran-border:#E9EAF1;
+  --alran-border-soft:#F1F1F6;
+  --alran-card:#FFFFFF;
+  --alran-btn2:#F4F4F8;
+}
+body.vscode-light .page-card,body.vscode-light .page-row,body.vscode-light .page-empty-card{ border-color:#E9EAF1; }
+body.vscode-light .page-capabilities .page-card{ border-color:#E4E5EC; }
+body.vscode-light .page-capabilities .page-card-head{ border-bottom-color:#EFEFF4; background:#FFFFFF; }
+
+/* no inset rings on resting/active surfaces — focus rings only */
+.nav-button.active,.tab.active,.menu-item.selected,.question-option:has(input:checked),.mode-toggle.active,.plan-chip.active{ box-shadow:none; }
+.nav-button.active{ background:color-mix(in srgb,var(--alran-accent) 13%,var(--alran-shell)); }
+.tab.active{ background:color-mix(in srgb,var(--alran-accent) 10%,var(--alran-shell)); }
+.menu-item.selected{ background:color-mix(in srgb,var(--alran-accent) 11%,transparent); }
+.question-option:has(input:checked){ background:color-mix(in srgb,var(--alran-accent) 10%,var(--alran-card)); border-color:color-mix(in srgb,var(--alran-accent) 55%,var(--alran-border-soft)); box-shadow:none; }
+.mode-toggle.active,.plan-chip.active{ background:color-mix(in srgb,var(--alran-accent) 13%,transparent); }
+
+/* shadows halved; cards separate by surface+border, not by drop shadow */
+.card,.starter,.failure-card,.page-card,.page-row,.page-empty-card,.goal-bar,.delegation-bar,.queue-item{ box-shadow:none; }
+.composer-box{ box-shadow:0 2px 10px rgba(0,0,0,.16); }
+.composer-box:focus-within{ box-shadow:0 0 0 2px color-mix(in srgb,var(--alran-accent) 20%,transparent),0 2px 10px rgba(0,0,0,.16); }
+.button.primary,.composer-send,.acct-avatar{ box-shadow:none; }
+.dropdown,.menu{ box-shadow:0 8px 24px rgba(0,0,0,.30); }
+.jump-latest{ box-shadow:0 3px 10px rgba(0,0,0,.22); }
+.jump-latest:hover{ box-shadow:0 5px 14px rgba(0,0,0,.26); }
+
+/* spacing: more air, fewer boxed rows everywhere */
+.transcript{ padding:16px 16px 12px; gap:14px; }
+.page-rows{ padding:6px 16px 16px; gap:10px; }
+.page-card{ margin-bottom:12px; }
+.queue{ padding:8px 12px 10px; gap:6px; }
+.header{ padding:4px 8px; }
+.page-nav{ padding:8px 10px; }
+.welcome{ padding:22px 16px 14px; gap:10px; }
+.card,.failure-card{ padding:12px; }
+.card-actions{ gap:8px; margin-top:10px; }
+.card-actions .button{ min-height:32px; }
