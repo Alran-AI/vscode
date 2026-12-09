@@ -3127,3 +3127,12 @@ body.vscode-light .page-capabilities .page-card-head{ border-bottom-color:#EFEFF
 .card,.failure-card{ padding:12px; }
 .card-actions{ gap:8px; margin-top:10px; }
 .card-actions .button{ min-height:32px; }
+
+/* skin-v60 — light calm: undo the deep #C6C7D6/#B9BAD0 edges from v13/v19; on white,
+   cards separate by surface + hairline, same calm as dark. */
+body.vscode-light .page-card,body.vscode-light .page-row,body.vscode-light .page-empty-card{ border-color:#E9EAF1; }
+body.vscode-light .page-capabilities .page-card{ border-color:#E9EAF1; }
+body.vscode-light .page-capabilities .page-card-head{ border-bottom-color:#F1F1F6; background:#FFFFFF; }
+body.vscode-light .page-capabilities .cap-tile{ border-color:#E9EAF1; background:color-mix(in srgb,var(--alran-accent) 18%,#FFFFFF); }
+body.vscode-light .card,body.vscode-light .starter,body.vscode-light .failure-card{ border-color:#E9EAF1; }
+body.vscode-light .composer-box{ border-color:#E4E5EC; box-shadow:0 2px 10px rgba(15,16,23,.06); }
