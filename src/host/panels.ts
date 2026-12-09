@@ -271,16 +271,20 @@ export class PanelHost implements vscode.Disposable {
     depth: number,
   ): Promise<PanelRow[]> {
     const nodes = (await tree.getChildren(parent)) ?? [];
-    const rows: PanelRow[] = [];
-    const open: boolean[] = [];
-    let index = 0;
-    for (const node of nodes) {
-      const item = await tree.getTreeItem(node);
-      const id = `${prefix}${String(index)}`;
-      index += 1;
-      open.push(item.contextValue === 'session.open');
-      rows.push(await this.toRow(page, tree, node, item, id, depth));
-    }
+    // Sibling rows load in parallel: a slow child (the MCP capture, a plugin
+    // catalog lookup) must not hold back every row behind it in the page.
+    const prepared = await Promise.all(
+      nodes.map(async (node, index) => {
+        const item = await tree.getTreeItem(node);
+        const id = `${prefix}${String(index)}`;
+        return {
+          open: item.contextValue === 'session.open',
+          row: await this.toRow(page, tree, node, item, id, depth),
+        };
+      }),
+    );
+    const rows = prepared.map((entry) => entry.row);
+    const open = prepared.map((entry) => entry.open);
     // Sessions that are open come first, under their own heading, once there are earlier ones as well.
     if (page === 'sessions' && depth === 0 && open.some(Boolean) && open.some((isOpen) => !isOpen)) {
       return [
