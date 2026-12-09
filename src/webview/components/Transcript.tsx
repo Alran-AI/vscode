@@ -488,8 +488,14 @@ function PlanCard({ item }: { readonly item: PlanItem }) {
         <ul class="plan-entries">
           {item.entries.map((entry, index) => (
             <li key={index} class={`plan-entry status-${entry.status ?? 'pending'}`}>
-              <Icon name={entry.status === 'completed' ? 'check' : entry.status === 'in_progress' ? 'bulb' : 'close'} />
-              {entry.content}
+              {entry.status === 'completed' ? (
+                <span class="tool-sq tool-sq-ok" aria-hidden="true" />
+              ) : entry.status === 'in_progress' ? (
+                <span class="sqmark sqmark-run" aria-hidden="true"><i /><i /><i /><i /></span>
+              ) : (
+                <span class="tool-sq plan-sq-pending" aria-hidden="true" />
+              )}
+              <span class="plan-entry-text">{entry.content}</span>
             </li>
           ))}
         </ul>

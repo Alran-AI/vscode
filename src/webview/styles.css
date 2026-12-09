@@ -2631,3 +2631,22 @@ body.vscode-light .card.permission:not(.resolved){ background:#FFF9EB; border-co
 .card.question .text-input{ border-radius:8px; padding:6px 9px; background:var(--alran-well); border-color:var(--alran-border-soft); }
 .card.question .text-input:focus{ border-color:var(--alran-accent); outline:none; box-shadow:0 0 0 2px color-mix(in srgb,var(--alran-accent) 22%,transparent); }
 .card.question .card-actions .button{ min-height:30px; padding:5px 14px; border-radius:8px; font-size:12.5px; font-weight:600; }
+
+/* skin-v17 — plan entries and goal progress at render scale: square status marks,
+   completed entries muted with a quiet strike, taller violet progress track. */
+.card.plan{ border:1px solid var(--alran-border); box-shadow:0 1px 3px rgba(0,0,0,.22); }
+.card.plan .card-title .alran-icon{ color:var(--alran-accent-ink); }
+.plan-entries{ display:flex; flex-direction:column; gap:2px; margin-top:2px; }
+.plan-entry{ min-height:24px; padding:3px 6px; border-radius:7px; font-size:12.5px; color:var(--alran-text); }
+.plan-entry:hover{ background:color-mix(in srgb,var(--alran-accent) 6%,transparent); }
+.plan-entry .alran-icon{ flex:none; }
+.plan-entry.status-completed{ color:var(--alran-muted); }
+.plan-entry.status-completed .plan-entry-text{ text-decoration:line-through; text-decoration-color:color-mix(in srgb,var(--alran-muted) 60%,transparent); }
+.plan-entry.status-in_progress{ background:color-mix(in srgb,var(--alran-accent) 10%,var(--alran-card)); box-shadow:inset 2px 0 0 var(--alran-accent); }
+.plan-entry.status-in_progress .alran-icon{ color:var(--alran-accent-ink); }
+.plan-entry.status-pending .alran-icon{ color:var(--alran-faint); }
+.goal-bar{ border:1px solid var(--alran-border); box-shadow:0 1px 2px rgba(0,0,0,.18); }
+.goal-track{ height:6px; border-radius:3px; background:color-mix(in srgb,var(--alran-accent) 18%,var(--alran-shell)); }
+.goal-status{ font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:var(--alran-muted); }
+.goal-bar.status-paused .goal-fill,.goal-bar.status-blocked .goal-fill{ background:var(--alran-warning); }
+.plan-sq-pending{ background:transparent; border:1.5px solid var(--alran-faint); box-sizing:border-box; }
