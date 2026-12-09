@@ -3012,3 +3012,12 @@ select:focus-visible{ outline:2px solid var(--alran-accent); outline-offset:1px;
 .drop-hint{ background:color-mix(in srgb,var(--alran-well) 88%,transparent); }
 .nav-dot{ box-shadow:0 0 0 2px var(--alran-shell); }
 .connector::before{ background:color-mix(in srgb,var(--alran-text) 28%,transparent); }
+
+/* skin-v49 — last theme-dependent metrics hardened: body font stack and editor
+   sizes fixed to the alran scale, widget shadows constant. Remaining
+   --vscode-* references are high-contrast definitions and shadow fallbacks. */
+body{ font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; font-size:13px; }
+.code-block code{ font-size:12px; }
+.tool-pre{ font-size:12px; }
+.dropdown,.menu,.quick-input,.chat-menu{ box-shadow:0 4px 14px rgba(0,0,0,.38); }
+.nav-dot{ box-shadow:0 0 0 2px var(--alran-shell); }
