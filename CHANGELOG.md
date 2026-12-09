@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Fast session re-attach.** When the agent restarts, open tabs whose transcript is already in memory re-attach with `session/resume` (control state, no history replay) when the CLI advertises `sessionCapabilities.resume`; any failure falls back to the replaying `load`. A pending permission or question still blocks re-attach until answered.
+- **CLI version doctor.** Before spawning, the extension probes `<cli> --version` (cached per resolved path, bounded timeout, never blocking spawn). A CLI below the supported minimum warns once with an **Update CLI** action and is named in the Account tab; the negotiated extension-protocol version (`_meta`) is shown there too.
+- **Native one-shots.** *Alran: Review Changes (Headless)* runs `alran exec review` and opens its JSON; *Alran: Show CI Status (Native)* runs `alran ci status --json`; *Alran: Send to session…* QuickPicks a session and runs `alran send`; *Alran: Show Auto-approve Stats* prints `alran auto stats` to the output channel. All go through the bounded, update-check-free CLI runner with argv arrays.
+
+
 ## 1.1.0
 
 The VS Code extension now uses Alran Runtime's durable ACP queue for text-only messages. It synchronizes queue state on attach and as the Runtime changes it, and supports editing, deleting and sending queued messages immediately. Older CLIs retain the local queue; prompts with file or image attachments also stay in the local queue because ACP's queue API accepts text only.

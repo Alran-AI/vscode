@@ -25,6 +25,7 @@ interface Source {
   readonly tree: TreeLike<unknown>;
   readonly title: string;
   readonly empty: string;
+  readonly emptyTitle: string;
   readonly emptyActions: readonly (readonly [string, string, string])[];
 }
 
@@ -128,16 +129,18 @@ const TITLES: Readonly<Record<PanelPage, string>> = {
 };
 
 const EMPTY: Readonly<
-  Record<PanelPage, { readonly text: string; readonly actions: readonly (readonly [string, string, string])[] }>
+  Record<PanelPage, { readonly title: string; readonly text: string; readonly actions: readonly (readonly [string, string, string])[] }>
 > = {
   sessions: {
+    title: 'No sessions yet',
     text: 'Your previous sessions in this workspace appear here.',
     actions: [['alran.resumeSession', 'history', 'Resume a session…']],
   },
-  changes: { text: 'Files the current session changes appear here, with a diff and a one-click revert.', actions: [] },
-  agents: { text: 'Sub-agents the current session starts appear here while they work.', actions: [] },
-  capabilities: { text: 'Open a chat to list its skills, MCP servers, plugins and model providers.', actions: [] },
+  changes: { title: 'No changes yet', text: 'Files the current session changes appear here, with a diff and a one-click revert.', actions: [] },
+  agents: { title: 'No sub-agents yet', text: 'Sub-agents the current session starts appear here while they work.', actions: [] },
+  capabilities: { title: 'Nothing connected', text: 'Open a chat to list its skills, MCP servers, plugins and model providers.', actions: [] },
   account: {
+    title: 'Sign in to Alran',
     text: 'Sign in with your Ottili account to use Ottili Werk and Claude models and to see your credit and usage here. No account? Use your own model provider with your own API key.',
     actions: [
       ['alran.login', 'account', 'Sign in'],
@@ -160,6 +163,8 @@ export class PanelHost implements vscode.Disposable {
   private readonly disposables: vscode.Disposable[] = [this.changeEmitter];
   /** Loads that are running or done for the page, so a burst of refreshes is one load. */
   private readonly building = new Map<PanelPage, Promise<PanelView>>();
+  /** Pages whose load has finished; only finished builds may be invalidated by a refresh. */
+  private readonly settled = new Set<PanelPage>();
 
   /** A page's data changed; the hub re-sends it when that page is open. */
   readonly onDidChange = this.changeEmitter.event;
@@ -179,6 +184,7 @@ export class PanelHost implements vscode.Disposable {
       tree: tree as unknown as TreeLike<unknown>,
       title: TITLES[page],
       empty: EMPTY[page].text,
+      emptyTitle: EMPTY[page].title,
       emptyActions: EMPTY[page].actions,
     });
     this.sources = {
@@ -191,7 +197,14 @@ export class PanelHost implements vscode.Disposable {
     for (const page of Object.keys(this.sources) as PanelPage[]) {
       this.disposables.push(
         this.sources[page].tree.onDidChangeTreeData(() => {
-          this.building.delete(page);
+          // A refresh during an in-flight build must not cancel its delivery:
+          // deleting the entry starts a second load whose slow loaders (the
+          // `/mcp` capture) leave the page on its skeleton. Only a finished
+          // build is invalidated here; the in-flight one still lands.
+          if (this.settled.has(page)) {
+            this.settled.delete(page);
+            this.building.delete(page);
+          }
           this.changeEmitter.fire(page);
         }),
       );
@@ -209,13 +222,34 @@ export class PanelHost implements vscode.Disposable {
     };
   }
 
+  /** The display title for a page, also used for the immediate loading view. */
+  titleFor(page: PanelPage): string {
+    return this.sources[page].title;
+  }
+
   build(page: PanelPage): Promise<PanelView> {
     const running = this.building.get(page);
     if (running) return running;
-    const next = this.load(page).finally(() => {
-      // A finished load is not cached: the next open asks again, so it is never stale.
-      if (this.building.get(page) === next) this.building.delete(page);
-    });
+    const next = this.load(page).then(
+      (view) => {
+        // Keep the finished build briefly: reopening a page (or the hub re-sending
+        // after a tree refresh) must not restart slow loaders such as `/mcp`.
+        // Tree changes invalidate finished builds, so fresh data still arrives.
+        this.settled.add(page);
+        if (this.building.get(page) === next) {
+          setTimeout(() => {
+            this.settled.delete(page);
+            if (this.building.get(page) === next) this.building.delete(page);
+          }, 5_000).unref?.();
+        }
+        return view;
+      },
+      (error) => {
+        this.settled.delete(page);
+        if (this.building.get(page) === next) this.building.delete(page);
+        throw error;
+      },
+    );
     this.building.set(page, next);
     return next;
   }
@@ -243,7 +277,7 @@ export class PanelHost implements vscode.Disposable {
       title: source.title,
       rows,
       toolbar,
-      ...(rows.length === 0 ? { empty: source.empty, emptyActions } : {}),
+      ...(rows.length === 0 ? { empty: source.empty, emptyTitle: source.emptyTitle, emptyActions } : {}),
     };
   }
 
@@ -267,16 +301,20 @@ export class PanelHost implements vscode.Disposable {
     depth: number,
   ): Promise<PanelRow[]> {
     const nodes = (await tree.getChildren(parent)) ?? [];
-    const rows: PanelRow[] = [];
-    const open: boolean[] = [];
-    let index = 0;
-    for (const node of nodes) {
-      const item = await tree.getTreeItem(node);
-      const id = `${prefix}${String(index)}`;
-      index += 1;
-      open.push(item.contextValue === 'session.open');
-      rows.push(await this.toRow(page, tree, node, item, id, depth));
-    }
+    // Sibling rows load in parallel: a slow child (the MCP capture, a plugin
+    // catalog lookup) must not hold back every row behind it in the page.
+    const prepared = await Promise.all(
+      nodes.map(async (node, index) => {
+        const item = await tree.getTreeItem(node);
+        const id = `${prefix}${String(index)}`;
+        return {
+          open: item.contextValue === 'session.open',
+          row: await this.toRow(page, tree, node, item, id, depth),
+        };
+      }),
+    );
+    const rows = prepared.map((entry) => entry.row);
+    const open = prepared.map((entry) => entry.open);
     // Sessions that are open come first, under their own heading, once there are earlier ones as well.
     if (page === 'sessions' && depth === 0 && open.some(Boolean) && open.some((isOpen) => !isOpen)) {
       return [
@@ -329,6 +367,7 @@ export class PanelHost implements vscode.Disposable {
       ...(description ? { description } : {}),
       ...(tooltip ? { tooltip } : {}),
       ...(icon ? { icon } : {}),
+      ...(contextValue ? { contextValue } : {}),
       clickable,
       actions,
       ...(children ? { children } : {}),

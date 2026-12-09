@@ -34,7 +34,7 @@ export class SlashRouter {
       goal: (args) => a.goal(args),
       plan: (args) => a.plan(args),
       review: () => a.review(),
-      ci: tui('ci'),
+      ci: () => a.ciStatus(),
       retry: () => a.retry(),
       stop: () => a.cancel(),
       steer: async (text) => {

@@ -8,6 +8,7 @@ import * as vscode from 'vscode';
 import { modelKeyFromConfigValue } from '../../../src/core/account';
 import type { SessionController } from '../../../src/core/session';
 import type { AlranExtensionApi } from '../../../src/extension';
+import type { PanelPage } from '../../../src/shared/panels';
 
 async function chooseModel(session: SessionController, key: string, variant = ''): Promise<void> {
   const option = session.meta.config.find((entry) => entry.id === 'model');
@@ -294,6 +295,19 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
     'shows every page next to the chat as rows of its own, and runs their buttons through the host',
     async (api) => {
       const { panels } = api;
+      // Seed two finished history sessions through the real ACP path, so the
+      // Sessions page has an "Earlier" zone as well as the open one.
+      const manager = api.runtime.manager;
+      for (const text of ['Earlier session about invoice dates', 'Earlier session about payment runs']) {
+        const seeded = await manager.newSession(workspace, { activate: false });
+        await seeded.submit({ text, attachments: [] });
+        await waitFor('seeded session idle', () => seeded.meta.status === 'idle', 30_000);
+        await manager.closeSession(seeded.id);
+      }
+      await waitFor('seeded sessions listed', async () => {
+        const listed = await manager.listSessions(workspace);
+        return listed.filter((entry) => entry.title).length >= 2;
+      }, 30_000);
       const sessionsView = await panels.build('sessions');
       assert.ok(sessionsView.rows.length > 0, 'the open session is listed');
       assert.ok(sessionsView.toolbar.some((action) => action.label === 'New session'));
@@ -302,6 +316,15 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
         rows.flatMap((row) => [row, ...flatten(row.children ?? [])]);
       const openRow = flatten(sessionsView.rows).find((row) => row.actions.some((action) => action.label.startsWith('Fork')));
       assert.ok(openRow, 'a session row offers Fork');
+      assert.deepEqual(
+        sessionsView.rows.map((row) => row.label),
+        ['Open now', 'Earlier'],
+        'sessions render in their two zones',
+      );
+      assert.ok(
+        sessionsView.rows.every((row) => row.group === true && (row.children?.length ?? 0) > 0),
+        'both session zones are filled',
+      );
 
       const capabilitiesView = await panels.build('capabilities');
       assert.deepEqual(
@@ -318,6 +341,19 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
         'the account page names the installed extension version',
       );
 
+      // Seed a modified and a new file on the active session (M + A rows in the
+      // renders), so the Changes page renders real rows instead of its empty card.
+      const active = api.runtime.manager.active!;
+      await active.submit({ text: 'DO_EDIT for the changes page', attachments: [] });
+      await waitFor('seeded edit idle', () => active.meta.status === 'idle', 30_000);
+      await active.submit({ text: 'DO_WRITE for the changes page', attachments: [] });
+      await waitFor('seeded write idle', () => active.meta.status === 'idle', 30_000);
+      const changesView = await panels.build('changes');
+      assert.ok(
+        changesView.rows.length >= 2,
+        'the changes page lists the seeded modified and new files',
+      );
+
       // A button is a stored invocation: an id the host never handed out does nothing.
       await panels.run('sessions:999');
       await panels.runToolbar('not-a-real-action');
@@ -325,8 +361,20 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
       // The old tree-view focus commands now open the page in the chat.
       for (const page of ['sessions', 'changes', 'agents', 'capabilities', 'account']) {
         await vscode.commands.executeCommand(`alran.${page}.focus`);
-        await sleep(900);
+        // Wait for the built view, not a fixed sleep: the capabilities build runs the
+        // `/mcp` capture, and a fixed 900ms still caught its skeleton in light captures.
+        await panels.build(page as PanelPage);
+        await sleep(250);
         screenshot(`page-${page}`);
+      }
+      // The same five pages in the light theme: white shell against white cards is
+      // where the borders have to do the separating.
+      await useLightTheme();
+      for (const page of ['sessions', 'changes', 'agents', 'capabilities', 'account']) {
+        await vscode.commands.executeCommand(`alran.${page}.focus`);
+        await panels.build(page as PanelPage);
+        await sleep(250);
+        screenshot(`page-light-${page}`);
       }
       await vscode.commands.executeCommand('alran.openChat');
       assert.equal((await panels.build('agents')).rows.length >= 0, true);
@@ -386,6 +434,9 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
     'shows the account view and detects the own provider',
     async (api) => {
       await waitFor('account', () => api.account.snapshot.status !== undefined && !api.account.snapshot.loading, 30_000);
+      // The provider list is a second CLI call inside the same refresh; under load it can
+      // lag the status call, so wait for the credential itself before asserting on it.
+      await waitFor('provider detected', () => api.account.snapshot.credential?.kind === 'provider', 60_000);
       assert.equal(api.account.snapshot.status?.signedIn, false);
       assert.deepEqual(api.account.snapshot.credential, { kind: 'provider', name: 'fixture' });
       const rows = api.trees.account.getChildren();
@@ -650,11 +701,13 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
 
       // Installed shows both; switching a Plugin off is remembered.
       await api.store.show('installed');
-      await waitFor('installed view', () => rowNamed('demo-skills') !== undefined && rowNamed('hook-demo') !== undefined);
+      // Same 60s budget as `new chat idle` above: on a loaded machine the two CLI calls
+      // behind this view (plugin list + skills list) can take longer than the default 30s.
+      await waitFor('installed view', () => rowNamed('demo-skills') !== undefined && rowNamed('hook-demo') !== undefined, 60_000);
       await api.store.perform('disable', rowNamed('demo-skills')!);
-      await waitFor('switched off', () => rowNamed('demo-skills')?.item?.enabled === false);
+      await waitFor('switched off', () => rowNamed('demo-skills')?.item?.enabled === false, 60_000);
       await api.store.perform('enable', rowNamed('demo-skills')!);
-      await waitFor('switched on', () => rowNamed('demo-skills')?.item?.enabled === true);
+      await waitFor('switched on', () => rowNamed('demo-skills')?.item?.enabled === true, 60_000);
       await sleep(400);
       screenshot('store-installed');
 
@@ -666,11 +719,17 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
       await sleep(500);
       screenshot('store-library');
 
-      // Removing needs a yes, and leaves nothing behind.
-      await api.store.show('installed');
-      await waitFor('installed again', () => rowNamed('hook-demo') !== undefined);
+      // Removing needs a yes, and leaves nothing behind. The library dispatch above can
+      // have closed the picker under load (rows then read empty), so reopen explicitly:
+      // show() is a no-op without a picker.
+      if (!api.store.isOpen) await api.store.open('installed');
+      else await api.store.show('installed');
+      await waitFor('installed again', () => rowNamed('hook-demo') !== undefined, 60_000);
       for (const name of ['hook-demo', 'demo-skills']) {
         questions.length = 0;
+        // perform() reloads the list in its finally; under load rows can be
+        // momentarily empty, so wait for the row before acting on it.
+        await waitFor(`${name} listed`, () => rowNamed(name) !== undefined, 60_000);
         await api.store.perform('remove', rowNamed(name)!);
         await waitFor(`${name} removed`, () => rowNamed(name) === undefined);
         assert.match(asked()[0]?.message ?? '', /^Remove /u);
