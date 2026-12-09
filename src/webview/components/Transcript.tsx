@@ -283,7 +283,7 @@ function Wave({ group, children }: { readonly group: WaveGroup; readonly childre
       </div>
       {failures.map((failure) => (
         <div key={failure.toolId} class="wave-failure" title={failure.cause}>
-          ✕ {failure.label}
+          <span class="tool-sq tool-sq-fail" aria-hidden="true" /> {failure.label}
           {failure.cause ? ` · ${failure.cause}` : ''}
         </div>
       ))}

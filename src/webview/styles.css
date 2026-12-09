@@ -2650,3 +2650,13 @@ body.vscode-light .card.permission:not(.resolved){ background:#FFF9EB; border-co
 .goal-status{ font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:var(--alran-muted); }
 .goal-bar.status-paused .goal-fill,.goal-bar.status-blocked .goal-fill{ background:var(--alran-warning); }
 .plan-sq-pending{ background:transparent; border:1.5px solid var(--alran-faint); box-sizing:border-box; }
+
+/* skin-v18 — wave folding detail: summary aligns with tool rows, failures get the red
+   square (not a text glyph), the opened list indents like a tool body. */
+.wave .tool-header{ gap:7px; }
+.wave .tool-header > .alran-icon{ flex:none; color:var(--alran-faint); }
+.wave-summary{ font-size:12.5px; }
+.wave-failure{ display:flex; align-items:center; gap:7px; margin:2px 0 3px 35px; }
+.wave-failure .tool-sq{ flex:none; }
+.wave .tool-body{ margin-left:14px; padding-left:10px; border-left:2px solid var(--alran-border-soft); }
+.wave.status-failed .tool-status .tool-sq{ background:var(--alran-error); }
