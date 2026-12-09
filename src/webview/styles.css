@@ -3002,3 +3002,10 @@ button:focus-visible,a:focus-visible,[role="tab"]:focus-visible,.tab-label:focus
 .chip:focus-within{ border-color:var(--alran-accent); }
 select:focus-visible{ outline:2px solid var(--alran-accent); outline-offset:1px; }
 @media (forced-colors: active){ button:focus-visible,a:focus-visible,[role="tab"]:focus-visible{ outline-color:Highlight; } }
+
+/* skin-v46 — last direct theme paints hardened: drop-hint wash, nav-dot ring and
+   the connector rail now use alran tokens (remaining --vscode-* references are
+   token definitions and intentional fallbacks only). */
+.drop-hint{ background:color-mix(in srgb,var(--alran-well) 88%,transparent); }
+.nav-dot{ box-shadow:0 0 0 2px var(--alran-shell); }
+.connector::before{ background:color-mix(in srgb,var(--alran-text) 28%,transparent); }
