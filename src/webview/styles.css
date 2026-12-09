@@ -2843,3 +2843,16 @@ body.vscode-light .user-file-chip{ background:#FFFFFF; }
 .queue-item{ display:flex; align-items:center; gap:8px; min-height:28px; padding:4px 8px; border-radius:8px; background:var(--alran-card); border:1px solid var(--alran-border-soft); }
 .queue-item:hover{ border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border-soft)); }
 .queue-text{ font-size:12.5px; color:var(--alran-text); }
+
+/* skin-v34 — starter tiles actually render (the icon sits directly in the button, so the
+   old codicon tile rule never matched): 30px violet tiles, 52px cards, quieter rhythm. */
+.starter{ min-height:52px; padding:10px 11px; gap:10px; }
+.starters{ gap:8px; }
+.starter > .alran-icon,.starter > .codicon{ flex:none; width:30px; height:30px; box-sizing:border-box; padding:7px; border-radius:8px; background:color-mix(in srgb,var(--alran-accent) 18%,var(--alran-shell)); color:var(--alran-accent-ink); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 35%,transparent); }
+.starter:hover{ background:color-mix(in srgb,var(--alran-accent) 7%,var(--alran-card)); }
+.starter:hover > .alran-icon,.starter:hover > .codicon{ background:color-mix(in srgb,var(--alran-accent) 26%,var(--alran-shell)); }
+.starter-text{ display:flex; flex-direction:column; gap:1px; min-width:0; text-align:left; }
+.starter-label{ font-size:12.5px; font-weight:600; }
+.starter-detail{ font-size:11.5px; color:var(--alran-muted); }
+.welcome .hint{ margin-top:2px; }
+.welcome .hint kbd{ font-family:var(--mono); font-size:10.5px; padding:1px 5px; border-radius:5px; background:var(--alran-well); border:1px solid var(--alran-border-soft); color:var(--alran-muted); }
