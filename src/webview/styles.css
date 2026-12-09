@@ -2931,3 +2931,20 @@ body.vscode-light ::selection{ color:#FFFFFF; }
 .banner.error,.toast.error{ border-left-color:var(--alran-error); }
 .banner .link-button,.toast .link-button{ color:var(--alran-accent-ink); font-weight:600; }
 .banner .icon-button:hover,.toast .icon-button:hover{ background:color-mix(in srgb,var(--alran-accent) 16%,transparent); }
+
+/* skin-v41 — syntax palette in alran tones (was VSCode theme blues/greens):
+   keywords violet, strings warm, numbers muted green, matches highlighted. */
+.hljs-comment,.hljs-quote{ color:var(--alran-faint); font-style:italic; }
+.hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-built_in{ color:var(--alran-accent-ink); }
+.hljs-string,.hljs-attr,.hljs-addition,.hljs-template-tag{ color:#E8A37C; }
+body.vscode-light .hljs-string,body.vscode-light .hljs-attr,body.vscode-light .hljs-addition,body.vscode-light .hljs-template-tag{ color:#B25B2E; }
+.hljs-number,.hljs-symbol,.hljs-bullet{ color:#9DBE8C; }
+body.vscode-light .hljs-number,body.vscode-light .hljs-symbol,body.vscode-light .hljs-bullet{ color:#5F7D4F; }
+.hljs-title,.hljs-section,.hljs-function{ color:#D8C98A; }
+body.vscode-light .hljs-title,body.vscode-light .hljs-section,body.vscode-light .hljs-function{ color:#8A7A2E; }
+.hljs-type,.hljs-class,.hljs-name{ color:#6FC7B8; }
+body.vscode-light .hljs-type,body.vscode-light .hljs-class,body.vscode-light .hljs-name{ color:#2E7D6B; }
+.hljs-variable,.hljs-property,.hljs-params{ color:#A8C8E8; }
+body.vscode-light .hljs-variable,body.vscode-light .hljs-property,body.vscode-light .hljs-params{ color:#3D6FA8; }
+.hljs-deletion{ color:var(--alran-error); }
+mark.match{ background:color-mix(in srgb,var(--alran-accent) 30%,transparent); color:inherit; border-radius:3px; padding:0 1px; text-decoration:none; }
