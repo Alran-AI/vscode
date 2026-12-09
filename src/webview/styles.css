@@ -2580,3 +2580,12 @@ body{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
 .welcome h2,.welcome-title,.hero-title{ margin:0; }
 .welcome-sub{ margin:0; }
 .section-label{ margin-top:4px; }
+
+/* skin-v13 — light-theme page separation: on white, cards need a deeper edge than the
+   dark-tuned border (measured: capabilities border 0.20% / changes 14px accents). */
+body.vscode-light .page-card,body.vscode-light .page-row,body.vscode-light .page-empty-card{ border-color:#C6C7D6; }
+body.vscode-light .page-card-head{ border-bottom-color:#D8D9E4; }
+body.vscode-light .cap-skill{ color:#5A32B8; font-weight:600; }
+body.vscode-light .cap-tile{ background:color-mix(in srgb,var(--alran-accent) 22%,#FFFFFF); color:#5A32B8; }
+body.vscode-light .changes-mark .change-letter.m{ background:color-mix(in srgb,var(--alran-warning) 45%,#FFFFFF); }
+body.vscode-light .changes-mark .change-letter.a{ background:color-mix(in srgb,var(--alran-success) 40%,#FFFFFF); }

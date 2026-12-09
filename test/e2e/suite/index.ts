@@ -350,6 +350,14 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
         await sleep(900);
         screenshot(`page-${page}`);
       }
+      // The same five pages in the light theme: white shell against white cards is
+      // where the borders have to do the separating.
+      await useLightTheme();
+      for (const page of ['sessions', 'changes', 'agents', 'capabilities', 'account']) {
+        await vscode.commands.executeCommand(`alran.${page}.focus`);
+        await sleep(900);
+        screenshot(`page-light-${page}`);
+      }
       await vscode.commands.executeCommand('alran.openChat');
       assert.equal((await panels.build('agents')).rows.length >= 0, true);
     },
