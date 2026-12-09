@@ -3179,3 +3179,9 @@ body.vscode-light .agents-live-tile{ background:var(--alran-btn2); }
    resting nav tab. Idle is now neutral muted; accent stays for on/pulse states. */
 .nav-sq.idle{ opacity:1; }
 .nav-sq.idle .sq.dim1{ background:color-mix(in srgb,var(--alran-muted) 55%,transparent); }
+/* skin-v67 — running-state glow: thinking dots and the live rail still carried
+   55% accent box-shadow halos (v61 only flattened .sq). The halos measured as
+   ~600px of (42,33,67)/(38,30,60) smear around the live indicators. Flat now;
+   the pulse animation remains the motion signal. */
+.thinking-dots i{ box-shadow:none!important; }
+.live-rail{ box-shadow:none!important; }
