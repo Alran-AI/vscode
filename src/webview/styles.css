@@ -2823,3 +2823,23 @@ body.vscode-light .user-file-chip{ background:#FFFFFF; }
 .nav-badge{ background:var(--alran-accent); color:#fff; font-weight:700; box-shadow:0 1px 4px color-mix(in srgb,var(--alran-accent) 50%,transparent); }
 .nav-sq .sqmark{ width:11px; height:11px; }
 .nav-sq.idle{ opacity:.7; }
+
+/* skin-v33 — menus and queue at render scale: 28px menu rows with ringed selection,
+   queued prompts as small cards (was 3px-padding bare rows in theme vars). */
+.dropdown,.menu{ border-radius:10px; padding:5px; }
+.menu-item{ min-height:28px; padding:4px 8px; border-radius:7px; gap:8px; font-size:12.5px; }
+.menu-item:hover{ background:color-mix(in srgb,var(--alran-accent) 10%,transparent); }
+.menu-item.selected{ background:color-mix(in srgb,var(--alran-accent) 18%,transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 50%,transparent); color:var(--alran-text); }
+.menu-item .alran-icon{ color:var(--alran-muted); flex:none; }
+.menu-item.selected .alran-icon{ color:var(--alran-accent-ink); }
+.menu-label{ font-weight:500; }
+.menu-detail{ font-family:var(--mono); font-size:11px; color:var(--alran-muted); opacity:1; }
+.menu-kbd{ font-family:var(--mono); font-size:10px; padding:1px 5px; border-radius:5px; background:var(--alran-well); border:1px solid var(--alran-border-soft); color:var(--alran-muted); }
+.menu-separator{ background:var(--alran-border-soft); margin:5px 4px; }
+.menu-empty{ color:var(--alran-muted); font-size:12.5px; padding:8px 10px; }
+.queue{ border-top:1px solid var(--alran-border-soft); padding:6px 10px 8px; display:flex; flex-direction:column; gap:4px; }
+.queue-title{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--alran-muted); padding:2px 2px 4px; }
+.queue-title .link-button{ color:var(--alran-accent-ink); font-weight:600; text-transform:none; letter-spacing:0; }
+.queue-item{ display:flex; align-items:center; gap:8px; min-height:28px; padding:4px 8px; border-radius:8px; background:var(--alran-card); border:1px solid var(--alran-border-soft); }
+.queue-item:hover{ border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border-soft)); }
+.queue-text{ font-size:12.5px; color:var(--alran-text); }
