@@ -2923,3 +2923,11 @@ body.vscode-light ::selection{ color:#FFFFFF; }
 ::-webkit-scrollbar-thumb{ background:var(--alran-border); border:2px solid transparent; background-clip:content-box; }
 ::-webkit-scrollbar-thumb:hover{ background:color-mix(in srgb,var(--alran-accent) 55%,var(--alran-border)); background-clip:content-box; }
 ::-webkit-scrollbar-track{ background:transparent; }
+
+/* skin-v40 — banners/toasts as bordered cards with a level edge (was a flat themed
+   box): accent by default, warning/error edges by level class, soft shadow. */
+.toast,.banner{ border:1px solid var(--alran-border); border-left:3px solid var(--alran-accent); border-radius:10px; background:var(--alran-card); box-shadow:0 4px 16px rgba(0,0,0,.28); padding:9px 11px; font-size:12.5px; line-height:1.45; color:var(--alran-text); }
+.banner.warning,.toast.warning{ border-left-color:var(--alran-warning); }
+.banner.error,.toast.error{ border-left-color:var(--alran-error); }
+.banner .link-button,.toast .link-button{ color:var(--alran-accent-ink); font-weight:600; }
+.banner .icon-button:hover,.toast .icon-button:hover{ background:color-mix(in srgb,var(--alran-accent) 16%,transparent); }
