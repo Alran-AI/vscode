@@ -294,6 +294,19 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
     'shows every page next to the chat as rows of its own, and runs their buttons through the host',
     async (api) => {
       const { panels } = api;
+      // Seed two finished history sessions through the real ACP path, so the
+      // Sessions page has an "Earlier" zone as well as the open one.
+      const manager = api.runtime.manager;
+      for (const text of ['Earlier session about invoice dates', 'Earlier session about payment runs']) {
+        const seeded = await manager.newSession(workspace, { activate: false });
+        await seeded.submit({ text, attachments: [] });
+        await waitFor('seeded session idle', () => seeded.meta.status === 'idle', 30_000);
+        await manager.closeSession(seeded.id);
+      }
+      await waitFor('seeded sessions listed', async () => {
+        const listed = await manager.listSessions(workspace);
+        return listed.filter((entry) => entry.title).length >= 2;
+      }, 30_000);
       const sessionsView = await panels.build('sessions');
       assert.ok(sessionsView.rows.length > 0, 'the open session is listed');
       assert.ok(sessionsView.toolbar.some((action) => action.label === 'New session'));
@@ -302,6 +315,15 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
         rows.flatMap((row) => [row, ...flatten(row.children ?? [])]);
       const openRow = flatten(sessionsView.rows).find((row) => row.actions.some((action) => action.label.startsWith('Fork')));
       assert.ok(openRow, 'a session row offers Fork');
+      assert.deepEqual(
+        sessionsView.rows.map((row) => row.label),
+        ['Open now', 'Earlier'],
+        'sessions render in their two zones',
+      );
+      assert.ok(
+        sessionsView.rows.every((row) => row.group === true && (row.children?.length ?? 0) > 0),
+        'both session zones are filled',
+      );
 
       const capabilitiesView = await panels.build('capabilities');
       assert.deepEqual(
