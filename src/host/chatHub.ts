@@ -25,6 +25,8 @@ interface ChatSurface {
   ready: boolean;
   /** The page this surface shows; the sidebar and each editor tab have their own. */
   page: PanelPage | 'chat';
+  /** Monotonic panel request id: only the newest answer may render. */
+  panelRequest: number;
 }
 
 /** Connects the chat webviews (sidebar and editor tabs) to the Session state. */
@@ -97,17 +99,20 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
 
   private async sendPanel(surface: ChatSurface, page: PanelPage): Promise<void> {
     if (!this.panelHost) return;
+    const request = ++surface.panelRequest;
+    const current = () => surface.page === page && surface.panelRequest === request;
     // Show the page chrome (and its skeleton) immediately: loading the rows can take a
     // `/mcp` capture or a catalog lookup, and an empty page reads as broken in that gap.
-    if (surface.page === page) {
+    if (current()) {
       this.post(surface, {
         type: 'panel',
         view: { page, title: this.panelHost.titleFor(page), rows: [], toolbar: [], loading: true },
       });
     }
     const view = await this.panelHost.build(page);
-    // The person may have moved on while the page was loading.
-    if (surface.page === page) this.post(surface, { type: 'panel', view });
+    // The person may have moved on while the page was loading, and a newer request may
+    // already have answered: only the newest panel view may render.
+    if (current()) this.post(surface, { type: 'panel', view });
   }
 
   /** Shows a page (the account, the capabilities...) in the visible chat, opening the side bar if needed. */
@@ -156,7 +161,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   }
 
   private attach(webview: vscode.Webview, kind: 'sidebar' | 'panel'): ChatSurface {
-    const surface: ChatSurface = { webview, ready: false, page: 'chat' };
+    const surface: ChatSurface = { webview, ready: false, page: 'chat', panelRequest: 0 };
     this.surfaces.add(surface);
     webview.html = this.renderHtml(webview, kind);
     webview.onDidReceiveMessage((message: WebviewMessage) => {
