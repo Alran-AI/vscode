@@ -2523,3 +2523,9 @@ body{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
 .page-account .row-description{ font-family:var(--mono); font-size:11.5px; font-variant-numeric:tabular-nums; }
 .page-account .page-row:has(.acct-avatar){ border-color:color-mix(in srgb,var(--alran-accent) 40%,var(--alran-border)); background:color-mix(in srgb,var(--alran-accent) 5%,var(--alran-card)); }
 .page-account .page-row:has(.acct-avatar) .row-label{ font-weight:600; }
+
+/* skin-v7 — agents empty state carries a live 2x2 violet mark (measured: agents page violet
+   0.01%; renders anchor staff/agent surfaces with the square status motif). */
+.agents-live-tile{ background:color-mix(in srgb,var(--alran-accent) 18%,var(--alran-shell)); }
+.agents-live-tile .sqmark{ width:20px; height:20px; gap:3px; }
+.agents-live-tile .sqmark .sq{ border-radius:2.5px; }
