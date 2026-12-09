@@ -2391,3 +2391,32 @@ body{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
 .composer-box,.composer-card,.composer{ background:var(--alran-card); border-color:var(--alran-border); }
 .composer-box:focus-within,.composer-card:focus-within{ border-color:var(--alran-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--alran-accent) 22%,transparent); }
 .transcript,.messages{ scrollbar-width:thin; scrollbar-color:var(--alran-border) transparent; }
+
+/* skin-v4 — direct code adjustments from measured dark captures (welcome/edit/permission/question).
+   Goals: hero reads like the renders, starter cards form a real 2-column grid with icon tiles,
+   composer is a raised card, cards separate from shell by border+shadow not flat fill. */
+.empty.welcome{ padding:18px 14px 12px; gap:12px; align-items:stretch; justify-content:flex-start; text-align:left; }
+.empty.welcome .last-session{ width:100%; }
+.empty.welcome .welcome-sub{ align-self:flex-start; }
+.empty.welcome .section-label{ align-self:flex-start; }
+.welcome h2,.welcome-title,.hero-title{ font-size:19px; font-weight:600; letter-spacing:-.02em; line-height:1.25; color:var(--alran-text); margin:2px 0 0; }
+.welcome-mark{ align-self:flex-start; margin:0 0 2px; filter:drop-shadow(0 4px 14px color-mix(in srgb,var(--alran-accent) 45%,transparent)); }
+.welcome .account-line,.account-line{ font-size:12.5px; color:var(--alran-muted); padding:2px 0; }
+.starters{ grid-template-columns:1fr 1fr; gap:8px; width:100%; margin:4px 0 2px; }
+.starter{ align-items:center; gap:10px; padding:9px 10px; border-radius:10px; background:var(--alran-card); border:1px solid var(--alran-border); min-height:46px; transition:transform .16s var(--ease-out),border-color .16s var(--ease-out),background .16s var(--ease-out); }
+.starter:hover{ transform:translateY(-1px); border-color:color-mix(in srgb,var(--alran-accent) 50%,var(--alran-border)); background:color-mix(in srgb,var(--alran-accent) 6%,var(--alran-card)); }
+.starter:active{ transform:scale(.985); }
+.starter > .codicon,.starter-icon{ flex:none; width:28px; height:28px; display:grid; place-items:center; border-radius:8px; background:color-mix(in srgb,var(--alran-accent) 16%,var(--alran-shell)); color:var(--alran-accent-ink); font-size:15px; margin-top:0; }
+.starter-label{ font-size:12.5px; font-weight:600; color:var(--alran-text); line-height:1.3; }
+.starter-detail{ font-size:11.5px; color:var(--alran-muted); line-height:1.35; }
+.card,.failure-card{ border-radius:10px; background:var(--alran-card); border:1px solid var(--alran-border); box-shadow:0 1px 3px rgba(0,0,0,.22); }
+.composer-box{ border-radius:var(--radius-composer); background:var(--alran-card); border:1px solid var(--alran-border); box-shadow:0 6px 24px rgba(0,0,0,.28); padding:6px 6px 4px; }
+.composer-box:focus-within{ border-color:var(--alran-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--alran-accent) 22%,transparent),0 6px 24px rgba(0,0,0,.28); }
+.composer-input{ font-size:13.5px; line-height:1.45; color:var(--alran-text); padding:6px 8px 2px; }
+.composer-input::placeholder{ color:var(--alran-faint); }
+.composer-footer{ gap:6px; padding:4px 4px 2px; }
+.composer-send{ width:28px; height:28px; border-radius:8px; }
+.transcript{ padding:12px 14px; gap:10px; }
+.message.user,.user-bubble{ border-radius:10px; padding:10px 12px; }
+.tool-row{ min-height:27px; }
+@media (prefers-reduced-motion: reduce){ .starter,.starter:hover,.starter:active{ transform:none; } }
