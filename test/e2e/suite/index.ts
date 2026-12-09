@@ -8,6 +8,7 @@ import * as vscode from 'vscode';
 import { modelKeyFromConfigValue } from '../../../src/core/account';
 import type { SessionController } from '../../../src/core/session';
 import type { AlranExtensionApi } from '../../../src/extension';
+import type { PanelPage } from '../../../src/shared/panels';
 
 async function chooseModel(session: SessionController, key: string, variant = ''): Promise<void> {
   const option = session.meta.config.find((entry) => entry.id === 'model');
@@ -347,7 +348,10 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
       // The old tree-view focus commands now open the page in the chat.
       for (const page of ['sessions', 'changes', 'agents', 'capabilities', 'account']) {
         await vscode.commands.executeCommand(`alran.${page}.focus`);
-        await sleep(900);
+        // Wait for the built view, not a fixed sleep: the capabilities build runs the
+        // `/mcp` capture, and a fixed 900ms still caught its skeleton in light captures.
+        await panels.build(page as PanelPage);
+        await sleep(250);
         screenshot(`page-${page}`);
       }
       // The same five pages in the light theme: white shell against white cards is
@@ -355,7 +359,8 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
       await useLightTheme();
       for (const page of ['sessions', 'changes', 'agents', 'capabilities', 'account']) {
         await vscode.commands.executeCommand(`alran.${page}.focus`);
-        await sleep(900);
+        await panels.build(page as PanelPage);
+        await sleep(250);
         screenshot(`page-light-${page}`);
       }
       await vscode.commands.executeCommand('alran.openChat');
