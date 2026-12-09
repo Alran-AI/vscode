@@ -2675,3 +2675,14 @@ body.vscode-light .page-capabilities .cap-tile{ background:color-mix(in srgb,var
 .page-account .page-row.interactive:hover{ background:color-mix(in srgb,var(--alran-accent) 7%,var(--alran-card)); border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border)); }
 .page-account .row-main{ min-height:32px; }
 .page-account .row-label{ font-size:13px; }
+
+/* skin-v21 — changes rows: filled letter chips (were 10px bare text) + mono diffstat,
+   matching the M/A system in the renders (measured: letters under-register at 10px). */
+.page-changes .change-letter{ width:18px; height:18px; border-radius:5px; font-size:11px; font-weight:700; }
+.page-changes .change-letter.m{ background:color-mix(in srgb,var(--alran-warning) 30%,transparent); color:var(--alran-warning); }
+.page-changes .change-letter.a{ background:color-mix(in srgb,var(--alran-success) 28%,transparent); color:var(--alran-success); }
+.page-changes .change-letter.d{ background:color-mix(in srgb,var(--alran-error) 28%,transparent); color:var(--alran-error); }
+.page-changes .diffstat,.page-changes .row-stat{ font-family:var(--mono); font-size:11.5px; font-variant-numeric:tabular-nums; }
+.page-changes .stat-add{ color:var(--alran-success); font-weight:600; }
+.page-changes .stat-remove{ color:var(--alran-error); font-weight:600; }
+.page-changes .page-row{ min-height:40px; }
