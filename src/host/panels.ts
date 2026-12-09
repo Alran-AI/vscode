@@ -163,6 +163,8 @@ export class PanelHost implements vscode.Disposable {
   private readonly disposables: vscode.Disposable[] = [this.changeEmitter];
   /** Loads that are running or done for the page, so a burst of refreshes is one load. */
   private readonly building = new Map<PanelPage, Promise<PanelView>>();
+  /** Pages whose load has finished; only finished builds may be invalidated by a refresh. */
+  private readonly settled = new Set<PanelPage>();
 
   /** A page's data changed; the hub re-sends it when that page is open. */
   readonly onDidChange = this.changeEmitter.event;
@@ -195,7 +197,14 @@ export class PanelHost implements vscode.Disposable {
     for (const page of Object.keys(this.sources) as PanelPage[]) {
       this.disposables.push(
         this.sources[page].tree.onDidChangeTreeData(() => {
-          this.building.delete(page);
+          // A refresh during an in-flight build must not cancel its delivery:
+          // deleting the entry starts a second load whose slow loaders (the
+          // `/mcp` capture) leave the page on its skeleton. Only a finished
+          // build is invalidated here; the in-flight one still lands.
+          if (this.settled.has(page)) {
+            this.settled.delete(page);
+            this.building.delete(page);
+          }
           this.changeEmitter.fire(page);
         }),
       );
@@ -225,15 +234,18 @@ export class PanelHost implements vscode.Disposable {
       (view) => {
         // Keep the finished build briefly: reopening a page (or the hub re-sending
         // after a tree refresh) must not restart slow loaders such as `/mcp`.
-        // Tree changes delete the entry, so fresh data still arrives promptly.
+        // Tree changes invalidate finished builds, so fresh data still arrives.
+        this.settled.add(page);
         if (this.building.get(page) === next) {
           setTimeout(() => {
+            this.settled.delete(page);
             if (this.building.get(page) === next) this.building.delete(page);
           }, 5_000).unref?.();
         }
         return view;
       },
       (error) => {
+        this.settled.delete(page);
         if (this.building.get(page) === next) this.building.delete(page);
         throw error;
       },
