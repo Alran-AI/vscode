@@ -3021,3 +3021,14 @@ body{ font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; font-si
 .tool-pre{ font-size:12px; }
 .dropdown,.menu,.quick-input,.chat-menu{ box-shadow:0 4px 14px rgba(0,0,0,.38); }
 .nav-dot{ box-shadow:0 0 0 2px var(--alran-shell); }
+
+/* skin-v54 — readout row in the composer footer: quiet mono figures, live rate in
+   accent ink, context meter as a pill (was scattered legacy-var rules). */
+.composer-footer .rate-meter,.composer-footer .context-meter,.working-time{ font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; letter-spacing:-.02em; color:var(--alran-muted); }
+.rate-meter.live{ color:var(--alran-accent-ink); font-weight:600; text-shadow:0 0 8px color-mix(in srgb,var(--alran-accent) 40%,transparent); }
+.context-meter{ padding:2px 7px; border-radius:999px; background:var(--alran-well); border:1px solid var(--alran-border-soft); }
+.context-meter:hover{ background:var(--alran-btn2); }
+.context-meter.high{ color:var(--alran-warning); border-color:color-mix(in srgb,var(--alran-warning) 45%,transparent); }
+.context-meter.full{ color:var(--alran-error); border-color:color-mix(in srgb,var(--alran-error) 50%,transparent); }
+.working-time{ color:var(--alran-muted); }
+.working-icon .alran-icon{ color:var(--alran-accent-ink); }
