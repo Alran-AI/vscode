@@ -97,6 +97,14 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
 
   private async sendPanel(surface: ChatSurface, page: PanelPage): Promise<void> {
     if (!this.panelHost) return;
+    // Show the page chrome (and its skeleton) immediately: loading the rows can take a
+    // `/mcp` capture or a catalog lookup, and an empty page reads as broken in that gap.
+    if (surface.page === page) {
+      this.post(surface, {
+        type: 'panel',
+        view: { page, title: this.panelHost.titleFor(page), rows: [], toolbar: [], loading: true },
+      });
+    }
     const view = await this.panelHost.build(page);
     // The person may have moved on while the page was loading.
     if (surface.page === page) this.post(surface, { type: 'panel', view });

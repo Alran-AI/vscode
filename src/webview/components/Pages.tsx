@@ -388,7 +388,7 @@ export function PagePanel({ page, view }: { readonly page: PanelPage; readonly v
           ) : null}
         </div>
       ) : null}
-      {!view ? (
+      {!view || view.loading ? (
         <Skeleton />
       ) : view.rows.length === 0 ? (
         <div class="page-empty-card">

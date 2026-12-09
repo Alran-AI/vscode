@@ -213,6 +213,11 @@ export class PanelHost implements vscode.Disposable {
     };
   }
 
+  /** The display title for a page, also used for the immediate loading view. */
+  titleFor(page: PanelPage): string {
+    return this.sources[page].title;
+  }
+
   build(page: PanelPage): Promise<PanelView> {
     const running = this.building.get(page);
     if (running) return running;
