@@ -2694,3 +2694,10 @@ body.vscode-light .page-capabilities .cap-tile{ background:color-mix(in srgb,var
 .page-sessions .page-row:has(.sqmark .sq.on){ border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border)); }
 .page-sessions .page-row:has(.sqmark .sq.pulse){ box-shadow:inset 2px 0 0 var(--alran-accent),0 1px 2px rgba(0,0,0,.18); }
 .page-sessions .row-label{ font-weight:500; }
+
+/* skin-v23 — account fixture rows at full card height (measured: 9.0% card share, the
+   thinnest dark page; provider + sign-in rows read as thin lines). */
+.page-account .page-row{ min-height:52px; padding:8px 10px; }
+.page-account .row-main{ min-height:36px; }
+.page-account .page-row:has(.acct-avatar){ border-color:color-mix(in srgb,var(--alran-accent) 50%,var(--alran-border)); box-shadow:inset 2px 0 0 var(--alran-accent),0 1px 2px rgba(0,0,0,.18); }
+.page-account .page-row:has(.row-label:not(.card-title)):hover{ transform:translateY(-1px); }
