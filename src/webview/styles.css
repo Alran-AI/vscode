@@ -2686,3 +2686,11 @@ body.vscode-light .page-capabilities .cap-tile{ background:color-mix(in srgb,var
 .page-changes .stat-add{ color:var(--alran-success); font-weight:600; }
 .page-changes .stat-remove{ color:var(--alran-error); font-weight:600; }
 .page-changes .page-row{ min-height:40px; }
+
+/* skin-v22 — session rows: larger square marks, mono timestamps, accent edge on the
+   open session (measured: 11px marks + proportional timestamps under-register). */
+.page-sessions .sqmark{ width:13px; height:13px; gap:2px; }
+.page-sessions .row-description{ font-family:var(--mono); font-size:11.5px; font-variant-numeric:tabular-nums; }
+.page-sessions .page-row:has(.sqmark .sq.on){ border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border)); }
+.page-sessions .page-row:has(.sqmark .sq.pulse){ box-shadow:inset 2px 0 0 var(--alran-accent),0 1px 2px rgba(0,0,0,.18); }
+.page-sessions .row-label{ font-weight:500; }
