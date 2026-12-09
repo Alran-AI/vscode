@@ -393,8 +393,8 @@ export function PagePanel({ page, view }: { readonly page: PanelPage; readonly v
         <Skeleton />
       ) : view.rows.length === 0 ? (
         <div class="page-empty-card">
-          <div class={page === 'agents' ? 'page-empty-tile agents-live-tile' : 'page-empty-tile'} aria-hidden="true">
-            {page === 'agents' ? <SqMark state="running" size={28} /> : <Icon name={PAGE_ICONS[page]} size={20} />}
+          <div class={page === 'agents' ? 'page-empty-tile agents-live-tile' : page === 'changes' ? 'page-empty-tile changes-mark-tile' : 'page-empty-tile'} aria-hidden="true">
+            {page === 'agents' ? <SqMark state="running" size={28} /> : page === 'changes' ? <span class="changes-mark" aria-hidden="true"><span class="change-letter m">M</span><span class="change-letter a">A</span></span> : <Icon name={PAGE_ICONS[page]} size={20} />}
           </div>
           <div class="page-empty-title">{view.emptyTitle ?? title}</div>
           <p class="page-empty-text">{view.empty ?? 'Nothing here yet.'}</p>

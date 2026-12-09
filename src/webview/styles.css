@@ -2529,3 +2529,12 @@ body{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
 .agents-live-tile{ background:color-mix(in srgb,var(--alran-accent) 18%,var(--alran-shell)); }
 .agents-live-tile .sqmark{ width:20px; height:20px; gap:3px; }
 .agents-live-tile .sqmark .sq{ border-radius:2.5px; }
+
+/* skin-v8 — changes empty card carries the M/A diff letters with filled color chips
+   (measured: changes page violet 0.01%/17px noise; renders anchor the changes surface
+   with its letter+diffstat system even when empty). */
+.changes-mark-tile{ background:color-mix(in srgb,var(--alran-accent) 14%,var(--alran-shell)); }
+.changes-mark{ display:inline-flex; gap:6px; align-items:center; }
+.page-empty-tile .changes-mark .change-letter{ width:22px; height:22px; border-radius:7px; font-size:12px; display:inline-flex; align-items:center; justify-content:center; background:none; }
+.changes-mark .change-letter.m{ background:color-mix(in srgb,var(--alran-warning) 38%,transparent); color:var(--alran-warning); }
+.changes-mark .change-letter.a{ background:color-mix(in srgb,var(--alran-success) 34%,transparent); color:var(--alran-success); }
