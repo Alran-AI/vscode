@@ -3157,3 +3157,14 @@ body.vscode-light .chip{ background:color-mix(in srgb,var(--alran-accent) 8%,tra
    (1,498 lavender px in the light agents capture), same family as the v62 tiles. */
 .agents-live-tile{ background:var(--alran-btn2); }
 body.vscode-light .agents-live-tile{ background:var(--alran-btn2); }
+
+/* skin-v64 — dark calm finish: the last full-strength accent edges were the 50%
+   accent border + 2px inset bar on the account identity row (and its twins on
+   running agent rows, the active nav pill at 13% on shell). Identity now reads
+   through the avatar tile alone; edges drop to hairline. Dark cap-tiles were
+   left violet at 18% (the v62 neutralisation was light-only) — same calm there. */
+.page-account .page-row:has(.acct-avatar){ border-color:var(--alran-border); box-shadow:none; }
+.page-agents .page-row:has(.sqmark .sq.pulse){ border-color:var(--alran-border); box-shadow:none; }
+.nav-button.active{ background:color-mix(in srgb,var(--alran-accent) 8%,var(--alran-shell)); }
+.cap-tile{ background:var(--alran-btn2); }
+.status-pill.install{ background:color-mix(in srgb,var(--alran-accent) 9%,transparent); }
