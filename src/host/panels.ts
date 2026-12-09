@@ -221,10 +221,23 @@ export class PanelHost implements vscode.Disposable {
   build(page: PanelPage): Promise<PanelView> {
     const running = this.building.get(page);
     if (running) return running;
-    const next = this.load(page).finally(() => {
-      // A finished load is not cached: the next open asks again, so it is never stale.
-      if (this.building.get(page) === next) this.building.delete(page);
-    });
+    const next = this.load(page).then(
+      (view) => {
+        // Keep the finished build briefly: reopening a page (or the hub re-sending
+        // after a tree refresh) must not restart slow loaders such as `/mcp`.
+        // Tree changes delete the entry, so fresh data still arrives promptly.
+        if (this.building.get(page) === next) {
+          setTimeout(() => {
+            if (this.building.get(page) === next) this.building.delete(page);
+          }, 5_000).unref?.();
+        }
+        return view;
+      },
+      (error) => {
+        if (this.building.get(page) === next) this.building.delete(page);
+        throw error;
+      },
+    );
     this.building.set(page, next);
     return next;
   }
