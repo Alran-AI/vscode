@@ -3194,3 +3194,12 @@ body.vscode-light .agents-live-tile{ background:var(--alran-btn2); }
    accent wash (measured (38,30,60) 98x6px in running captures). Track now
    uses the neutral button surface; the accent fill remains the progress. */
 .goal-track{ background:var(--alran-btn2); }
+/* skin-v70 — restore the render surface steps: v59 softened card (#1F1F26 ->
+   #1C1C23) and btn2 (#2A2A33 -> #262631) halfway toward the shell, which
+   flattened row/card separation in dark captures (card only +6 luminance over
+   shell, rows reading as text lines). The render steps are shell #17171C /
+   card #1F1F26 / btn2 #2A2A33; borders stay at the calm v59 values. */
+:root{
+  --alran-card:#1F1F26;
+  --alran-btn2:#2A2A33;
+}
