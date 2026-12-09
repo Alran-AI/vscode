@@ -3032,3 +3032,20 @@ body{ font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; font-si
 .context-meter.full{ color:var(--alran-error); border-color:color-mix(in srgb,var(--alran-error) 50%,transparent); }
 .working-time{ color:var(--alran-muted); }
 .working-icon .alran-icon{ color:var(--alran-accent-ink); }
+
+/* skin-v55 — live area in the readout language: violet rail bar (not a text glyph),
+   mono state/elapsed/rate, stall as a warning pill, quiet action links. */
+.live-area{ padding:6px 12px 6px; gap:2px; }
+.live-row{ align-items:center; min-height:20px; }
+.live-rail{ width:3px; height:14px; border-radius:2px; background:var(--alran-accent); box-shadow:0 0 6px color-mix(in srgb,var(--alran-accent) 55%,transparent); font-size:0; line-height:0; }
+.live-row:has(.live-state.running) .live-rail{ animation:sqPulse 1.6s ease-in-out infinite; }
+.live-state{ font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+.live-state.running{ color:var(--alran-accent-ink); font-weight:700; }
+.live-activity,.live-label{ font-size:12px; }
+.live-label{ font-weight:500; }
+.live-stall{ font-family:var(--mono); font-size:11px; padding:1px 7px; border-radius:999px; background:color-mix(in srgb,var(--alran-warning) 16%,transparent); border:1px solid color-mix(in srgb,var(--alran-warning) 45%,transparent); color:var(--alran-warning); font-weight:600; }
+.live-rate{ color:var(--alran-accent-ink); font-weight:600; }
+.live-elapsed{ color:var(--alran-muted); }
+.live-actions{ padding-left:21px; gap:8px; }
+.live-actions .link-button{ color:var(--alran-accent-ink); font-weight:600; font-size:12px; }
+.live-actions .link-button:hover{ text-decoration:underline; text-underline-offset:2px; }
