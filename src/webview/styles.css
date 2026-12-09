@@ -2900,3 +2900,14 @@ body.vscode-light .user-file-chip{ background:#FFFFFF; }
 .context-meter.high{ color:var(--alran-warning); }
 .context-meter.full{ color:var(--alran-error); }
 .context-ring{ width:14px; height:14px; }
+
+/* skin-v38 — composer box final geometry: raised card surface (not the well), strong
+   focus ring, airy input row with accent prompt glyph. */
+.composer-box{ background:var(--alran-card); border:1px solid var(--alran-border); border-radius:var(--radius-composer); box-shadow:0 8px 28px rgba(0,0,0,.30); padding:8px 8px 6px; }
+.composer-box:focus-within{ border-color:var(--alran-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--alran-accent) 26%,transparent),0 8px 28px rgba(0,0,0,.30); }
+.composer-card:focus-within{ border-color:var(--alran-accent); }
+.composer-input-row{ display:flex; align-items:flex-start; gap:6px; padding:2px 4px 0 6px; }
+.composer-prompt{ color:var(--alran-accent-ink); font-family:var(--mono); font-weight:700; padding-top:7px; flex:none; }
+.composer-input{ padding:6px 4px 4px; min-height:24px; }
+.composer-input::placeholder{ color:var(--alran-faint); }
+.composer-footer{ padding:6px 4px 2px; }
