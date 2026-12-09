@@ -3190,3 +3190,7 @@ body.vscode-light .agents-live-tile{ background:var(--alran-btn2); }
    captures). Resting and busy now share the neutral button surface; the stop
    affordance and live indicators carry the working signal. */
 .composer-send-busy{ background:var(--alran-btn2); }
+/* skin-v69 — goal track neutral: the empty progress track carried an 18%
+   accent wash (measured (38,30,60) 98x6px in running captures). Track now
+   uses the neutral button surface; the accent fill remains the progress. */
+.goal-track{ background:var(--alran-btn2); }
