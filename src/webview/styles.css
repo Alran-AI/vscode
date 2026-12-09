@@ -3062,3 +3062,13 @@ body{ font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; font-si
 .goal-status{ font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:var(--alran-muted); }
 .queue-item{gap:8px;}
 .queue-num{ flex:none; font-family:var(--mono); font-size:10.5px; font-weight:700; min-width:20px; height:20px; padding:0 5px; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; background:color-mix(in srgb,var(--alran-accent) 18%,transparent); color:var(--alran-accent-ink); }
+
+/* skin-v57 — transcript scroll affordances: slim border-tone thumb (8px webkit),
+   jump-to-latest as a quiet card pill that lifts on hover. */
+::-webkit-scrollbar{ width:8px; height:8px; }
+::-webkit-scrollbar-thumb{ background:var(--alran-border); border-radius:4px; border:1.5px solid transparent; background-clip:content-box; }
+::-webkit-scrollbar-thumb:hover{ background:color-mix(in srgb,var(--alran-accent) 60%,var(--alran-border)); background-clip:content-box; }
+.transcript,.messages,.page-rows{ scrollbar-width:thin; scrollbar-color:var(--alran-border) transparent; }
+.jump-latest{ box-shadow:0 6px 18px rgba(0,0,0,.32); }
+.jump-latest:hover{ box-shadow:0 8px 22px rgba(0,0,0,.36); }
+@media (prefers-reduced-motion: reduce){ .jump-latest{ transition:none !important; } .jump-latest:hover{ transform:none !important; } }
