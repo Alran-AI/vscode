@@ -2911,3 +2911,15 @@ body.vscode-light .user-file-chip{ background:#FFFFFF; }
 .composer-input{ padding:6px 4px 4px; min-height:24px; }
 .composer-input::placeholder{ color:var(--alran-faint); }
 .composer-footer{ padding:6px 4px 2px; }
+
+/* skin-v39 — selection, caret and scrollbars in the alran system (was theme-var
+   scrollbar shadow + muted thumb; selection at 35% washed out on the well). */
+::selection{ background:color-mix(in srgb,var(--alran-accent) 42%,transparent); color:#FFFFFF; }
+body.vscode-light ::selection{ color:#FFFFFF; }
+.composer-input{ caret-color:var(--alran-accent); }
+.text-input{ caret-color:var(--alran-accent); }
+.transcript,.messages{ scrollbar-color:var(--alran-border) transparent; }
+.page-rows,.menu,.dropdown,.queue{ scrollbar-width:thin; scrollbar-color:var(--alran-border) transparent; }
+::-webkit-scrollbar-thumb{ background:var(--alran-border); border:2px solid transparent; background-clip:content-box; }
+::-webkit-scrollbar-thumb:hover{ background:color-mix(in srgb,var(--alran-accent) 55%,var(--alran-border)); background-clip:content-box; }
+::-webkit-scrollbar-track{ background:transparent; }
