@@ -2784,3 +2784,12 @@ body.vscode-light .user-file-chip{ background:#FFFFFF; }
 .message-tag{ align-self:flex-start; font-family:var(--mono); font-size:10.5px; padding:1px 6px; border-radius:6px; background:color-mix(in srgb,var(--alran-accent) 16%,transparent); color:var(--alran-accent-ink); }
 .message.user .message-actions{ top:6px; right:8px; bottom:auto; }
 .user-image{ border-radius:8px; border:1px solid var(--alran-border-soft); }
+
+/* skin-v30 — assistant streaming/hover detail: block cursor in accent, floating
+   action toolbar as a small bordered card, plain output as a mono well. */
+.cursor{ width:8px; height:15px; border-radius:2px; background:var(--alran-accent); vertical-align:-2px; margin-left:2px; animation:sqPulse 1s steps(2) infinite; }
+.message.assistant .message-actions{ right:0; bottom:-12px; background:var(--alran-card); border:1px solid var(--alran-border); border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,.28); padding:2px; gap:2px; }
+.message.assistant .message-actions .icon-button{ width:24px; height:24px; border-radius:6px; }
+.message.assistant .message-actions .icon-button:hover{ background:color-mix(in srgb,var(--alran-accent) 16%,transparent); color:var(--alran-accent-ink); }
+.plain-output{ font-family:var(--mono); font-size:11.5px; line-height:1.55; background:var(--alran-well); border:1px solid var(--alran-border-soft); border-radius:8px; padding:8px 10px; color:var(--alran-text); }
+.working{ color:var(--alran-muted); font-size:12.5px; }
