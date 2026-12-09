@@ -193,13 +193,20 @@ export class SessionController {
    * permission/question forbids resume (it guards `resync` already; open
    * `attach` callers with one fall back to load replay as before).
    */
-  async attach(options: { readonly silent?: boolean } = {}): Promise<void> {
+  async attach(options: { readonly silent?: boolean; readonly replay?: boolean } = {}): Promise<void> {
     const agent = this.services.agent();
-    const mode = chooseAttachMode({
-      supportsResume: agent.supportsResume,
-      hasTranscript: this.model.items.length > 0,
-      hasPendingInteraction: this.interactions.size > 0,
-    });
+    // A background resync exists to surface output produced outside session/prompt
+    // (questionnaire continuations, runtime-queued turns). session/resume returns
+    // control state without replaying history, so it can never show that output:
+    // resyncs must always take the replaying load path.
+    const mode =
+      options.replay === true
+        ? 'load'
+        : chooseAttachMode({
+            supportsResume: agent.supportsResume,
+            hasTranscript: this.model.items.length > 0,
+            hasPendingInteraction: this.interactions.size > 0,
+          });
     this.loading = options.silent !== true;
     this.refreshStatus();
     if (mode === 'resume') {
@@ -425,7 +432,7 @@ export class SessionController {
       return;
     }
     try {
-      await this.attach({ silent: true });
+      await this.attach({ silent: true, replay: true });
     } catch {
       this.background = false;
       this.refreshStatus();
