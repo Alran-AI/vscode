@@ -2510,3 +2510,9 @@ body{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
 .zone-head .row-count{ margin-left:0; }
 .zone .page-row{ margin-bottom:8px; }
 .zone .page-row:last-child{ margin-bottom:2px; }
+
+/* skin-v5.4 — host session groups (Open now / Earlier) render as zone cards, same system as
+   capabilities cards; the webview partition below only applies to flat (ungrouped) sessions. */
+.page-sessions .page-card{ margin-bottom:10px; }
+.page-sessions .page-card-head{ padding:8px 10px 6px; }
+.page-sessions .page-card-title{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--alran-muted); }

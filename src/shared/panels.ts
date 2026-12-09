@@ -24,6 +24,8 @@ export interface PanelRow {
   readonly tooltip?: string;
   /** A codicon name; a trailing `~spin` spins it. */
   readonly icon?: string;
+  /** Host tree context, for presentation states that must not be guessed from text. */
+  readonly contextValue?: string;
   /** The row does something when clicked. */
   readonly clickable: boolean;
   /** Small buttons shown at the end of the row. */

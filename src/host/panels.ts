@@ -333,6 +333,7 @@ export class PanelHost implements vscode.Disposable {
       ...(description ? { description } : {}),
       ...(tooltip ? { tooltip } : {}),
       ...(icon ? { icon } : {}),
+      ...(contextValue ? { contextValue } : {}),
       clickable,
       actions,
       ...(children ? { children } : {}),

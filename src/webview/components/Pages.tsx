@@ -149,6 +149,7 @@ function changeLetter(row: PanelRow): string {
 /** Sessions in the renders sit in two zones: open ones first, then the earlier history. */
 function sessionZones(rows: readonly PanelRow[]): { label: string; rows: PanelRow[] }[] {
   const openNow = rows.filter((row) => {
+    if (row.contextValue === 'session.open') return true;
     const status = inferStatus(row);
     if (status === 'running' || status === 'waiting') return true;
     const text = `${row.label} ${row.description ?? ''}`.toLowerCase();
@@ -189,9 +190,9 @@ function Row({
       </div>
     );
   }
-  // A capabilities group is a card in the renders: header row (icon + title + count pill +
-  // first action as a ghost link), then its entries divided by hairlines inside one border.
-  if (row.group && hasChildren && page === 'capabilities') {
+  // A group is a card in the renders: header row (icon + title + count pill + first action
+  // as a ghost link), then its entries divided by hairlines inside one border.
+  if (row.group && hasChildren && (page === 'capabilities' || page === 'sessions')) {
     const [lead, ...rest] = row.actions;
     return (
       <div class="page-card">
