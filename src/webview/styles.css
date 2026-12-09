@@ -2767,3 +2767,20 @@ body.vscode-light .page-capabilities .cap-tile{ background:color-mix(in srgb,var
 .code-toolbar button:hover{ background:color-mix(in srgb,var(--alran-accent) 14%,transparent); }
 .code-block pre{ padding:9px 11px; }
 .code-block code{ font-size:11.5px; line-height:1.55; }
+
+/* skin-v29 — user bubble restored over the turn-heading layer: full-width bubble,
+   mono file pills, steered tag as a small accent chip (renders: bubble + file chip). */
+.message.user,.user-bubble{
+  align-self:stretch; background:#26262F; border:1px solid var(--alran-border);
+  border-top:1px solid var(--alran-border); border-radius:10px; padding:10px 12px;
+  font-weight:400; margin-top:10px;
+}
+body.vscode-light .message.user,body.vscode-light .user-bubble{ background:#F1F1F5; border-color:var(--alran-border); }
+.message.user::before{ display:none; }
+.message.user .user-text{ font-size:13.5px; line-height:1.5; color:var(--alran-text); }
+.user-file-chip{ display:inline-flex; align-items:center; gap:5px; height:24px; padding:0 8px; border-radius:6px; background:var(--alran-well); border:1px solid var(--alran-border-soft); font-family:var(--mono); font-size:11px; color:var(--alran-muted); }
+body.vscode-light .user-file-chip{ background:#FFFFFF; }
+.message.user.steered{ border-style:solid; border-top:1px solid var(--alran-border); box-shadow:inset 2px 0 0 var(--alran-accent); }
+.message-tag{ align-self:flex-start; font-family:var(--mono); font-size:10.5px; padding:1px 6px; border-radius:6px; background:color-mix(in srgb,var(--alran-accent) 16%,transparent); color:var(--alran-accent-ink); }
+.message.user .message-actions{ top:6px; right:8px; bottom:auto; }
+.user-image{ border-radius:8px; border:1px solid var(--alran-border-soft); }
