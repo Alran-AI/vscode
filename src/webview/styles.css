@@ -2660,3 +2660,10 @@ body.vscode-light .card.permission:not(.resolved){ background:#FFF9EB; border-co
 .wave-failure .tool-sq{ flex:none; }
 .wave .tool-body{ margin-left:14px; padding-left:10px; border-left:2px solid var(--alran-border-soft); }
 .wave.status-failed .tool-status .tool-sq{ background:var(--alran-error); }
+
+/* skin-v19 — final-verification fixes: changes rows in the light-empty state keep their
+   card surface in dark too, and light capabilities card heads get the deep edge. */
+body:not(.vscode-light) .page-changes .page-row{ background:var(--alran-card); border-color:var(--alran-border); }
+body.vscode-light .page-capabilities .page-card{ border-color:#B9BAD0; }
+body.vscode-light .page-capabilities .page-card-head{ border-bottom-color:#C6C7D6; background:#FAFAFD; }
+body.vscode-light .page-capabilities .cap-tile{ background:color-mix(in srgb,var(--alran-accent) 26%,#FFFFFF); border:1px solid #C6C7D6; }
