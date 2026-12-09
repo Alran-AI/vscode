@@ -30,7 +30,20 @@ import { DiffStatBadge, PatchView, TextDiffView } from './Diff';
 import { AlranMark } from './Mark';
 import { Markdown } from './Markdown';
 
-export function Icon({ name, spin }: { readonly name: string; readonly spin?: boolean }) {
+import { AlranIcon as SiblingIcon } from './icons';
+
+/** Names in the sibling icon contract (`icons.tsx`); anything else is a legacy codicon from App/Pages. */
+const CHAT_ICONS = new Set([
+  'plus', 'close', 'send', 'shield', 'eye', 'search', 'file', 'chevR', 'chevD', 'check', 'alert',
+  'bot', 'bulb', 'checklist', 'stop', 'copy', 'external', 'terminal', 'sparkle',
+]);
+
+/**
+ * Chat icons delegate to the sibling `icons.tsx`; legacy codicon names used by App/Pages
+ * (sibling-owned, not yet migrated) keep rendering as codicons so those imports stay valid.
+ */
+export function Icon({ name, size, spin }: { readonly name: string; readonly size?: number; readonly spin?: boolean }) {
+  if (CHAT_ICONS.has(name)) return <SiblingIcon name={name} size={size ?? 16} />;
   return <i class={`codicon codicon-${name}${spin ? ' codicon-modifier-spin' : ''}`} aria-hidden="true" />;
 }
 
@@ -84,7 +97,7 @@ function UserText({ text }: { readonly text: string }) {
 function UserMessage({ item }: { readonly item: UserItem }) {
   const text = userText(item);
   return (
-    <div class={`message user${item.steered ? ' steered' : ''}`}>
+    <div class={`message user user-bubble${item.steered ? ' steered' : ''}`}>
       {text ? (
         <div class="message-actions">
           <CopyButton text={text} label="Copy this message" />
@@ -94,7 +107,7 @@ function UserMessage({ item }: { readonly item: UserItem }) {
             aria-label="Use this message as a new message"
             onClick={() => composerEvents.setDraft?.(text)}
           >
-            <Icon name="edit" />
+            <Icon name="file" />
           </button>
         </div>
       ) : null}
@@ -105,7 +118,7 @@ function UserMessage({ item }: { readonly item: UserItem }) {
           return <img key={index} class="user-image" alt="" src={`data:${part.mimeType};base64,${part.data}`} />;
         }
         return (
-          <span key={index} class="chip" title={part.uri}>
+          <span key={index} class="chip user-file-chip" title={part.uri}>
             <Icon name="file" /> {part.name}
           </span>
         );
@@ -138,10 +151,10 @@ function AssistantMessage({
 function Thought({ item }: { readonly item: ThoughtItem }) {
   const [open, setOpen] = useState(false);
   return (
-    <div class="thought">
+    <div class={`thought${item.streaming ? ' thinking-live' : ''}`}>
       <button class="row-button" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <Icon name={open ? 'chevron-down' : 'chevron-right'} />
-        <span>{item.streaming ? 'Thinking…' : 'Thought'}</span>
+        <Icon name={open ? 'chevD' : 'chevR'} />
+        <span>{item.streaming ? 'Thinking' : 'Thought'}</span>{item.streaming ? <span class="thinking-dots" aria-hidden="true"><i /><i /><i /></span> : null}
       </button>
       {open ? <div class="thought-text">{item.text}</div> : null}
     </div>
@@ -150,20 +163,24 @@ function Thought({ item }: { readonly item: ThoughtItem }) {
 
 const TOOL_ICONS: Readonly<Record<string, string>> = {
   read: 'eye',
-  edit: 'edit',
-  delete: 'trash',
-  move: 'file-symlink-file',
+  edit: 'file',
+  delete: 'close',
+  move: 'file',
   search: 'search',
-  fetch: 'globe',
-  think: 'lightbulb',
+  fetch: 'external',
+  think: 'bulb',
   execute: 'terminal',
-  other: 'tools',
+  other: 'file',
 };
 
 function statusIcon(status: ToolItem['status']) {
-  if (status === 'completed') return <Icon name="check" />;
-  if (status === 'failed') return <Icon name="error" />;
-  return <Icon name="loading" spin />;
+  if (status === 'completed') return <span class="tool-sq tool-sq-ok" aria-hidden="true" />;
+  if (status === 'failed') return <span class="tool-sq tool-sq-fail" aria-hidden="true" />;
+  return (
+    <span class="sqmark sqmark-run" aria-hidden="true">
+      <i /><i /><i /><i />
+    </span>
+  );
 }
 
 function inputPreview(item: ToolItem): string | undefined {
@@ -185,7 +202,7 @@ function ToolRow({ item, children }: { readonly item: ToolItem; readonly childre
   const hasDetail =
     preview !== undefined || !!item.output || !!item.patch || item.blocks.length > 0 || children.length > 0;
   return (
-    <div class={`tool status-${item.status}${open ? ' open' : ''}`}>
+    <div class={`tool tool-row status-${item.status}${open ? ' open' : ''}`}>
       <div class="tool-line">
         <button
           class="row-button tool-header"
@@ -209,7 +226,7 @@ function ToolRow({ item, children }: { readonly item: ToolItem; readonly childre
             aria-label={`Open the diff of ${describeTool(item)}`}
             onClick={() => post({ type: 'openToolDiff', toolId: item.id })}
           >
-            <Icon name="diff" />
+            <Icon name="file" />
           </button>
         ) : null}
       </div>
@@ -258,10 +275,10 @@ function Wave({ group, children }: { readonly group: WaveGroup; readonly childre
     <div class={`tool wave${failed ? ' status-failed' : ''}${open ? ' open' : ''}`}>
       <div class="tool-line">
         <button class="row-button tool-header" onClick={() => setOpen(!open)} aria-expanded={open}>
-          <Icon name={open ? 'chevron-down' : 'chevron-right'} />
+          <Icon name={open ? 'chevD' : 'chevR'} />
           <span class="tool-title wave-summary">{describeWave(group.tools)}</span>
           {stat ? <DiffStatBadge stat={stat} /> : null}
-          <span class="tool-status">{running ? <Icon name="loading" spin /> : failed ? <Icon name="error" /> : <Icon name="check" />}</span>
+          <span class="tool-status">{statusIcon(running ? 'in_progress' : failed ? 'failed' : 'completed')}</span>
         </button>
       </div>
       {failures.map((failure) => (
@@ -301,9 +318,9 @@ function PermissionCard({ item }: { readonly item: PermissionItem }) {
     kind.startsWith('allow') ? (kind === 'allow_once' ? 'button primary' : 'button') : 'button danger';
   const pending = !item.resolution;
   return (
-    <div class={`card permission${item.resolution ? ' resolved' : ''}`} role={pending ? 'alert' : undefined}>
+    <div class={`card permission permission-card${item.resolution ? ' resolved' : ''}`} role={pending ? 'alert' : undefined}>
       <div class="card-title">
-        <Icon name={pending ? 'shield' : 'pass'} />
+        <Icon name={pending ? 'shield' : 'check'} />
         <span class="card-title-text">
           {describeTool({ name: item.toolName ?? item.title, title: item.title, input: item.input, locations: item.locations })}
         </span>
@@ -433,7 +450,7 @@ function QuestionCard({ item }: { readonly item: QuestionItem }) {
   return (
     <div class={`card question${item.resolution ? ' resolved' : ''}`}>
       <div class="card-title">
-        <Icon name="question" /> {item.message}
+        <Icon name="sparkle" /> {item.message}
       </div>
       {item.resolution ? (
         <div class="card-resolution">{item.resolution}</div>
@@ -471,7 +488,7 @@ function PlanCard({ item }: { readonly item: PlanItem }) {
         <ul class="plan-entries">
           {item.entries.map((entry, index) => (
             <li key={index} class={`plan-entry status-${entry.status ?? 'pending'}`}>
-              <Icon name={entry.status === 'completed' ? 'pass-filled' : entry.status === 'in_progress' ? 'loading' : 'circle-outline'} spin={entry.status === 'in_progress'} />
+              <Icon name={entry.status === 'completed' ? 'check' : entry.status === 'in_progress' ? 'bulb' : 'close'} />
               {entry.content}
             </li>
           ))}
@@ -482,17 +499,17 @@ function PlanCard({ item }: { readonly item: PlanItem }) {
 }
 
 const ACTION_LABELS: Readonly<Record<FailureAction, readonly [string, string]>> = {
-  retry: ['Try again', 'refresh'],
-  'sign-in': ['Sign in', 'account'],
-  'add-credits': ['Add credit', 'credit-card'],
-  'add-provider-key': ['Add your Anthropic key', 'key'],
-  'show-usage': ['Show usage', 'graph'],
-  'switch-model': ['Choose another model', 'hubot'],
+  retry: ['Try again', 'terminal'],
+  'sign-in': ['Sign in', 'shield'],
+  'add-credits': ['Add credit', 'sparkle'],
+  'add-provider-key': ['Add your Anthropic key', 'shield'],
+  'show-usage': ['Show usage', 'search'],
+  'switch-model': ['Choose another model', 'bot'],
   'use-werk': ['Switch to Ottili Werk', 'sparkle'],
-  'provider-settings': ['Provider settings', 'server'],
-  compact: ['Compact conversation', 'fold'],
-  'new-session': ['New session', 'add'],
-  'show-logs': ['Show logs', 'output'],
+  'provider-settings': ['Provider settings', 'shield'],
+  compact: ['Compact conversation', 'chevR'],
+  'new-session': ['New session', 'plus'],
+  'show-logs': ['Show logs', 'terminal'],
 };
 
 function FailureCard({ item, failure }: { readonly item: NoticeItem; readonly failure: FailureView }) {
@@ -517,7 +534,7 @@ function FailureCard({ item, failure }: { readonly item: NoticeItem; readonly fa
   return (
     <div class={`failure-card kind-${failure.kind}`} role="alert">
       <div class="failure-title">
-        <Icon name={failure.kind === 'auth' ? 'account' : failure.kind === 'model-restricted' || failure.kind === 'credits' ? 'credit-card' : failure.kind === 'network' ? 'plug' : 'error'} />
+        <Icon name={failure.kind === 'auth' ? 'shield' : failure.kind === 'model-restricted' || failure.kind === 'credits' ? 'sparkle' : 'alert'} />
         <span>{failure.title}</span>
       </div>
       {failure.detail ? <div class="failure-detail">{failure.detail}</div> : null}
@@ -546,7 +563,7 @@ function FailureCard({ item, failure }: { readonly item: NoticeItem; readonly fa
 
 function Notice({ item }: { readonly item: NoticeItem }) {
   if (item.failure) return <FailureCard item={item} failure={item.failure} />;
-  const icon = item.level === 'error' ? 'error' : item.level === 'warning' ? 'warning' : 'info';
+  const icon = item.level === 'error' ? 'alert' : item.level === 'warning' ? 'alert' : 'sparkle';
   return (
     <div class={`notice ${item.level}`}>
       <Icon name={icon} />
@@ -664,7 +681,7 @@ export function Transcript({
       </div>
       {!atBottom ? (
         <button class={`jump-latest${waiting ? ' waiting' : ''}`} onClick={jumpToLatest}>
-          <Icon name="arrow-down" /> {waiting ? 'Alran is waiting for you' : 'Jump to latest'}
+          <Icon name="chevD" /> {waiting ? 'Alran is waiting for you' : 'Jump to latest'}
         </button>
       ) : null}
     </div>

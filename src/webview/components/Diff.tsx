@@ -5,7 +5,7 @@ const PREFIX: Record<DiffLine['type'], string> = { add: '+', remove: '-', contex
 
 export function DiffLines({ lines }: { readonly lines: readonly DiffLine[] }) {
   return (
-    <pre class="diff">
+    <pre class="diff chat-diff diff-view">
       {lines.map((line, index) => (
         <div key={index} class={`diff-line diff-${line.type}`}>
           <span class="diff-prefix">{PREFIX[line.type]}</span>

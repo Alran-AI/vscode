@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from 'preact/hooks';
 import type { PanelAction, PanelPage, PanelRow, PanelView } from '../../shared/panels';
 import { post } from '../store';
 import { DiffStatBadge } from './Diff';
-import { Icon } from './Transcript';
+import { AlranIcon as Icon, SqMark } from './icons';
 
 /** What the Chat tab shows about the conversations: nothing, working, or waiting for the person. */
 export type ChatActivity = 'idle' | 'working' | 'waiting';
@@ -15,11 +15,11 @@ interface NavEntry {
 }
 
 const NAV: readonly NavEntry[] = [
-  { page: 'chat', label: 'Chat', icon: 'comment-discussion' },
+  { page: 'chat', label: 'Chat', icon: 'chat' },
   { page: 'sessions', label: 'Sessions', icon: 'history' },
   { page: 'changes', label: 'Changes', icon: 'diff' },
-  { page: 'agents', label: 'Agents', icon: 'organization' },
-  { page: 'capabilities', label: 'Capabilities', icon: 'extensions' },
+  { page: 'agents', label: 'Agents', icon: 'people' },
+  { page: 'capabilities', label: 'Capabilities', icon: 'grid-plus' },
   { page: 'account', label: 'Account', icon: 'account' },
 ];
 
@@ -75,7 +75,7 @@ export function PageNav({
           >
             <Icon name={entry.icon} />
             <span class="nav-label">{entry.label}</span>
-            {status !== 'idle' ? <span class={`nav-dot ${status}`} aria-hidden="true" /> : null}
+            {status !== 'idle' ? <span class={`nav-sq ${status}`} aria-hidden="true"><SqMark state={status === 'waiting' ? 'waiting' : 'running'} size={10} /></span> : <span class="nav-sq idle" aria-hidden="true"><SqMark state="idle" size={10} /></span>}
             {count > 0 ? <span class="nav-badge">{count > 99 ? '99+' : count}</span> : null}
           </button>
         );
@@ -114,6 +114,36 @@ function ActionButtons({
       ))}
     </>
   );
+}
+
+
+function inferStatus(row: PanelRow): string {
+  const text = `${row.label} ${row.description ?? ''} ${row.icon ?? ''}`.toLowerCase();
+  if (text.includes('awaiting') || text.includes('waiting')) return 'waiting';
+  if (text.includes('running') || text.includes('background') || text.includes('working')) return 'running';
+  if (text.includes('fail') || text.includes('error') || text.includes('detached')) return 'error';
+  if (text.includes('complete') || text.includes('done') || text.includes('pass')) return 'done';
+  if (text.includes('open')) return 'done';
+  return '';
+}
+function initials(name: string): string {
+  return name.replace(/[^a-zA-Z0-9 ]/g,' ').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]!.toUpperCase()).join('') || '?';
+}
+function statusWord(row: PanelRow): string {
+  const d = (row.description ?? '').toLowerCase();
+  if (d.includes('connected')) return 'Connected';
+  if (d.includes('reconnect')) return 'Reconnect';
+  if (d.includes('enabled')) return 'Enabled';
+  if (d.includes('disabled')) return 'Disabled';
+  if (d.includes('available')) return 'Install';
+  if (d.includes('active')) return 'Active';
+  return '';
+}
+function changeLetter(row: PanelRow): string {
+  const d = (row.description ?? '').toLowerCase();
+  if (d.includes('added')) return 'A';
+  if (/\bdeleted\b|\bremoved\b/.test(d)) return 'D';
+  return 'M';
 }
 
 function Row({
@@ -164,11 +194,18 @@ function Row({
           <span class="row-twisty" />
         )}
         <button class="row-main" onClick={activate} disabled={!row.clickable && !hasChildren}>
+          {page === 'changes' && depth === 0 ? <span class={`change-letter ${changeLetter(row).toLowerCase()}`}>{changeLetter(row)}</span> : null}
+          {page === 'capabilities' && !row.group ? <span class="cap-tile">{initials(row.label.replace(/^\//,''))}</span> : null}
+          {page === 'sessions' ? <SqMark state={(inferStatus(row) as 'running'|'waiting'|'done'|'error') || 'idle'} /> : null}
+          {page === 'agents' ? <SqMark state={(inferStatus(row) as 'running'|'waiting'|'done'|'error') || 'idle'} /> : null}
           <Icon name={name} spin={spin} />
-          <span class="row-label">{row.label}</span>
+          <span class={page==='capabilities' && row.label.startsWith('/') ? 'row-label cap-skill' : 'row-label'}>{row.label}</span>
           {row.description ? <span class="row-description">{row.description}</span> : null}
           {row.stat ? <DiffStatBadge stat={row.stat} className="row-stat" /> : null}
+          {page === 'changes' && row.stat ? <span class="diffstat"><span class="stat-add">+{row.stat.added}</span> <span class="stat-remove">-{row.stat.removed}</span></span> : null}
+          {statusWord(row) ? <span class={`status-pill ${statusWord(row).toLowerCase()}`}>{statusWord(row)}</span> : null}
           {row.group && hasChildren ? <span class="row-count">{row.children?.length}</span> : null}
+          {row.clickable ? <Icon name="chevron-right" /> : null}
         </button>
         <span class="row-actions">
           <ActionButtons actions={row.actions} onRun={(action) => post({ type: 'panelRow', rowId: row.id, actionId: action.id })} />
@@ -184,8 +221,8 @@ function Row({
 const PAGE_ICONS: Readonly<Record<PanelPage, string>> = {
   sessions: 'history',
   changes: 'diff',
-  agents: 'organization',
-  capabilities: 'extensions',
+  agents: 'people',
+  capabilities: 'grid-plus',
   account: 'account',
 };
 
@@ -271,7 +308,7 @@ export function PagePanel({ page, view }: { readonly page: PanelPage; readonly v
   const rows = useMemo(() => (view && needle ? filterRows(view.rows, needle) : (view?.rows ?? [])), [view, needle]);
   const filterable = LISTS.has(page) && (total > FILTER_THRESHOLD || needle !== '');
   return (
-    <section class="page" aria-label={title}>
+    <section class={`page page-${page}`} aria-label={title}>
       <div class="page-header">
         <h2>{view?.title ?? title}</h2>
         {view && total > 0 && COUNTED.has(page) ? <span class="page-count">{total}</span> : null}
@@ -308,7 +345,7 @@ export function PagePanel({ page, view }: { readonly page: PanelPage; readonly v
         <Skeleton />
       ) : view.rows.length === 0 ? (
         <div class="empty page-empty">
-          <div class="empty-mark" aria-hidden="true"><Icon name={PAGE_ICONS[page]} /></div>
+          <div class="empty-mark" aria-hidden="true"><SqMark state="idle" size={22} /><Icon name={PAGE_ICONS[page]} /></div>
           <p>{view.empty ?? 'Nothing here yet.'}</p>
           <div class="welcome-actions">
             {(view.emptyActions ?? []).map((action) => (
@@ -329,7 +366,7 @@ export function PagePanel({ page, view }: { readonly page: PanelPage; readonly v
           <button class="link-button" onClick={() => setQuery('')}>Clear the filter</button>
         </div>
       ) : (
-        <div class="page-rows" role="group" aria-label={title} onKeyDown={onRowKeys}>
+        <div class={`page-rows page-${page}`} role="group" aria-label={title} onKeyDown={onRowKeys}>
           {rows.map((row) => (
             <Row key={row.id} row={row} page={page} depth={0} forceOpen={needle !== ''} />
           ))}

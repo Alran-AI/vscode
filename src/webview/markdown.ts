@@ -38,7 +38,7 @@ const marked = new Marked({
       const canRun = /^(bash|sh|shell|zsh|console)$/u.test(language);
       const trust = `${TRUST_ATTRIBUTE}="${renderTrust}"`;
       const action = (name: string, title: string, icon: string): string =>
-        `<button ${trust} data-code-action="${name}" title="${title}"><i class="codicon codicon-${icon}"></i></button>`;
+        `<button ${trust} data-code-action="${name}" title="${title}"><i class="codicon codicon-${icon}" data-icon="${icon === 'copy' ? 'copy' : icon === 'terminal' ? 'terminal' : 'file'}"></i></button>`;
       return `<div ${trust} class="code-block" data-language="${escapeHtml(language)}"><div class="code-toolbar"><span class="code-language">${escapeHtml(language)}</span>${action('copy', 'Copy', 'copy')}${action('insert', 'Insert at cursor', 'insert')}${action('new-file', 'Open in new file', 'new-file')}${canRun ? action('run', 'Paste into terminal', 'terminal') : ''}</div><pre><code class="hljs">${highlighted}</code></pre></div>`;
     },
     codespan({ text }: Tokens.Codespan): string {

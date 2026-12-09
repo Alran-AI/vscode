@@ -6,7 +6,7 @@ import * as vscode from 'vscode';
 import { errorMessage } from '../acp/agent';
 import { AlranCliNotFoundError } from '../acp/binary';
 import { formatModelPrice, modelKeyFromConfigValue } from '../core/account';
-import { AlranCliError } from '../core/cli';
+import { AlranCliError, runChecked } from '../core/cli';
 import { AuthRequiredError } from '../core/manager';
 import type { SessionController } from '../core/session';
 import { parseGoalArgs } from '../shared/commands';
@@ -551,6 +551,88 @@ export class AlranActions {
 
   async review(): Promise<void> {
     await this.sendPrompt({ text: REVIEW_PROMPT, attachments: [] });
+  }
+
+  /**
+   * Headless review via `alran exec review` (human JSON on stdout, bounded by
+   * timeout). The existing chat review stays the default; this is the
+   * one-shot binding so CI / scripts can get the same findings as a document.
+   * Never sends a prompt, so nothing here can mutate the workspace.
+   */
+  async reviewExec(): Promise<void> {
+    const context = await this.runtime.cliContext();
+    const output = await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Window, title: 'Alran: reviewing changes (headless)…' },
+      () => runChecked(context, ['exec', 'review'], { timeoutMs: 240_000 }),
+    );
+    const body = output.trim() || '(no output from `alran exec review`)';
+    const document = await vscode.workspace.openTextDocument({ content: body, language: 'json' });
+    await vscode.window.showTextDocument(document, { preview: true });
+  }
+
+  /** Native CI one-shot: `alran ci status --json` in a document (TUI keeps repo management). */
+  async ciStatus(): Promise<void> {
+    const context = await this.runtime.cliContext();
+    const text = await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Window, title: 'Alran: CI status…' },
+      () => runChecked(context, ['ci', 'status', '--json'], { timeoutMs: 120_000 }),
+    );
+    const body = text.trim() || '(no CI status)';
+    const document = await vscode.workspace.openTextDocument({ content: body, language: 'json' });
+    await vscode.window.showTextDocument(document, { preview: true });
+  }
+
+  /**
+   * Sends text to another session through the CLI Link registry
+   * (`alran send <session> <text>`). The session is chosen with a QuickPick of
+   * open/persisted sessions; the text travels only as an argv entry.
+   */
+  async sendToSession(): Promise<void> {
+    const open = [...this.runtime.manager.sessions.values()];
+    let targetIds: readonly string[] = open.map((session) => session.id);
+    if (targetIds.length === 0) {
+      try {
+        const listed = await this.runtime.manager.listSessions(this.runtime.defaultCwd());
+        targetIds = listed.map((session) => session.sessionId);
+      } catch {
+        targetIds = [];
+      }
+    }
+    if (targetIds.length === 0) {
+      this.notify('No sessions to send to. Open a chat first.');
+      return;
+    }
+    const picked = await vscode.window.showQuickPick(
+      targetIds.map((id) => {
+        const title = this.runtime.manager.sessions.get(id)?.displayTitle;
+        return { label: title ?? id, description: id, id };
+      }),
+      { placeHolder: 'Session to send to' },
+    );
+    if (!picked) return;
+    const text = await vscode.window.showInputBox({
+      title: 'Send to session',
+      prompt: `Message for ${picked.label}`,
+      ignoreFocusOut: true,
+    });
+    if (!text?.trim()) return;
+    const context = await this.runtime.cliContext();
+    await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Window, title: 'Alran: sending…' },
+      () => runChecked(context, ['send', picked.id, text], { timeoutMs: 60_000 }),
+    );
+    this.notify(`Sent to ${picked.label}.`);
+  }
+
+  /** `alran auto stats` (auto-approve ledger) into the output channel. */
+  async autoApproveLog(): Promise<void> {
+    const text = await runChecked(
+      await this.runtime.cliContext(),
+      ['auto', 'stats'],
+      { timeoutMs: 60_000 },
+    );
+    this.runtime.output.show(true);
+    this.runtime.output.appendLine(text.trim() || '(no auto-approve stats)');
   }
 
   async init(): Promise<void> {

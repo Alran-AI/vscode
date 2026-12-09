@@ -23,9 +23,9 @@ The agent is always the Alran Code runtime (`alran acp`). This page records how 
 | `/parent` | Native | Closes the side tab and returns to its parent |
 | `/goal` | ACP | Goal bar and full `/goal` syntax, including `budget=` |
 | `/plan` | ACP | Plan toggle; `on`, `off`, `status`, `view` |
-| `/review` | ACP | Sends the TUI's review prompt |
+| `/review` | ACP | Sends the TUI's review prompt; **Alran: Review Changes (Headless)** runs `alran exec review` to a JSON document |
 | `/init` | ACP | Runs the runtime `init` Skill |
-| `/ci` | TUI | Opens the interactive CI Fixer setup and management flow |
+| `/ci` | TUI | Opens the interactive CI Fixer setup and management flow; **Alran: Show CI Status (Native)** runs `alran ci status --json` |
 | `/steer` | ACP | Enter during a turn, or `/steer <message>` |
 | `/queue` | ACP, Native | Persistent Runtime queue for text-only messages; local fallback for attachments and older CLIs |
 | `/stop` | ACP | Stop button or `Esc` |
@@ -84,7 +84,9 @@ Skills appear as slash commands, as in the TUI. Built-in names take priority ove
 | `--lane` | CLI flag | `alran.lane` |
 | Terminal titles, OSC notifications | Native | Status bar, tab status, `alran.notifications.*` |
 | Telemetry inspection | CLI | **Alran: Show Telemetry Status**, **Preview Telemetry Payload** |
-| Headless `alran exec` | Terminal | Unchanged; the extension does not wrap it |
+| Headless `alran exec` | CLI | `alran exec review` is wrapped by **Alran: Review Changes (Headless)**; other exec forms stay in the terminal |
+| `alran send` / Link | CLI | **Alran: Send to session…** QuickPicks an open or listed session and runs `alran send <session> <text>` |
+| `alran auto` | CLI | **Alran: Show Auto-approve Stats** prints `alran auto stats` to the output channel |
 | `@alran` in the editor's Chat view | ACP | One Alran session per chat conversation, continued in the Alran panel |
 | Terminal UI | Native | *Alran Code* terminal profile |
 

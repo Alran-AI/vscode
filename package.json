@@ -1,7 +1,7 @@
 {
   "name": "alran-vscode",
   "displayName": "Alran Code",
-  "description": "Ottili's AI coding agent for VS Code. Describe a task and it plans it, edits the files, runs your tests and keeps going — with Ottili Werk, Claude or your own model. Needs the Alran Code CLI.",
+  "description": "Ottili's AI coding agent for VS Code. Describe a task and it plans it, edits the files, runs your tests and keeps going \u2014 with Ottili Werk, Claude or your own model. Needs the Alran Code CLI.",
   "version": "1.1.0",
   "publisher": "ottili",
   "license": "MIT",
@@ -84,7 +84,7 @@
       },
       {
         "command": "alran.slashCommands",
-        "title": "Slash Commands…",
+        "title": "Slash Commands\u2026",
         "category": "Alran",
         "icon": "$(terminal)"
       },
@@ -126,7 +126,7 @@
       },
       {
         "command": "alran.resumeSession",
-        "title": "Resume Session…",
+        "title": "Resume Session\u2026",
         "category": "Alran",
         "icon": "$(history)"
       },
@@ -155,7 +155,7 @@
       },
       {
         "command": "alran.sideQuestion",
-        "title": "Ask a Side Question (/btw)…",
+        "title": "Ask a Side Question (/btw)\u2026",
         "category": "Alran",
         "icon": "$(comment)"
       },
@@ -179,7 +179,7 @@
       },
       {
         "command": "alran.exportSession",
-        "title": "Export Session as Markdown…",
+        "title": "Export Session as Markdown\u2026",
         "category": "Alran",
         "icon": "$(export)"
       },
@@ -197,19 +197,19 @@
       },
       {
         "command": "alran.pickModel",
-        "title": "Choose Model…",
+        "title": "Choose Model\u2026",
         "category": "Alran",
         "icon": "$(hubot)"
       },
       {
         "command": "alran.pickEffort",
-        "title": "Choose Thinking Effort…",
+        "title": "Choose Thinking Effort\u2026",
         "category": "Alran",
         "icon": "$(lightbulb)"
       },
       {
         "command": "alran.pickPermissionMode",
-        "title": "Choose Permission Mode…",
+        "title": "Choose Permission Mode\u2026",
         "category": "Alran",
         "icon": "$(shield)"
       },
@@ -227,7 +227,7 @@
       },
       {
         "command": "alran.goalStart",
-        "title": "Start Goal…",
+        "title": "Start Goal\u2026",
         "category": "Alran",
         "icon": "$(target)"
       },
@@ -388,19 +388,19 @@
       },
       {
         "command": "alran.openStore",
-        "title": "Browse Plugin Store…",
+        "title": "Browse Plugin Store\u2026",
         "category": "Alran",
         "icon": "$(extensions)"
       },
       {
         "command": "alran.openSkillLibrary",
-        "title": "Browse Skill Library…",
+        "title": "Browse Skill Library\u2026",
         "category": "Alran",
         "icon": "$(library)"
       },
       {
         "command": "alran.addStore",
-        "title": "Add Plugin Store…",
+        "title": "Add Plugin Store\u2026",
         "category": "Alran",
         "icon": "$(add)"
       },
@@ -430,7 +430,7 @@
       },
       {
         "command": "alran.pluginInstallBySelector",
-        "title": "Install Plugin by Name…",
+        "title": "Install Plugin by Name\u2026",
         "category": "Alran",
         "icon": "$(add)"
       },
@@ -442,7 +442,7 @@
       },
       {
         "command": "alran.providerAdd",
-        "title": "Add Model Provider…",
+        "title": "Add Model Provider\u2026",
         "category": "Alran",
         "icon": "$(add)"
       },
@@ -460,12 +460,12 @@
       },
       {
         "command": "alran.providerUseSource",
-        "title": "Choose Ottili Credentials…",
+        "title": "Choose Ottili Credentials\u2026",
         "category": "Alran"
       },
       {
         "command": "alran.providerSetKey",
-        "title": "Use an Ottili API Key…",
+        "title": "Use an Ottili API Key\u2026",
         "category": "Alran",
         "icon": "$(key)"
       },
@@ -489,7 +489,7 @@
       },
       {
         "command": "alran.installCli",
-        "title": "Install or Locate the Alran CLI…",
+        "title": "Install or Locate the Alran CLI\u2026",
         "category": "Alran",
         "icon": "$(cloud-download)"
       },
@@ -513,7 +513,7 @@
       },
       {
         "command": "alran.openSettings",
-        "title": "Open Settings…",
+        "title": "Open Settings\u2026",
         "category": "Alran",
         "icon": "$(settings-gear)"
       },
@@ -525,7 +525,7 @@
       },
       {
         "command": "alran.tuiCommand",
-        "title": "Run a TUI Command…",
+        "title": "Run a TUI Command\u2026",
         "category": "Alran",
         "icon": "$(terminal-tmux)"
       },
@@ -552,7 +552,7 @@
       },
       {
         "command": "alran.loginOptions",
-        "title": "Sign In… (Browser, Code, API Key, Own Provider)",
+        "title": "Sign In\u2026 (Browser, Code, API Key, Own Provider)",
         "category": "Alran",
         "icon": "$(sign-in)"
       },
@@ -564,25 +564,25 @@
       },
       {
         "command": "alran.loginWithApiKey",
-        "title": "Sign In with an Ottili API Key…",
+        "title": "Sign In with an Ottili API Key\u2026",
         "category": "Alran",
         "icon": "$(key)"
       },
       {
         "command": "alran.switchCompany",
-        "title": "Switch Company…",
+        "title": "Switch Company\u2026",
         "category": "Alran",
         "icon": "$(organization)"
       },
       {
         "command": "alran.selectProject",
-        "title": "Choose Project…",
+        "title": "Choose Project\u2026",
         "category": "Alran",
         "icon": "$(project)"
       },
       {
         "command": "alran.pickDefaultModel",
-        "title": "Choose Default Model…",
+        "title": "Choose Default Model\u2026",
         "category": "Alran",
         "icon": "$(star-empty)"
       },
@@ -624,6 +624,30 @@
         "command": "alran.showSession",
         "title": "Show Session in Chat",
         "category": "Alran"
+      },
+      {
+        "command": "alran.reviewExec",
+        "title": "Review Changes (Headless, /review exec)",
+        "category": "Alran",
+        "icon": "$(git-pull-request)"
+      },
+      {
+        "command": "alran.ciStatus",
+        "title": "Show CI Status (Native)",
+        "category": "Alran",
+        "icon": "$(server)"
+      },
+      {
+        "command": "alran.sendToSession",
+        "title": "Send to Session\u2026",
+        "category": "Alran",
+        "icon": "$(export)"
+      },
+      {
+        "command": "alran.autoApproveLog",
+        "title": "Show Auto-approve Stats",
+        "category": "Alran",
+        "icon": "$(shield)"
       }
     ],
     "keybindings": [
@@ -1039,7 +1063,7 @@
         "id": "alran.agent",
         "name": "alran",
         "fullName": "Alran Code",
-        "description": "Ask Alran Code to build, fix, test or review — runs the Alran agent on your workspace",
+        "description": "Ask Alran Code to build, fix, test or review \u2014 runs the Alran agent on your workspace",
         "isSticky": true,
         "commands": [
           {

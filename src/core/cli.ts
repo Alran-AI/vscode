@@ -9,6 +9,73 @@ export interface CliContext {
   readonly globalArgs?: readonly string[];
 }
 
+/** Oldest CLI the extension is known to negotiate with; below this, features degrade. */
+export const MIN_CLI_VERSION = '1.2.0';
+
+/** Parses the first dotted version in `--version` output, e.g. `1.5.1`. */
+export function parseVersion(text: string): string | undefined {
+  return /(?:^|[^0-9A-Za-z.])v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?![0-9A-Za-z.])/u.exec(text)?.[1];
+}
+
+/** Compares dotted versions numerically, ignoring a leading `v` and prerelease suffixes. */
+export function compareVersions(left: string, right: string): number {
+  const parts = (value: string) =>
+    value
+      .replace(/^v/u, '')
+      .split(/[.-]/u)
+      .slice(0, 3)
+      .map((part) => Number.parseInt(part, 10) || 0);
+  const [a, b] = [parts(left), parts(right)];
+  for (let index = 0; index < 3; index += 1) {
+    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+
+export interface CliVersionCheck {
+  readonly resolvedPath: string;
+  readonly version?: string;
+  readonly error?: string;
+  readonly belowMinimum: boolean;
+}
+
+const versionCache = new Map<string, { readonly version?: string; readonly error?: string }>();
+
+/**
+ * Runs `<cli> --version` once per resolved path (bounded by `timeoutMs`) and
+ * reports whether it is below {@link MIN_CLI_VERSION}. Never throws: a failed
+ * probe surfaces as `error` so callers can warn without blocking spawn.
+ * Global args are dropped: they belong to a session, not a bare version probe.
+ */
+export async function checkCliVersion(context: CliContext, timeoutMs = 5_000): Promise<CliVersionCheck> {
+  const key = `${context.cli.command}\u0000${context.cli.prefixArgs.join('\u0000')}`;
+  const cached = versionCache.get(key);
+  if (cached) {
+    return {
+      resolvedPath: context.cli.command,
+      ...cached,
+      belowMinimum: cached.version ? compareVersions(cached.version, MIN_CLI_VERSION) < 0 : false,
+    };
+  }
+  const entry = await (async (): Promise<{ version?: string; error?: string }> => {
+    try {
+      const result = await runCli({ ...context, globalArgs: undefined }, ['--version'], { timeoutMs });
+      if (result.code !== 0) return { error: cliFailureMessage(result, ['--version']) };
+      const version = parseVersion(result.stdout);
+      return version ? { version } : { error: 'The CLI did not report a version.' };
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
+  })();
+  versionCache.set(key, entry);
+  return {
+    resolvedPath: context.cli.command,
+    ...entry,
+    belowMinimum: entry.version ? compareVersions(entry.version, MIN_CLI_VERSION) < 0 : false,
+  };
+}
+
 /** What a failed `alran` subcommand means, from the exit codes of the account commands. */
 export type CliFailureKind = 'auth' | 'rate-limit' | 'offline' | 'credits' | 'timeout' | 'error';
 

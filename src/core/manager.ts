@@ -85,6 +85,15 @@ export class SessionManager {
     return this.agent?.version;
   }
 
+  /** The ACP-extension protocol version negotiated at `initialize` (`_meta`). */
+  get agentExtensionVersion(): number | undefined {
+    return this.agent?.extensionVersion;
+  }
+
+  get supportsSessionResume(): boolean {
+    return this.agent?.supportsResume ?? false;
+  }
+
   get tabs(): TabView[] {
     return [...this.sessions.values()].map((session) => ({
       id: session.id,
