@@ -3207,3 +3207,8 @@ body.vscode-light .agents-live-tile{ background:var(--alran-btn2); }
    (the v63 live-tile fix only covered the agents variant). All empty tiles
    now use the neutral button surface; the icon/mark inside keeps the accent. */
 .page-empty-tile{ background:var(--alran-btn2); }
+/* skin-v72 — message tags neutral (dark): .message-tag kept a 16% accent
+   fill (measured (59,39,104)-family residue in the transcript zone). Tags now
+   use the neutral button surface with muted text, same calm as chips (v62/v71);
+   accent ink remains on links and live states, not on resting tags. */
+.message-tag{ background:var(--alran-btn2); color:var(--alran-muted); }
