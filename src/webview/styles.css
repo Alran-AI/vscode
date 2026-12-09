@@ -20,25 +20,26 @@
 
 
 /*
- * The ribbon. Alran's mark is two brushed-steel ribbons on midnight ink; the flat version is graphite.
- * The interface takes its one colour from it: silver on a dark theme, graphite on a light one.
- * Surfaces, warnings and errors stay the editor's own, so a theme still decides how the rest looks.
+ * The ribbon aliases resolve to the alran accent system (skin layer below re-states
+ * them): fills use the solid accent, lines/marks use the accent ink. Steel tones for
+ * the mark gradient are fixed alran values. High-contrast themes below still decide
+ * their own colours.
  */
 body {
-  --ribbon: #d5dbe4;
-  --ribbon-hover: #f2f5f9;
-  --on-ribbon: #0b1020;
-  --steel-lo: #6c7788;
-  --steel-hi: #eef2f7;
-  --accent: var(--ribbon);
+  --ribbon: #6D3FD0;
+  --ribbon-hover: #7E52DC;
+  --on-ribbon: #FFFFFF;
+  --steel-lo: #4A1D96;
+  --steel-hi: #9F67FF;
+  --accent: #6D3FD0;
 }
 
 body.vscode-light {
-  --ribbon: #29292d;
-  --ribbon-hover: #3f4046;
-  --on-ribbon: #ffffff;
-  --steel-lo: #2a2d33;
-  --steel-hi: #8d97a7;
+  --ribbon: #6D3FD0;
+  --ribbon-hover: #5A32B8;
+  --on-ribbon: #FFFFFF;
+  --steel-lo: #4A1D96;
+  --steel-hi: #9F67FF;
 }
 
 /* High-contrast themes decide their own colours; the ribbon follows their button colour. */
