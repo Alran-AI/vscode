@@ -3072,3 +3072,10 @@ body{ font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; font-si
 .jump-latest{ box-shadow:0 6px 18px rgba(0,0,0,.32); }
 .jump-latest:hover{ box-shadow:0 8px 22px rgba(0,0,0,.36); }
 @media (prefers-reduced-motion: reduce){ .jump-latest{ transition:none !important; } .jump-latest:hover{ transform:none !important; } }
+
+/* skin-v58 — tool quick actions as small bordered card buttons appearing on
+   hover/focus, matching the assistant message toolbar (was a bare icon). */
+.tool-quick{ width:26px; height:26px; border-radius:7px; background:var(--alran-card); border:1px solid var(--alran-border); box-shadow:0 2px 8px rgba(0,0,0,.28); color:var(--alran-muted); }
+.tool-quick:hover{ background:color-mix(in srgb,var(--alran-accent) 16%,var(--alran-card)); color:var(--alran-accent-ink); border-color:color-mix(in srgb,var(--alran-accent) 50%,var(--alran-border)); }
+.tool-quick:focus-visible{ opacity:1; outline:2px solid var(--alran-accent); outline-offset:2px; }
+.tool-line{ padding-right:32px; }
