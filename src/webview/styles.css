@@ -2959,3 +2959,11 @@ mark.match{ background:color-mix(in srgb,var(--alran-accent) 30%,transparent); c
 .card-center .button{ min-height:30px; }
 .welcome-actions{ gap:6px; }
 .hint{ color:var(--alran-muted); font-size:11.5px; line-height:1.5; }
+
+/* skin-v43 — empty-chat loading row + status bars as cards: the session-loading
+   line gets the bordered-card treatment, warning bars share the goal-bar geometry. */
+.empty[aria-busy="true"]{ flex-direction:row; justify-content:center; }
+.empty[aria-busy="true"] .alran-icon{ color:var(--alran-accent-ink); }
+.delegation-bar.warning{ border:1px solid var(--alran-warning); box-shadow:inset 2px 0 0 var(--alran-warning),0 1px 2px rgba(0,0,0,.18); }
+.delegation-bar .link-button{ color:var(--alran-accent-ink); font-weight:600; }
+.goal-bar .icon-button:hover,.delegation-bar .icon-button:hover{ background:color-mix(in srgb,var(--alran-accent) 16%,transparent); }
