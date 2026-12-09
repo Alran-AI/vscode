@@ -3049,3 +3049,16 @@ body{ font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; font-si
 .live-actions{ padding-left:21px; gap:8px; }
 .live-actions .link-button{ color:var(--alran-accent-ink); font-weight:600; font-size:12px; }
 .live-actions .link-button:hover{ text-decoration:underline; text-underline-offset:2px; }
+
+/* skin-v56 — goal/queue bars final: in-bar progress track, accent target icon,
+   numbered queue pills (bars zone measured only 42 violet px). */
+.goal-bar{ gap:8px; padding:7px 10px; }
+.goal-bar .alran-icon{ color:var(--alran-accent-ink); flex:none; }
+.goal-main{ display:flex; flex-direction:column; gap:4px; flex:1; min-width:0; }
+.goal-track{ height:6px; border-radius:3px; background:color-mix(in srgb,var(--alran-accent) 18%,var(--alran-shell)); overflow:hidden; }
+.goal-fill{ height:100%; background:var(--alran-accent); border-radius:3px; transition:width .28s var(--ease-out); }
+.goal-bar.status-paused .goal-fill,.goal-bar.status-blocked .goal-fill{ background:var(--alran-warning); }
+.goal-objective{ font-weight:500; color:var(--alran-text); font-size:12.5px; }
+.goal-status{ font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:var(--alran-muted); }
+.queue-item{gap:8px;}
+.queue-num{ flex:none; font-family:var(--mono); font-size:10.5px; font-weight:700; min-width:20px; height:20px; padding:0 5px; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; background:color-mix(in srgb,var(--alran-accent) 18%,transparent); color:var(--alran-accent-ink); }

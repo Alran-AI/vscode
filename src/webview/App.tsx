@@ -210,8 +210,9 @@ function QueueList({ meta }: { readonly meta: SessionMeta }) {
         Queued ({meta.queue.length})
         <button class="link-button" onClick={() => post({ type: 'queue', operation: { op: 'clear' } })}>Clear</button>
       </div>
-      {meta.queue.map((item) => (
+      {meta.queue.map((item, position) => (
         <div key={item.id} class="queue-item">
+          <span class="queue-num" aria-hidden="true">{position + 1}</span>
           {editing?.id === item.id ? (
             <input
               class="text-input"
