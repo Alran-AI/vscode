@@ -2870,3 +2870,13 @@ body.vscode-light .user-file-chip{ background:#FFFFFF; }
 .chat-menu .menu-item .alran-icon{ color:var(--alran-muted); }
 .chat-menu .menu-item.selected .alran-icon{ color:var(--alran-accent-ink); }
 .chat-menu .menu-detail{ font-family:var(--mono); font-size:11px; }
+
+/* skin-v36 — expanded tool bodies: soft rail aligned with the wave indent, bordered
+   mono wells, accent action links (was legacy --border rail + flat pre blocks). */
+.tool-body{ margin:3px 0 5px 14px; padding:2px 0 2px 12px; border-left:2px solid var(--alran-border-soft); gap:7px; }
+.tool-pre{ font-size:11.5px; line-height:1.55; background:var(--alran-well); border:1px solid var(--alran-border-soft); border-radius:8px; padding:8px 10px; max-height:280px; }
+.tool-children{ gap:2px; }
+.tool-actions{ display:flex; gap:12px; padding:2px 2px 0; }
+.tool-actions .link-button{ color:var(--alran-accent-ink); font-weight:600; font-size:12px; }
+.tool-actions .link-button:hover{ text-decoration:underline; text-underline-offset:2px; }
+.tool-failure{ margin-left:35px; }
