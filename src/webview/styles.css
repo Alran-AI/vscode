@@ -2880,3 +2880,23 @@ body.vscode-light .user-file-chip{ background:#FFFFFF; }
 .tool-actions .link-button{ color:var(--alran-accent-ink); font-weight:600; font-size:12px; }
 .tool-actions .link-button:hover{ text-decoration:underline; text-underline-offset:2px; }
 .tool-failure{ margin-left:35px; }
+
+/* skin-v37 — composer attachments and meters: quiet mono pills with a real remove
+   target, accent drop hint, larger context ring (was solid-accent pills in base vars). */
+.chips{ gap:6px; padding:8px 8px 2px; }
+.chip{ height:24px; padding:0 6px 0 8px; border-radius:7px; background:var(--alran-well); border:1px solid var(--alran-border-soft); color:var(--alran-muted); font-family:var(--mono); font-size:11px; }
+.chip:hover{ border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border-soft)); color:var(--alran-text); }
+.chip .alran-icon{ color:var(--alran-accent-ink); flex:none; }
+.chip-ghost{ background:transparent; border-style:dashed; }
+.chip-thumb{ width:18px; height:18px; border-radius:4px; }
+.chip-remove{ width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; border-radius:5px; flex:none; padding:0; }
+.chip-remove:hover{ background:color-mix(in srgb,var(--alran-error) 18%,transparent); color:var(--alran-error); opacity:1; }
+.composer-box.drag-over{ border-color:var(--alran-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--alran-accent) 25%,transparent); }
+.drop-hint{ background:color-mix(in srgb,var(--alran-accent) 16%,var(--alran-card)); border:1.5px dashed var(--alran-accent); border-radius:var(--radius-composer); font-weight:600; font-size:12.5px; color:var(--alran-text); }
+.rate-meter{ font-family:var(--mono); font-size:11px; }
+.rate-meter.live{ color:var(--alran-accent-ink); font-weight:600; }
+.context-meter{ font-family:var(--mono); font-size:11px; padding:2px 6px; border-radius:7px; color:var(--alran-muted); }
+.context-meter:hover{ background:var(--alran-btn2); }
+.context-meter.high{ color:var(--alran-warning); }
+.context-meter.full{ color:var(--alran-error); }
+.context-ring{ width:14px; height:14px; }
