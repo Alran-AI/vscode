@@ -569,10 +569,9 @@ function FailureCard({ item, failure }: { readonly item: NoticeItem; readonly fa
 
 function Notice({ item }: { readonly item: NoticeItem }) {
   if (item.failure) return <FailureCard item={item} failure={item.failure} />;
-  const icon = item.level === 'error' ? 'alert' : item.level === 'warning' ? 'alert' : 'sparkle';
   return (
     <div class={`notice ${item.level}`}>
-      <Icon name={icon} />
+      <span class={`tool-sq notice-sq ${item.level === 'error' ? 'tool-sq-fail' : item.level === 'warning' ? 'notice-sq-warn' : 'notice-sq-info'}`} aria-hidden="true" />
       <span class="notice-text">{item.text}</span>
       {item.retryable ? (
         <button class="link-button" onClick={() => post({ type: 'retry' })}>
