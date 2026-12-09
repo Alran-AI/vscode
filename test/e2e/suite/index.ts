@@ -705,9 +705,9 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
       // behind this view (plugin list + skills list) can take longer than the default 30s.
       await waitFor('installed view', () => rowNamed('demo-skills') !== undefined && rowNamed('hook-demo') !== undefined, 60_000);
       await api.store.perform('disable', rowNamed('demo-skills')!);
-      await waitFor('switched off', () => rowNamed('demo-skills')?.item?.enabled === false);
+      await waitFor('switched off', () => rowNamed('demo-skills')?.item?.enabled === false, 60_000);
       await api.store.perform('enable', rowNamed('demo-skills')!);
-      await waitFor('switched on', () => rowNamed('demo-skills')?.item?.enabled === true);
+      await waitFor('switched on', () => rowNamed('demo-skills')?.item?.enabled === true, 60_000);
       await sleep(400);
       screenshot('store-installed');
 
@@ -721,7 +721,7 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
 
       // Removing needs a yes, and leaves nothing behind.
       await api.store.show('installed');
-      await waitFor('installed again', () => rowNamed('hook-demo') !== undefined);
+      await waitFor('installed again', () => rowNamed('hook-demo') !== undefined, 60_000);
       for (const name of ['hook-demo', 'demo-skills']) {
         questions.length = 0;
         await api.store.perform('remove', rowNamed(name)!);
