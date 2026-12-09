@@ -2572,3 +2572,11 @@ body{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
 .diff-view{ border-radius:8px; overflow:hidden; border:1px solid var(--alran-border-soft); }
 .diff-view .diff-add{ background:color-mix(in srgb,var(--alran-success) 18%,var(--alran-well)); }
 .diff-view .diff-remove{ background:color-mix(in srgb,var(--alran-error) 18%,var(--alran-well)); }
+
+/* skin-v12 — welcome hero at render scale: 44px mark, tight mark→title→subline rhythm
+   (was 68px mark with loose 12px gaps; renders sit compact at the sidebar top). */
+.empty.welcome{ gap:8px; padding-top:16px; }
+.welcome-mark{ margin:0; filter:drop-shadow(0 3px 10px color-mix(in srgb,var(--alran-accent) 40%,transparent)); }
+.welcome h2,.welcome-title,.hero-title{ margin:0; }
+.welcome-sub{ margin:0; }
+.section-label{ margin-top:4px; }

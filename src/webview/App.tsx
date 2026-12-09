@@ -396,7 +396,7 @@ function Welcome({ account, tabs, activeId, meta }: { readonly account: AccountV
   const signedIn = account.state === 'signed-in';
   return (
     <div class="empty welcome">
-      <div class="welcome-mark"><AlranMark size={68} live /></div>
+      <div class="welcome-mark"><AlranMark size={44} live /></div>
       <h2>What should Alran build?</h2>
       {signedIn || account.state === 'api-key' || account.state === 'provider' ? (
         <p class="welcome-sub"><span class="sq7 on" aria-hidden="true" />{signedIn ? `Signed in as ${(account as Extract<AccountView,{state:'signed-in'}>).name}` : account.state === 'api-key' ? 'Using your Ottili API key' : 'Using your own provider'}</p>
