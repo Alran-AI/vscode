@@ -341,6 +341,17 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
         'the account page names the installed extension version',
       );
 
+      // Seed one tracked change on the active session, so the Changes page
+      // renders a real file row instead of its empty card.
+      const active = api.runtime.manager.active!;
+      await active.submit({ text: 'DO_EDIT for the changes page', attachments: [] });
+      await waitFor('seeded change idle', () => active.meta.status === 'idle', 30_000);
+      const changesView = await panels.build('changes');
+      assert.ok(
+        changesView.rows.length > 0,
+        'the changes page lists the seeded change',
+      );
+
       // A button is a stored invocation: an id the host never handed out does nothing.
       await panels.run('sessions:999');
       await panels.runToolbar('not-a-real-action');
