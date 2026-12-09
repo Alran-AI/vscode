@@ -2745,3 +2745,25 @@ body.vscode-light .page-capabilities .cap-tile{ background:color-mix(in srgb,var
 .failure-actions{ display:flex; flex-wrap:wrap; gap:8px; }
 .failure-actions .button{ min-height:30px; padding:5px 14px; border-radius:8px; font-size:12.5px; font-weight:600; }
 .failure-actions .button.primary{ background:var(--alran-accent); color:#fff; box-shadow:0 2px 10px color-mix(in srgb,var(--alran-accent) 45%,transparent); }
+
+/* skin-v28 — markdown prose at render typography: tight headings, square list markers
+   in accent, quiet tables, well-surface code blocks (was legacy --border/--subtle). */
+.chat-markdown{ font-size:13px; line-height:1.55; color:var(--alran-text); }
+.chat-markdown h1{ font-size:17px; font-weight:600; letter-spacing:-.02em; margin:16px 0 6px; }
+.chat-markdown h2{ font-size:15px; font-weight:600; letter-spacing:-.015em; margin:14px 0 5px; }
+.chat-markdown h3{ font-size:13.5px; font-weight:600; letter-spacing:-.01em; margin:12px 0 4px; }
+.chat-markdown h4{ font-size:13px; font-weight:600; margin:10px 0 4px; }
+.chat-markdown p{ margin:6px 0; }
+.chat-markdown ul{ list-style:square; padding-left:20px; margin:6px 0; }
+.chat-markdown ul li::marker{ color:var(--alran-accent-ink); font-size:10px; }
+.chat-markdown ol{ padding-left:22px; margin:6px 0; }
+.chat-markdown code:not(.hljs){ font-family:var(--mono); font-size:11.5px; background:var(--alran-well); border:1px solid var(--alran-border-soft); border-radius:5px; padding:1px 5px; }
+.chat-markdown table{ border:1px solid var(--alran-border); border-radius:8px; overflow:hidden; margin:8px 0; }
+.chat-markdown th{ background:var(--alran-btn2); font-weight:600; color:var(--alran-text); }
+.chat-markdown th,.chat-markdown td{ border-color:var(--alran-border-soft); padding:5px 9px; }
+.chat-markdown blockquote{ border-left:3px solid var(--alran-accent); background:color-mix(in srgb,var(--alran-accent) 6%,transparent); margin:8px 0; padding:6px 12px; border-radius:0 8px 8px 0; color:var(--alran-muted); }
+.code-block{ background:var(--alran-well); border:1px solid var(--alran-border); border-radius:8px; }
+.code-toolbar{ border-bottom-color:var(--alran-border-soft); color:var(--alran-muted); padding:3px 6px; }
+.code-toolbar button:hover{ background:color-mix(in srgb,var(--alran-accent) 14%,transparent); }
+.code-block pre{ padding:9px 11px; }
+.code-block code{ font-size:11.5px; line-height:1.55; }
