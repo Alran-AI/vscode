@@ -2856,3 +2856,17 @@ body.vscode-light .user-file-chip{ background:#FFFFFF; }
 .starter-detail{ font-size:11.5px; color:var(--alran-muted); }
 .welcome .hint{ margin-top:2px; }
 .welcome .hint kbd{ font-family:var(--mono); font-size:10.5px; padding:1px 5px; border-radius:5px; background:var(--alran-well); border:1px solid var(--alran-border-soft); color:var(--alran-muted); }
+
+/* skin-v35 — jump-to-latest as a bordered card, composer menus in the card system:
+   waiting state solid violet, menu rows with ringed selection like other cards. */
+.jump-latest{ min-height:30px; padding:5px 14px; border-radius:999px; background:var(--alran-card); border:1px solid var(--alran-border); box-shadow:0 4px 14px rgba(0,0,0,.28); font-size:12.5px; font-weight:600; color:var(--alran-text); }
+.jump-latest:hover{ background:var(--alran-btn2); border-color:color-mix(in srgb,var(--alran-accent) 50%,var(--alran-border)); transform:translateX(-50%) translateY(-1px); }
+.jump-latest.waiting{ background:var(--alran-accent); color:#fff; border-color:transparent; box-shadow:0 4px 16px color-mix(in srgb,var(--alran-accent) 50%,transparent); }
+.jump-latest.waiting:hover{ background:var(--alran-accent-strong); }
+.jump-latest .alran-icon{ color:var(--alran-accent-ink); }
+.jump-latest.waiting .alran-icon{ color:#fff; }
+.chat-menu .menu-item{ min-height:30px; padding:5px 9px; }
+.chat-menu .menu-item.selected{ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 55%,transparent); }
+.chat-menu .menu-item .alran-icon{ color:var(--alran-muted); }
+.chat-menu .menu-item.selected .alran-icon{ color:var(--alran-accent-ink); }
+.chat-menu .menu-detail{ font-family:var(--mono); font-size:11px; }
