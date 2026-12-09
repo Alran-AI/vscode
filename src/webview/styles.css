@@ -3217,3 +3217,8 @@ body.vscode-light .agents-live-tile{ background:var(--alran-btn2); }
    now uses the neutral button surface; accent-ink text/icon keep the active
    signal (same treatment as tiles/tags in v62-v72). */
 .nav-button.active{ background:var(--alran-btn2); }
+/* skin-v74 — interactive row hover calm: the last row hover still used an
+   8% accent wash + 45% accent border (v13-era rule resurfaced by source
+   order over the v59/v64 calm rules). Hover is now the quiet btn2 surface
+   with a hairline border; no lift. Active/selected states are unaffected. */
+.page-row.interactive:hover{ background:var(--alran-btn2); border-color:var(--alran-border); }
