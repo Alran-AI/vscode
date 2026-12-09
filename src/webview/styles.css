@@ -248,7 +248,7 @@ button:disabled {
   color: var(--alran-text);
   border: 1px solid var(--alran-border);
   border-radius: var(--radius);
-  box-shadow: 0 4px 14px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.3));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
 }
 
 /* Status bars */
@@ -307,7 +307,7 @@ button:disabled {
   color: var(--alran-text);
   background: var(--alran-card);
   border: 1px solid var(--border);
-  box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.3));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
 }
 
 .jump-latest:hover {
@@ -388,7 +388,7 @@ button:disabled {
   background: var(--alran-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 1px 4px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.25));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32);
   transition: opacity 0.12s ease;
 }
 
@@ -1158,7 +1158,7 @@ kbd {
   gap: 6px;
   border-radius: var(--radius);
   color: var(--alran-text);
-  background: color-mix(in srgb, var(--vscode-input-background) 88%, transparent);
+  background: color-mix(in srgb, var(--alran-well) 88%, transparent);
   pointer-events: none;
 }
 
@@ -1272,7 +1272,7 @@ button.context-meter:hover {
   background: var(--alran-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 4px 14px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.3));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
   z-index: 10;
 }
 
@@ -1521,7 +1521,7 @@ button.account-line:hover {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--vscode-sideBar-background, var(--vscode-editor-background));
+  box-shadow: 0 0 0 2px var(--alran-shell);
 }
 .nav-dot.working {
   background: var(--accent);
@@ -1996,7 +1996,7 @@ button.account-line:hover {
   top: -7px;
   width: 1px;
   height: 10px;
-  background: color-mix(in srgb, var(--vscode-foreground) 28%, transparent);
+  background: color-mix(in srgb, var(--alran-text) 28%, transparent);
 }
 
 /* Readouts: figures that change are mono with tabular digits, so they do not jitter. */
