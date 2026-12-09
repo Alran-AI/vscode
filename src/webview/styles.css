@@ -3203,3 +3203,7 @@ body.vscode-light .agents-live-tile{ background:var(--alran-btn2); }
   --alran-card:#1F1F26;
   --alran-btn2:#2A2A33;
 }
+/* skin-v71 — empty-state tile neutral: it still carried a 14% accent wash
+   (the v63 live-tile fix only covered the agents variant). All empty tiles
+   now use the neutral button surface; the icon/mark inside keeps the accent. */
+.page-empty-tile{ background:var(--alran-btn2); }
