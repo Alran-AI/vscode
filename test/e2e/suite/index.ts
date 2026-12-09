@@ -719,8 +719,11 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
       await sleep(500);
       screenshot('store-library');
 
-      // Removing needs a yes, and leaves nothing behind.
-      await api.store.show('installed');
+      // Removing needs a yes, and leaves nothing behind. The library dispatch above can
+      // have closed the picker under load (rows then read empty), so reopen explicitly:
+      // show() is a no-op without a picker.
+      if (!api.store.isOpen) await api.store.open('installed');
+      else await api.store.show('installed');
       await waitFor('installed again', () => rowNamed('hook-demo') !== undefined, 60_000);
       for (const name of ['hook-demo', 'demo-skills']) {
         questions.length = 0;
