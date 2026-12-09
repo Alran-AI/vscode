@@ -2717,3 +2717,13 @@ body.vscode-light .page-capabilities .cap-tile{ background:color-mix(in srgb,var
 .page-sessions .sqmark .sq.dim1,.page-agents .sqmark .sq.dim1{ background:var(--alran-accent); }
 .page-sessions .sqmark .sq.dim2,.page-agents .sqmark .sq.dim2{ background:color-mix(in srgb,var(--alran-accent) 45%,transparent); }
 .page-sessions .sqmark .sq.off,.page-agents .sqmark .sq.off{ border-color:color-mix(in srgb,var(--alran-accent) 55%,transparent); }
+
+/* skin-v26 — thought rows: quiet header, solid live dots, railed body at transcript size
+   (measured: thinking dots were 5px at accent mix; body used legacy --subtle/--border). */
+.thought .row-button{ display:flex; align-items:center; gap:6px; min-height:24px; padding:3px 6px; border-radius:7px; font-size:12px; color:var(--alran-muted); }
+.thought .row-button:hover{ background:color-mix(in srgb,var(--alran-accent) 7%,transparent); color:var(--alran-text); }
+.thought .row-button .alran-icon{ color:var(--alran-faint); flex:none; }
+.thinking-live .row-button{ color:var(--alran-accent-ink); font-weight:600; }
+.thinking-dots{ display:inline-flex; gap:4px; margin-left:2px; }
+.thinking-dots i{ width:6px; height:6px; border-radius:2px; background:var(--alran-accent); box-shadow:0 0 6px color-mix(in srgb,var(--alran-accent) 55%,transparent); }
+.thought-text{ font-size:12.5px; line-height:1.5; color:var(--alran-muted); border-left:2px solid var(--alran-border-soft); background:color-mix(in srgb,var(--alran-accent) 4%,transparent); border-radius:0 8px 8px 0; padding:6px 10px 6px 12px; margin:2px 0 2px 16px; }
