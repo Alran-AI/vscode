@@ -67,8 +67,8 @@ body,
 }
 
 body {
-  font-family: var(--vscode-font-family);
-  font-size: var(--vscode-font-size);
+  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 13px;
   color: var(--alran-text);
   background: transparent;
   overflow: hidden;
