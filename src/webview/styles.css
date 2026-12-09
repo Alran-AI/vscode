@@ -3168,3 +3168,9 @@ body.vscode-light .agents-live-tile{ background:var(--alran-btn2); }
 .nav-button.active{ background:color-mix(in srgb,var(--alran-accent) 8%,var(--alran-shell)); }
 .cap-tile{ background:var(--alran-btn2); }
 .status-pill.install{ background:color-mix(in srgb,var(--alran-accent) 9%,transparent); }
+/* skin-v65 — dark washes on resting indicators: starter icon tile and queue
+   number badges carried 18% accent fills (the (56,38,96) residue in dark
+   captures). Neutral button surface now; accent ink text remains the signal.
+   The other (28,28,*) pixels are small text AA, not surfaces. */
+.starter > .alran-icon,.starter > .codicon{ background:var(--alran-btn2); box-shadow:none; }
+.queue-num{ background:var(--alran-btn2); }
