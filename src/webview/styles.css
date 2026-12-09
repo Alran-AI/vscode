@@ -1,19 +1,21 @@
 :root {
   --radius: 7px;
   --gap: 8px;
-  --border: var(--vscode-panel-border, rgba(128, 128, 128, 0.3));
-  --subtle: var(--vscode-descriptionForeground);
-  --surface: var(--vscode-editorWidget-background, rgba(128, 128, 128, 0.08));
-  --hover: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.12));
-  --mono: var(--vscode-editor-font-family, monospace);
-  --focus: var(--vscode-focusBorder);
+  /* Legacy aliases resolve to the alran tokens (skin layer below re-states them);
+     kept theme-free so source order can never reintroduce editor colors. */
+  --border: var(--alran-border, rgba(128, 128, 128, 0.3));
+  --subtle: var(--alran-muted, #9A9BAB);
+  --surface: var(--alran-card, rgba(128, 128, 128, 0.08));
+  --hover: color-mix(in srgb, var(--alran-accent, #6D3FD0) 9%, transparent);
+  --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --focus: var(--alran-accent, #6D3FD0);
   /* Readouts (time, rates, counts, line changes) are set in the editor's mono face with tabular figures. */
   --readout: 11px;
-  --success: var(--vscode-testing-iconPassed, #3fb950);
-  --error: var(--vscode-errorForeground, #f14c4c);
-  --warning: var(--vscode-editorWarning-foreground, #cca700);
-  --diff-add: var(--vscode-diffEditor-insertedLineBackground, rgba(46, 160, 67, 0.2));
-  --diff-remove: var(--vscode-diffEditor-removedLineBackground, rgba(248, 81, 73, 0.2));
+  --success: var(--alran-success, #3DD68C);
+  --error: var(--alran-error, #FF7B7B);
+  --warning: var(--alran-warning, #F2B33D);
+  --diff-add: var(--alran-success, #3DD68C);
+  --diff-remove: var(--alran-error, #FF7B7B);
 }
 
 
