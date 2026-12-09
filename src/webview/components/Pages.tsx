@@ -174,6 +174,37 @@ function Row({
       </div>
     );
   }
+  // A capabilities group is a card in the renders: header row (icon + title + count pill +
+  // first action as a ghost link), then its entries divided by hairlines inside one border.
+  if (row.group && hasChildren && page === 'capabilities') {
+    const [lead, ...rest] = row.actions;
+    return (
+      <div class="page-card">
+        <div class="page-card-head">
+          <button class="row-twisty" aria-label={open ? 'Collapse' : 'Expand'} aria-expanded={open} onClick={() => setOpen(!open)}>
+            <Icon name={open ? 'chevron-down' : 'chevron-right'} />
+          </button>
+          <Icon name={name} spin={spin} />
+          <span class="page-card-title">{row.label}</span>
+          <span class="row-count">{row.children?.length}</span>
+          <span class="spacer" />
+          {lead ? (
+            <button class="ghost-link" onClick={() => post({ type: 'panelRow', rowId: row.id, actionId: lead.id })}>
+              {lead.label}
+            </button>
+          ) : null}
+        </div>
+        {rest.length > 0 ? (
+          <span class="row-actions">
+            <ActionButtons actions={rest} onRun={(action) => post({ type: 'panelRow', rowId: row.id, actionId: action.id })} />
+          </span>
+        ) : null}
+        {open
+          ? row.children?.map((child) => <Row key={child.id} row={child} page={page} depth={depth + 1} forceOpen={forceOpen} />)
+          : null}
+      </div>
+    );
+  }
   return (
     <>
       <div
