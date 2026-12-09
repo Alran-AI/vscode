@@ -434,6 +434,9 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
     'shows the account view and detects the own provider',
     async (api) => {
       await waitFor('account', () => api.account.snapshot.status !== undefined && !api.account.snapshot.loading, 30_000);
+      // The provider list is a second CLI call inside the same refresh; under load it can
+      // lag the status call, so wait for the credential itself before asserting on it.
+      await waitFor('provider detected', () => api.account.snapshot.credential?.kind === 'provider', 60_000);
       assert.equal(api.account.snapshot.status?.signedIn, false);
       assert.deepEqual(api.account.snapshot.credential, { kind: 'provider', name: 'fixture' });
       const rows = api.trees.account.getChildren();
@@ -698,7 +701,9 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
 
       // Installed shows both; switching a Plugin off is remembered.
       await api.store.show('installed');
-      await waitFor('installed view', () => rowNamed('demo-skills') !== undefined && rowNamed('hook-demo') !== undefined);
+      // Same 60s budget as `new chat idle` above: on a loaded machine the two CLI calls
+      // behind this view (plugin list + skills list) can take longer than the default 30s.
+      await waitFor('installed view', () => rowNamed('demo-skills') !== undefined && rowNamed('hook-demo') !== undefined, 60_000);
       await api.store.perform('disable', rowNamed('demo-skills')!);
       await waitFor('switched off', () => rowNamed('demo-skills')?.item?.enabled === false);
       await api.store.perform('enable', rowNamed('demo-skills')!);
