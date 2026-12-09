@@ -3212,3 +3212,8 @@ body.vscode-light .agents-live-tile{ background:var(--alran-btn2); }
    use the neutral button surface with muted text, same calm as chips (v62/v71);
    accent ink remains on links and live states, not on resting tags. */
 .message-tag{ background:var(--alran-btn2); color:var(--alran-muted); }
+/* skin-v73 — active nav pill neutral: it still carried an 8% accent wash
+   (~950 px per page capture in both themes, the last resting wash). The pill
+   now uses the neutral button surface; accent-ink text/icon keep the active
+   signal (same treatment as tiles/tags in v62-v72). */
+.nav-button.active{ background:var(--alran-btn2); }
