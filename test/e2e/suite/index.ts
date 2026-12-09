@@ -727,6 +727,9 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
       await waitFor('installed again', () => rowNamed('hook-demo') !== undefined, 60_000);
       for (const name of ['hook-demo', 'demo-skills']) {
         questions.length = 0;
+        // perform() reloads the list in its finally; under load rows can be
+        // momentarily empty, so wait for the row before acting on it.
+        await waitFor(`${name} listed`, () => rowNamed(name) !== undefined, 60_000);
         await api.store.perform('remove', rowNamed(name)!);
         await waitFor(`${name} removed`, () => rowNamed(name) === undefined);
         assert.match(asked()[0]?.message ?? '', /^Remove /u);
