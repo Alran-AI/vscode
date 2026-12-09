@@ -146,6 +146,21 @@ function changeLetter(row: PanelRow): string {
   return 'M';
 }
 
+/** Sessions in the renders sit in two zones: open ones first, then the earlier history. */
+function sessionZones(rows: readonly PanelRow[]): { label: string; rows: PanelRow[] }[] {
+  const openNow = rows.filter((row) => {
+    const status = inferStatus(row);
+    if (status === 'running' || status === 'waiting') return true;
+    const text = `${row.label} ${row.description ?? ''}`.toLowerCase();
+    return text.includes('open now') || text.includes('current session') || text.includes('this session');
+  });
+  const earlier = rows.filter((row) => !openNow.includes(row));
+  const zones: { label: string; rows: PanelRow[] }[] = [];
+  if (openNow.length > 0) zones.push({ label: 'Open now', rows: openNow });
+  if (earlier.length > 0) zones.push({ label: 'Earlier', rows: earlier });
+  return zones.length > 0 ? zones : [{ label: 'Earlier', rows: [...rows] }];
+}
+
 function Row({
   row,
   page,
@@ -398,6 +413,20 @@ export function PagePanel({ page, view }: { readonly page: PanelPage; readonly v
           <div class="page-empty-tile" aria-hidden="true"><Icon name="search" size={20} /></div>
           <p class="page-empty-text">Nothing matches “{query.trim()}”.</p>
           <button class="link-button" onClick={() => setQuery('')}>Clear the filter</button>
+        </div>
+      ) : page === 'sessions' && needle === '' && view.rows.every((row) => !row.group && !row.note) ? (
+        <div class="page-rows page-sessions" role="group" aria-label={title} onKeyDown={onRowKeys}>
+          {sessionZones(rows).map((zone) => (
+            <div key={zone.label} class="zone">
+              <div class="zone-head">
+                <span class="zone-label">{zone.label}</span>
+                <span class="row-count">{zone.rows.length}</span>
+              </div>
+              {zone.rows.map((row) => (
+                <Row key={row.id} row={row} page={page} depth={0} forceOpen={false} />
+              ))}
+            </div>
+          ))}
         </div>
       ) : (
         <div class={`page-rows page-${page}`} role="group" aria-label={title} onKeyDown={onRowKeys}>
