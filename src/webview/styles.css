@@ -3174,3 +3174,8 @@ body.vscode-light .agents-live-tile{ background:var(--alran-btn2); }
    The other (28,28,*) pixels are small text AA, not surfaces. */
 .starter > .alran-icon,.starter > .codicon{ background:var(--alran-btn2); box-shadow:none; }
 .queue-num{ background:var(--alran-btn2); }
+/* skin-v66 — idle nav squares: SqMark idle used .dim1 = 55% accent fill at 0.55
+   wrapper opacity, which measured as solid (56,38,96) 9px blocks on every
+   resting nav tab. Idle is now neutral muted; accent stays for on/pulse states. */
+.nav-sq.idle{ opacity:1; }
+.nav-sq.idle .sq.dim1{ background:color-mix(in srgb,var(--alran-muted) 55%,transparent); }
