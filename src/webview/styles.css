@@ -2948,3 +2948,14 @@ body.vscode-light .hljs-type,body.vscode-light .hljs-class,body.vscode-light .hl
 body.vscode-light .hljs-variable,body.vscode-light .hljs-property,body.vscode-light .hljs-params{ color:#3D6FA8; }
 .hljs-deletion{ color:var(--alran-error); }
 mark.match{ background:color-mix(in srgb,var(--alran-accent) 30%,transparent); color:inherit; border-radius:3px; padding:0 1px; text-decoration:none; }
+
+/* skin-v42 — connection/loading states as centered cards: mark above text, quiet
+   card surface, render-scale actions (was bare centered text on shell). */
+.empty[aria-busy="true"]{ background:var(--alran-card); border:1px solid var(--alran-border); border-radius:10px; margin:12px; padding:22px 16px; box-shadow:0 1px 3px rgba(0,0,0,.22); color:var(--alran-muted); font-size:12.5px; }
+.empty[aria-busy="true"] .pixel-mark{ filter:drop-shadow(0 4px 14px color-mix(in srgb,var(--alran-accent) 45%,transparent)); }
+.card-center h3{ font-size:15px; font-weight:600; letter-spacing:-.01em; }
+.card-center p{ font-size:12.5px; line-height:1.55; color:var(--alran-muted); max-width:300px; }
+.card-center .alran-icon{ color:var(--alran-accent-ink); }
+.card-center .button{ min-height:30px; }
+.welcome-actions{ gap:6px; }
+.hint{ color:var(--alran-muted); font-size:11.5px; line-height:1.5; }
