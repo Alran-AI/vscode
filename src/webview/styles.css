@@ -3153,3 +3153,7 @@ body.vscode-light .cap-tile{ background:var(--alran-btn2); }
 body.vscode-light .page-capabilities .cap-tile{ background:var(--alran-btn2); }
 body.vscode-light .status-pill.install{ background:color-mix(in srgb,var(--alran-accent) 9%,transparent); }
 body.vscode-light .chip{ background:color-mix(in srgb,var(--alran-accent) 8%,transparent); }
+/* skin-v63 — calm the agents live-tile: it was an 18% accent wash block
+   (1,498 lavender px in the light agents capture), same family as the v62 tiles. */
+.agents-live-tile{ background:var(--alran-btn2); }
+body.vscode-light .agents-live-tile{ background:var(--alran-btn2); }
