@@ -3185,3 +3185,8 @@ body.vscode-light .agents-live-tile{ background:var(--alran-btn2); }
    the pulse animation remains the motion signal. */
 .thinking-dots i{ box-shadow:none!important; }
 .live-rail{ box-shadow:none!important; }
+/* skin-v68 — busy composer wash: the send button kept a 22% accent fill while
+   working (measured (42,33,67) columns at the composer edges in running
+   captures). Resting and busy now share the neutral button surface; the stop
+   affordance and live indicators carry the working signal. */
+.composer-send-busy{ background:var(--alran-btn2); }
