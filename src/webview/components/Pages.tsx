@@ -375,25 +375,28 @@ export function PagePanel({ page, view }: { readonly page: PanelPage; readonly v
       {!view ? (
         <Skeleton />
       ) : view.rows.length === 0 ? (
-        <div class="empty page-empty">
-          <div class="empty-mark" aria-hidden="true"><SqMark state="idle" size={22} /><Icon name={PAGE_ICONS[page]} /></div>
-          <p>{view.empty ?? 'Nothing here yet.'}</p>
-          <div class="welcome-actions">
-            {(view.emptyActions ?? []).map((action) => (
-              <button
-                key={action.id}
-                class="button"
-                onClick={() => post({ type: 'panelToolbar', actionId: action.id })}
-              >
-                <Icon name={action.icon} /> {action.label}
-              </button>
-            ))}
-          </div>
+        <div class="page-empty-card">
+          <div class="page-empty-tile" aria-hidden="true"><Icon name={PAGE_ICONS[page]} size={20} /></div>
+          <div class="page-empty-title">{view.emptyTitle ?? title}</div>
+          <p class="page-empty-text">{view.empty ?? 'Nothing here yet.'}</p>
+          {(view.emptyActions ?? []).length > 0 ? (
+            <div class="page-empty-actions">
+              {(view.emptyActions ?? []).map((action, index) => (
+                <button
+                  key={action.id}
+                  class={index === 0 ? 'button primary empty-primary' : 'button empty-secondary'}
+                  onClick={() => post({ type: 'panelToolbar', actionId: action.id })}
+                >
+                  <Icon name={action.icon} /> {action.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : rows.length === 0 ? (
-        <div class="empty page-empty">
-          <div class="empty-mark" aria-hidden="true"><Icon name="search" /></div>
-          <p>Nothing matches “{query.trim()}”.</p>
+        <div class="page-empty-card">
+          <div class="page-empty-tile" aria-hidden="true"><Icon name="search" size={20} /></div>
+          <p class="page-empty-text">Nothing matches “{query.trim()}”.</p>
           <button class="link-button" onClick={() => setQuery('')}>Clear the filter</button>
         </div>
       ) : (

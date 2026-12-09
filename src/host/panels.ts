@@ -25,6 +25,7 @@ interface Source {
   readonly tree: TreeLike<unknown>;
   readonly title: string;
   readonly empty: string;
+  readonly emptyTitle: string;
   readonly emptyActions: readonly (readonly [string, string, string])[];
 }
 
@@ -128,16 +129,18 @@ const TITLES: Readonly<Record<PanelPage, string>> = {
 };
 
 const EMPTY: Readonly<
-  Record<PanelPage, { readonly text: string; readonly actions: readonly (readonly [string, string, string])[] }>
+  Record<PanelPage, { readonly title: string; readonly text: string; readonly actions: readonly (readonly [string, string, string])[] }>
 > = {
   sessions: {
+    title: 'No sessions yet',
     text: 'Your previous sessions in this workspace appear here.',
     actions: [['alran.resumeSession', 'history', 'Resume a session…']],
   },
-  changes: { text: 'Files the current session changes appear here, with a diff and a one-click revert.', actions: [] },
-  agents: { text: 'Sub-agents the current session starts appear here while they work.', actions: [] },
-  capabilities: { text: 'Open a chat to list its skills, MCP servers, plugins and model providers.', actions: [] },
+  changes: { title: 'No changes yet', text: 'Files the current session changes appear here, with a diff and a one-click revert.', actions: [] },
+  agents: { title: 'No sub-agents yet', text: 'Sub-agents the current session starts appear here while they work.', actions: [] },
+  capabilities: { title: 'Nothing connected', text: 'Open a chat to list its skills, MCP servers, plugins and model providers.', actions: [] },
   account: {
+    title: 'Sign in to Alran',
     text: 'Sign in with your Ottili account to use Ottili Werk and Claude models and to see your credit and usage here. No account? Use your own model provider with your own API key.',
     actions: [
       ['alran.login', 'account', 'Sign in'],
@@ -179,6 +182,7 @@ export class PanelHost implements vscode.Disposable {
       tree: tree as unknown as TreeLike<unknown>,
       title: TITLES[page],
       empty: EMPTY[page].text,
+      emptyTitle: EMPTY[page].title,
       emptyActions: EMPTY[page].actions,
     });
     this.sources = {
@@ -243,7 +247,7 @@ export class PanelHost implements vscode.Disposable {
       title: source.title,
       rows,
       toolbar,
-      ...(rows.length === 0 ? { empty: source.empty, emptyActions } : {}),
+      ...(rows.length === 0 ? { empty: source.empty, emptyTitle: source.emptyTitle, emptyActions } : {}),
     };
   }
 

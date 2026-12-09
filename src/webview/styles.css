@@ -2479,3 +2479,26 @@ body{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
 @keyframes skelPulse{ 0%,100%{ opacity:.55; } 50%{ opacity:1; } }
 .page-empty{ margin:10px 14px; border:1px dashed var(--alran-border); border-radius:10px; padding:28px 16px; }
 @media (prefers-reduced-motion: reduce){ .skeleton-icon,.skeleton-bar{ animation:none; } }
+
+/* skin-v5.1 — filled empty cards for pages (measured: empty pages rendered as bare shell;
+   renders show a bordered card with icon tile, title, text and actions). */
+.page-empty-card{ margin:10px 14px 12px; padding:22px 16px 18px; border-radius:10px; background:var(--alran-card); border:1px solid var(--alran-border); box-shadow:0 1px 2px rgba(0,0,0,.18); display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; }
+.page-empty-tile{ width:44px; height:44px; border-radius:12px; display:grid; place-items:center; background:color-mix(in srgb,var(--alran-accent) 14%,var(--alran-shell)); color:var(--alran-accent-ink); margin-bottom:2px; }
+.page-empty-title{ font-size:14px; font-weight:600; letter-spacing:-.01em; color:var(--alran-text); }
+.page-empty-text{ margin:0; font-size:12.5px; line-height:1.5; color:var(--alran-muted); max-width:300px; }
+.page-empty-actions{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:8px; }
+.empty-primary{ min-height:30px; }
+.empty-secondary{ min-height:30px; }
+
+/* skin-v5.2 — visible card surfaces for non-empty page rows (measured: sessions/account/capabilities
+   rows rendered as bare lines on shell, ~0% card pixels; renders show each entry on a card). */
+.page-rows{gap:8px; padding-bottom:14px;}
+.page-row{background:var(--alran-card); border:1px solid var(--alran-border); border-radius:10px; min-height:38px; padding:3px 6px 3px 4px; box-shadow:0 1px 2px rgba(0,0,0,.16);}
+.page-row.group{background:transparent; border:none; box-shadow:none; border-radius:0; min-height:24px; padding-top:8px;}
+.page-row.interactive:hover{background:color-mix(in srgb,var(--alran-accent) 8%,var(--alran-card)); border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border));}
+.page-card .page-row{background:transparent; border:none; border-bottom:1px solid var(--alran-border-soft); border-radius:0; box-shadow:none; margin:0;}
+.page-card .page-row:last-child{border-bottom:none;}
+.page-sessions .page-row,.page-account .page-row,.page-agents .page-row,.page-capabilities .page-row:not(.group){background:var(--alran-card);}
+.page-account .page-row{border-bottom:1px solid var(--alran-border);}
+.row-main{min-height:30px;}
+.page-empty-card{margin-top:12px;}

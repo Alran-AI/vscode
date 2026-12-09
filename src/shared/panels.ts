@@ -45,6 +45,8 @@ export interface PanelView {
   readonly toolbar: readonly PanelAction[];
   /** Shown when there are no rows. */
   readonly empty?: string;
+  /** Card title shown above the empty text (falls back to the page title). */
+  readonly emptyTitle?: string;
   /** Actions offered under the empty text. */
   readonly emptyActions?: readonly PanelAction[];
   readonly loading?: boolean;
