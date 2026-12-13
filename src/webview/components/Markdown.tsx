@@ -6,12 +6,16 @@ import { post } from '../store';
 
 /** The copy button shows a check for a moment, where the eye already is, instead of a message in the status bar. */
 function confirmCopy(button: HTMLElement): void {
-  const icon = button.querySelector('.codicon');
-  if (!icon?.classList.contains('codicon-copy')) return;
-  icon.classList.replace('codicon-copy', 'codicon-check');
+  const icon = button.querySelector<HTMLElement>('[data-icon], .codicon');
+  const current = icon?.dataset.icon ?? (icon?.classList.contains('codicon-copy') ? 'copy' : undefined);
+  if (!icon || current !== 'copy') return;
+  const wasCodicon = icon.classList.contains('codicon-copy');
+  if (wasCodicon) icon.classList.replace('codicon-copy', 'codicon-check');
+  else icon.dataset.icon = 'check';
   button.title = 'Copied';
   window.setTimeout(() => {
-    icon.classList.replace('codicon-check', 'codicon-copy');
+    if (wasCodicon) icon.classList.replace('codicon-check', 'codicon-copy');
+    else icon.dataset.icon = 'copy';
     button.title = 'Copy';
   }, 1500);
 }
@@ -43,5 +47,5 @@ function onContentClick(event: MouseEvent): void {
 
 export const Markdown = memo(function Markdown({ text }: { readonly text: string }) {
   const html = useMemo(() => renderMarkdown(text), [text]);
-  return <div class="markdown" onClick={onContentClick} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div class="markdown chat-markdown" onClick={onContentClick} dangerouslySetInnerHTML={{ __html: html }} />;
 });

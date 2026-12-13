@@ -5,7 +5,8 @@ import type { AccountView, ConnectionState, GoalView, SessionMeta, TabView } fro
 import { Composer } from './components/Composer';
 import { AlranMark } from './components/Mark';
 import { PageNav, PagePanel, type ChatActivity } from './components/Pages';
-import { Icon, Transcript } from './components/Transcript';
+import { AlranIcon as Icon, SqMark } from './components/icons';
+import { Transcript } from './components/Transcript';
 import { composerEvents, openPage, post, useChatState } from './store';
 
 const MENU_ACTIONS: ReadonlyArray<readonly [string, string, string]> = [
@@ -43,6 +44,14 @@ function statusDot(status: TabView['status']): string {
   if (status === 'running' || status === 'background' || status === 'cancelling') return 'dot running';
   if (status === 'detached') return 'dot detached';
   return 'dot';
+}
+
+function tabSqState(status: TabView['status']): 'idle' | 'running' | 'waiting' | 'done' | 'error' {
+  if (status === 'awaiting-input') return 'waiting';
+  if (status === 'running' || status === 'background' || status === 'cancelling') return 'running';
+  if (status === 'detached') return 'error';
+  if (status === 'idle') return 'done';
+  return 'idle';
 }
 
 function Header({
@@ -98,7 +107,7 @@ function Header({
         {tabs.map((tab) => (
           <div key={tab.id} class={`tab${tab.id === activeId ? ' active' : ''}${tab.isSide ? ' side' : ''}`} role="tab" aria-selected={tab.id === activeId}>
             <button class="tab-label" title={`${tab.title} · ${STATUS_LABELS[tab.status]}`} onClick={() => post({ type: 'activateTab', id: tab.id })}>
-              <span class={statusDot(tab.status)} />
+              <SqMark state={tabSqState(tab.status)} />
               {tab.isSide ? <Icon name="comment" /> : null}
               <span class="tab-title">{tab.title}</span>
             </button>
@@ -158,7 +167,7 @@ function GoalBar({ goal }: { readonly goal: GoalView }) {
   return (
     <div class={`goal-bar status-${goal.status}`} style={percent !== undefined ? { '--progress': `${String(percent)}%` } : undefined}>
       <Icon name="target" />
-      <span class="goal-objective" title={goal.objective}>{goal.objective}</span>
+      <span class="goal-main"><span class="goal-objective" title={goal.objective}>{goal.objective}</span>{percent !== undefined ? <span class="goal-track" aria-hidden="true"><span class="goal-fill" style={{ width: `${percent}%` }} /></span> : null}</span>
       <span class="goal-status">{goal.status.replace('_', ' ')}{percent !== undefined ? ` · ${String(percent)}%` : ''}</span>
       {goal.status === 'active' ? (
         <button class="icon-button" title="Pause Goal" onClick={() => post({ type: 'goal', operation: { op: 'pause' } })}>
@@ -248,7 +257,7 @@ function ConnectionCard({ connection }: { readonly connection: ConnectionState }
   if (connection.state === 'connecting') {
     return (
       <div class="empty" aria-busy="true">
-        <AlranMark live size={36} />
+        <AlranMark live size={36} /><span class="sqmark"><span class="sq on pulse" /><span class="sq dim1" /><span class="sq dim2" /><span class="sq off" /></span>
         <span>Starting Alran Code…</span>
       </div>
     );
@@ -381,12 +390,31 @@ const STARTERS: readonly Starter[] = [
   { label: 'Resume a session', detail: 'Pick up where you left off', icon: 'history', command: 'alran.resumeSession' },
 ];
 
-function Welcome({ account }: { readonly account: AccountView }) {
+function Welcome({ account, tabs, activeId, meta }: { readonly account: AccountView; readonly tabs?: readonly TabView[]; readonly activeId?: string; readonly meta?: SessionMeta | null }) {
+  const last = (tabs ?? []).find((t) => t.id !== activeId && t.title);
+  const signedIn = account.state === 'signed-in';
   return (
     <div class="empty welcome">
-      <div class="welcome-mark"><AlranMark size={68} /></div>
+      <div class="welcome-mark"><AlranMark size={68} live /></div>
       <h2>What should Alran build?</h2>
+      {signedIn || account.state === 'api-key' || account.state === 'provider' ? (
+        <p class="welcome-sub"><span class="sq7 on" aria-hidden="true" />{signedIn ? `Signed in as ${(account as Extract<AccountView,{state:'signed-in'}>).name}` : account.state === 'api-key' ? 'Using your Ottili API key' : 'Using your own provider'}</p>
+      ) : null}
       <AccountLine account={account} />
+      {last ? (
+        <div class="last-session" title={STATUS_LABELS[last.status]}>
+          <SqMark state={tabSqState(last.status)} />
+          <span class="row-label">{last.title}</span>
+          <span class="row-description">{STATUS_LABELS[last.status]}</span>
+        </div>
+      ) : meta?.title ? (
+        <div class="last-session" title={meta.id}>
+          <SqMark state="idle" />
+          <span class="row-label">{meta.title}</span>
+          <span class="row-description">{meta.updatedAt ?? 'Last session'}</span>
+        </div>
+      ) : null}
+      <div class="section-label">Start something</div>
       <div class="starters">
         {STARTERS.map((starter) => (
           <button
@@ -471,7 +499,7 @@ export function App() {
         status === 'loading' ? (
           <div class="empty" aria-busy="true"><Icon name="loading" spin /> Loading the session…</div>
         ) : (
-          <Welcome account={account} />
+          <Welcome account={account} tabs={tabs} activeId={activeId} meta={meta} />
         )
       ) : (
         <Transcript items={items} showThinking={preferences.showThinking} busy={status === 'running'} />

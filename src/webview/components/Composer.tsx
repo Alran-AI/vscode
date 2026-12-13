@@ -12,7 +12,7 @@ import type {
 } from '../../shared/types';
 import { rankByQuery, splitMatch } from '../../shared/ui';
 import { composerEvents, draftKey, flushComposerQueue, post, readDraft, saveDraft } from '../store';
-import { Icon } from './Transcript';
+import { AlranIcon as Icon } from './icons';
 
 interface MenuEntry {
   readonly key: string;
@@ -51,13 +51,13 @@ function attachmentIcon(attachment: ComposerAttachment): string {
     case 'file':
       return 'file';
     case 'selection':
-      return 'selection';
+      return 'file';
     case 'image':
-      return 'file-media';
+      return 'file';
     case 'plugin':
-      return 'extensions';
+      return 'file';
     case 'text':
-      return 'note';
+      return 'file';
   }
 }
 
@@ -100,7 +100,7 @@ function readImage(file: File): Promise<ComposerAttachment | undefined> {
 
 function ConfigSelect({ option, icon }: { readonly option: ConfigOptionView; readonly icon: string }) {
   return (
-    <label class="config-select" title={option.description ?? option.name}>
+    <label class="config-select composer-chip config-chip" title={option.description ?? option.name}>
       <Icon name={icon} />
       <select
         aria-label={option.name}
@@ -270,7 +270,7 @@ export function Composer({
           key: command.name,
           label: `/${command.name}${command.hint ? ` ${command.hint}` : ''}`,
           detail: command.description,
-          icon: command.source === 'skill' ? 'wand' : 'symbol-event',
+          icon: command.source === 'skill' ? 'sparkle' : 'file',
           query: slashQuery,
           apply: () => applyCommand(command),
         }));
@@ -280,7 +280,7 @@ export function Composer({
         key: `${candidate.kind}:${candidate.value}`,
         label: candidate.label,
         ...(candidate.detail ? { detail: candidate.detail } : {}),
-        icon: candidate.kind === 'plugin' ? 'extensions' : 'file',
+        icon: candidate.kind === 'plugin' ? 'sparkle' : 'file',
         query: mentionQuery,
         apply: () => applyMention(candidate),
       }));
@@ -409,14 +409,16 @@ export function Composer({
   const placeholder = disabled
     ? 'Connect Alran Code above to start'
     : busy
-      ? `Send to ${busyAction} the running task (${modifier}+Enter to ${busyAction === 'steer' ? 'queue' : 'steer'})`
+      ? busyAction === 'steer'
+        ? `Type to steer the running task (${modifier}+Enter to queue)`
+        : `Type to queue behind the running task (${modifier}+Enter to steer)`
       : preferences.sendShortcut === 'ctrlEnter'
         ? `Ask Alran. @ for context, / for commands, ${modifier}+Enter to send`
         : 'Ask Alran. @ for context, / for commands';
 
   return (
     <div
-      class="composer"
+      class={`composer${busy ? ' composer-busy' : ''}`}
       onDrop={onDrop}
       onDragOver={(event) => event.preventDefault()}
       onDragEnter={() => {
@@ -429,7 +431,7 @@ export function Composer({
       }}
     >
       {menuOpen ? (
-        <div class="menu" role="listbox" aria-label={slashQuery !== undefined ? 'Commands' : 'Context'} ref={menuList}>
+        <div class="menu chat-menu" role="listbox" aria-label={slashQuery !== undefined ? 'Commands' : 'Context'} ref={menuList}>
           {menu.map((entry, index) => (
             <button
               key={entry.key}
@@ -446,6 +448,7 @@ export function Composer({
                 <Highlighted text={entry.label} query={entry.query} />
               </span>
               {entry.detail ? <span class="menu-detail">{entry.detail}</span> : null}
+              {index === selected ? <kbd class="menu-kbd">↵</kbd> : null}
             </button>
           ))}
         </div>
@@ -454,14 +457,14 @@ export function Composer({
           <Icon name="search" /> No command matches <code>/{slashQuery}</code>. Enter sends it to Alran as typed.
         </div>
       ) : null}
-      <div class={`composer-box${dragging ? ' drag-over' : ''}`}>
+      <div class={`composer-box composer-card${dragging ? ' drag-over' : ''}`}>
         {dragging ? (
           <div class="drop-hint" aria-hidden="true">
-            <Icon name="cloud-upload" /> Drop files or images to add them
+            <Icon name="plus" /> Drop files or images to add them
           </div>
         ) : null}
         {attachments.length > 0 || (activeFile && includeActive) ? (
-          <div class="chips">
+          <div class="chips composer-chips">
             {activeFile && includeActive ? (
               <button class="chip chip-ghost" title="Current file is shared. Click to stop." onClick={() => setIncludeActive(false)}>
                 <Icon name="eye" /> {basename(activeFile)}
@@ -509,16 +512,16 @@ export function Composer({
         />
         <div class="composer-footer">
           <button class="icon-button" title="Attach files or images" aria-label="Attach files or images" disabled={disabled} onClick={() => post({ type: 'pickAttachment' })}>
-            <Icon name="add" />
+            <Icon name="plus" />
           </button>
           {activeFile && !includeActive ? (
             <button class="icon-button" title="Share the current file" onClick={() => setIncludeActive(true)}>
-              <Icon name="eye-closed" />
+              <Icon name="eye" />
             </button>
           ) : null}
           {meta && meta.modes.length > 1 ? (
             <button
-              class={`mode-toggle${currentMode === 'plan' ? ' active' : ''}`}
+              class={`mode-toggle composer-chip plan-chip${currentMode === 'plan' ? ' active' : ''}`}
               title="Toggle Plan Mode (Shift+Tab)"
               onClick={() => post({ type: 'cycleMode' })}
             >
@@ -526,8 +529,8 @@ export function Composer({
               {meta.pendingModeId ? <span class="pending-dot" title="Applies to the next prompt" /> : null}
             </button>
           ) : null}
-          {modelOption ? <ConfigSelect option={modelOption} icon="hubot" /> : null}
-          {effortOption ? <ConfigSelect option={effortOption} icon="lightbulb" /> : null}
+          {modelOption ? <ConfigSelect option={modelOption} icon="bot" /> : null}
+          {effortOption ? <ConfigSelect option={effortOption} icon="bulb" /> : null}
           {permissionOption ? <ConfigSelect option={permissionOption} icon="shield" /> : null}
           <span class="spacer" />
           {meta?.outputRate ? (
@@ -541,7 +544,7 @@ export function Composer({
           {usagePercent !== undefined && usage ? (
             usagePercent >= 80 ? (
               <button
-                class={`context-meter high${usagePercent >= 95 ? ' full' : ''}`}
+                class={`context-meter composer-context high${usagePercent >= 95 ? ' full' : ''}`}
                 style={{ '--usage': `${String(Math.min(100, usagePercent))}%` }}
                 title={`${usage.used.toLocaleString()} / ${usage.size.toLocaleString()} context tokens. The conversation is nearly full: click to compact it.`}
                 aria-label={`Context ${String(usagePercent)} percent full. Compact the conversation`}
@@ -551,7 +554,7 @@ export function Composer({
               </button>
             ) : (
               <span
-                class="context-meter"
+                class="context-meter composer-context"
                 style={{ '--usage': `${String(Math.min(100, usagePercent))}%` }}
                 title={`${usage.used.toLocaleString()} / ${usage.size.toLocaleString()} context tokens${usage.costUsd !== undefined ? ` · $${usage.costUsd.toFixed(4)}` : ''}`}
               >
@@ -560,12 +563,12 @@ export function Composer({
             )
           ) : null}
           {busy ? (
-            <button class="icon-button stop" title="Stop (Esc)" aria-label="Stop" onClick={() => post({ type: 'cancel' })}>
-              <Icon name="debug-stop" />
+            <button class="composer-stop" title="Stop (Esc)" aria-label="Stop" onClick={() => post({ type: 'cancel' })}>
+              <span class="stop-sq" aria-hidden="true" />
             </button>
           ) : null}
           <button
-            class="icon-button send"
+            class={`icon-button send composer-send${busy ? ' composer-send-busy' : ''}`}
             title={busy ? `Send (${busyAction})` : 'Send'}
             aria-label="Send"
             disabled={disabled || (!text.trim() && attachments.length === 0)}
