@@ -37,6 +37,7 @@
     "vscode": "^1.90.0",
     "node": ">=20"
   },
+  "packageManager": "pnpm@10.34.10",
   "extensionKind": [
     "workspace"
   ],
@@ -1066,7 +1067,11 @@
     "package": "node esbuild.mjs --production && vsce package --no-dependencies",
     "vscode:prepublish": "node esbuild.mjs --production",
     "publish:vsce": "vsce publish --no-dependencies",
-    "publish:ovsx": "npx --yes ovsx@1.4.0 publish --no-dependencies"
+    "publish:ovsx": "npx --yes ovsx@1.4.0 publish --no-dependencies",
+    "ci:typecheck": "pnpm run typecheck",
+    "ci:test": "pnpm run test:unit",
+    "ci:build": "pnpm run build",
+    "ci:check": "pnpm run --if-present ci:lint && pnpm run --if-present ci:typecheck && pnpm run --if-present ci:test && pnpm run --if-present ci:build"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "1.3.0",

@@ -1,43 +1,27 @@
+# CI: calls the shared reusable workflows in Ottili-ONE/.github (pinned by commit SHA).
+# Local parity: `pnpm ci:check` runs the same stages in the same order.
 name: CI
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  verify:
-    name: Typecheck, unit tests and build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
+  node:
+    name: verify
+    uses: Ottili-ONE/.github/.github/workflows/node-ci.yml@b15af938eae917c644c71a2b55373883bb77a27c # ci/pipeline-v1 at PR #1; becomes v1.0.0 after merge
+    with:
+      runner: '"ubuntu-latest"'
+      node-version-file: .nvmrc
+      package-manager: pnpm
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Typecheck
-        run: pnpm run typecheck
-
-      - name: Unit tests
-        run: pnpm run test:unit
-
-      - name: Build extension
-        run: pnpm run build
+  secrets:
+    name: secret-scan
+    uses: Ottili-ONE/.github/.github/workflows/secret-scan.yml@b15af938eae917c644c71a2b55373883bb77a27c # ci/pipeline-v1 at PR #1; becomes v1.0.0 after merge
+    with:
+      runner: '"ubuntu-latest"'
