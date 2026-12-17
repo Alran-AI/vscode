@@ -61,6 +61,8 @@ export class SessionManager {
   private restarts = 0;
   private connectedAt = 0;
   private disposed = false;
+  /** The timer of an auto-restart scheduled by `handleExit`; replaced on every crash. */
+  private restartTimer: NodeJS.Timeout | undefined;
   private currentActiveId: string | undefined;
   private currentConnection: ConnectionState = { state: 'disconnected' };
 
@@ -95,11 +97,13 @@ export class SessionManager {
   }
 
   connect(): Promise<AlranAgent> {
+    if (this.disposed) throw new Error('The Alran manager has been shut down.');
     if (this.agent?.running) return Promise.resolve(this.agent);
     if (this.connecting) return this.connecting;
     this.setConnection({ state: 'connecting' });
     this.connecting = this.startAgent()
       .then((agent) => {
+        this.restartTimer = undefined;
         this.agent = agent;
         this.connectedAt = Date.now();
         this.setConnection({
@@ -301,6 +305,9 @@ export class SessionManager {
 
   /** Restarts the process (config or plugin reload) and reattaches open Sessions. */
   async restart(): Promise<void> {
+    // A manual restart supersedes any auto-restart the agent's exit may still have scheduled.
+    clearTimeout(this.restartTimer);
+    this.restartTimer = undefined;
     const openSessions = [...this.sessions.values()];
     for (const session of openSessions) session.markDetached('The agent was restarted.');
     const agent = this.agent;
@@ -348,7 +355,11 @@ export class SessionManager {
     }
     this.restarts += 1;
     this.setConnection({ state: 'connecting' });
-    setTimeout(() => {
+    this.restartTimer = setTimeout(() => {
+      this.restartTimer = undefined;
+      // A manual restart or a fresh connect already replaced the agent, and a shut-down manager
+      // must not start a replacement of its own.
+      if (this.disposed || this.agent?.running || this.connecting) return;
       this.connect()
         .then(() => this.reattach(open))
         .catch(() => undefined);
@@ -395,6 +406,8 @@ export class SessionManager {
 
   async dispose(): Promise<void> {
     this.disposed = true;
+    clearTimeout(this.restartTimer);
+    this.restartTimer = undefined;
     for (const session of this.sessions.values()) session.dispose();
     await this.agent?.stop();
     this.agent = undefined;

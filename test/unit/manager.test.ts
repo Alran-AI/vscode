@@ -1,0 +1,196 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { AgentExit, AgentHandlers, AlranAgent } from '../../src/acp/agent';
+import { SessionManager, type ManagerListener } from '../../src/core/manager';
+import type { ConnectionState } from '../../src/shared/types';
+
+/** A stand-in `alran acp` process: starts and answers immediately. */
+function createFakeAgent(): AlranAgent {
+  return {
+    running: true,
+    version: '1.0.0',
+    extensionMethods: new Set<string>(),
+    extensionNotifications: new Set<string>(),
+    supportsRuntimeQueue: false,
+    start: vi.fn().mockResolvedValue({ agentInfo: { version: '1.0.0' } }),
+    stop: vi.fn().mockResolvedValue(undefined),
+    newSession: vi.fn().mockResolvedValue({ sessionId: 'session-1' }),
+    loadSession: vi.fn().mockResolvedValue({}),
+    closeSession: vi.fn().mockResolvedValue(undefined),
+    activate: vi.fn().mockResolvedValue(undefined),
+    listSessions: vi.fn().mockResolvedValue({ sessions: [], nextCursor: undefined }),
+    getGoal: vi.fn().mockRejectedValue(new Error('not supported')),
+    getDelegation: vi.fn().mockRejectedValue(new Error('not supported')),
+    listQueued: vi.fn().mockRejectedValue(new Error('not supported')),
+  } as unknown as AlranAgent;
+}
+
+function createManager() {
+  const exitHandlers: Array<(info: AgentExit) => void> = [];
+  const listener: ManagerListener = {
+    connection: vi.fn(),
+    tabs: vi.fn(),
+    items: vi.fn(),
+    meta: vi.fn(),
+    snapshot: vi.fn(),
+    changes: vi.fn(),
+    attention: vi.fn(),
+    turn: vi.fn(),
+    log: vi.fn(),
+  };
+  const agents: AlranAgent[] = [];
+  const host = {
+    createAgent: vi.fn(async (handlers: AgentHandlers) => {
+      exitHandlers.push(handlers.onExit);
+      const agent = createFakeAgent();
+      agents.push(agent);
+      return agent;
+    }),
+    mcpServers: () => [],
+    enterWhileRunning: (): 'steer' => 'steer',
+  };
+  const manager = new SessionManager(host, listener);
+
+  const crash = (info: Partial<AgentExit> = {}) => {
+    const last = exitHandlers[exitHandlers.length - 1];
+    if (!last) throw new Error('No agent has been started yet.');
+    last({ code: 1, signal: null, expected: false, lastStderr: 'crashed', ...info });
+  };
+
+  const flush = async () => {
+    for (let i = 0; i < 10; i += 1) await Promise.resolve();
+  };
+
+  const advanceAndReconnect = async (ms: number) => {
+    const before = host.createAgent.mock.calls.length;
+    vi.advanceTimersByTime(ms);
+    await flush();
+    expect(host.createAgent).toHaveBeenCalledTimes(before + 1);
+    expect(manager.connection.state).toBe('connected');
+  };
+
+  return { manager, host, listener, agents, crash, flush, advanceAndReconnect };
+}
+
+describe('SessionManager restarts and shutdown', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('connects once and reports the connection state', async () => {
+    const { manager, host } = createManager();
+    await manager.connect();
+    expect(host.createAgent).toHaveBeenCalledTimes(1);
+    expect(manager.connection.state).toBe('connected');
+    expect(manager.agentVersion).toBe('1.0.0');
+  });
+
+  it('shares one connect attempt between concurrent callers', async () => {
+    const { manager, host } = createManager();
+    await Promise.all([manager.connect(), manager.connect(), manager.connect()]);
+    expect(host.createAgent).toHaveBeenCalledTimes(1);
+    expect(manager.connection.state).toBe('connected');
+  });
+
+  it('detaches open sessions on an unexpected exit and reattaches them when the agent restarts', async () => {
+    const { manager, host, crash, advanceAndReconnect } = createManager();
+    await manager.connect();
+    await manager.openSession('s1', '/work');
+
+    crash();
+    expect(manager.connection.state).toBe('connecting');
+    expect(manager.sessions.get('s1')?.meta.detachedBy).toBe('agent');
+
+    await advanceAndReconnect(500);
+    expect(host.createAgent).toHaveBeenCalledTimes(2);
+    expect(manager.sessions.get('s1')?.meta.detachedBy).toBeUndefined();
+    expect(manager.connection.state).toBe('connected');
+  });
+
+  it('does not reconnect when the agent was stopped on purpose', async () => {
+    const { manager, host, crash } = createManager();
+    await manager.connect();
+    crash({ expected: true });
+    expect(host.createAgent).toHaveBeenCalledTimes(1);
+    expect(manager.connection.state).toBe('connected');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('gives up after three automatic restarts and reports an error', async () => {
+    const { manager, host, crash, advanceAndReconnect } = createManager();
+    await manager.connect();
+    crash();
+    await advanceAndReconnect(500); // restart 1
+    crash();
+    await advanceAndReconnect(1000); // restart 2
+    crash();
+    await advanceAndReconnect(1500); // restart 3
+    crash(); // fourth crash: the limit is reached, no further retry
+    expect(manager.connection.state).toBe('error');
+    const errorState = manager.connection as Extract<ConnectionState, { state: 'error' }>;
+    expect(errorState.detail).toContain('stopped unexpectedly');
+    expect(host.createAgent).toHaveBeenCalledTimes(4);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('restarts the restart counter after the agent ran stably', async () => {
+    const { manager, host, crash, advanceAndReconnect } = createManager();
+    await manager.connect();
+    crash();
+    await advanceAndReconnect(500); // crash 1, restarts = 1
+    crash();
+    await advanceAndReconnect(1000); // crash 2, restarts = 2
+    vi.advanceTimersByTime(61_000); // a stable run without a new agent
+    for (let i = 0; i < 10; i += 1) await Promise.resolve();
+    crash(); // stable: counter resets, so the backoff is 500 ms again
+    vi.advanceTimersByTime(400);
+    for (let i = 0; i < 10; i += 1) await Promise.resolve();
+    expect(host.createAgent).toHaveBeenCalledTimes(3); // retry has not fired yet
+    vi.advanceTimersByTime(100);
+    for (let i = 0; i < 10; i += 1) await Promise.resolve();
+    expect(host.createAgent).toHaveBeenCalledTimes(4); // retry fires after 500 ms
+    expect(manager.connection.state).toBe('connected');
+  });
+
+  it('does not reattach sessions twice when a manual restart races the auto-restart', async () => {
+    const { manager, host, crash, flush, agents } = createManager();
+    const agent1 = (await manager.connect()) as unknown as { loadSession: ReturnType<typeof vi.fn> };
+    await manager.openSession('s1', '/work');
+    expect(agent1.loadSession).toHaveBeenCalledTimes(1);
+
+    crash(); // agent 1 died; an auto-restart is scheduled in 500 ms
+    await manager.restart(); // agent 2 takes over and reattaches s1 once
+    const agent2 = agents.at(-1) as unknown as { loadSession: ReturnType<typeof vi.fn> };
+    expect(agent2).toBeDefined();
+    expect(agent1.loadSession).toHaveBeenCalledTimes(1);
+    expect(agent2.loadSession).toHaveBeenCalledTimes(1);
+    expect(manager.connection.state).toBe('connected');
+
+    vi.advanceTimersByTime(500);
+    await flush();
+    expect(host.createAgent).toHaveBeenCalledTimes(2); // the pending auto-restart did not start another agent
+    expect(agent1.loadSession).toHaveBeenCalledTimes(1);
+    expect(agent2.loadSession).toHaveBeenCalledTimes(1); // still exactly one reattach
+  });
+
+  it('does not start a new agent after the manager is disposed', async () => {
+    const { manager, host, crash, flush } = createManager();
+    await manager.connect();
+    await manager.dispose();
+    expect(() => manager.connect()).toThrow(/shut down/);
+    crash();
+    expect(host.createAgent).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('clears a pending auto-restart when the manager is disposed', async () => {
+    const { manager, host, crash, flush } = createManager();
+    await manager.connect();
+    crash();
+    expect(vi.getTimerCount()).toBe(1);
+    await manager.dispose();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(10_000);
+    await flush();
+    expect(host.createAgent).toHaveBeenCalledTimes(1);
+  });
+});
