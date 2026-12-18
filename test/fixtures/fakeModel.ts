@@ -269,7 +269,12 @@ async function respond(
   } else if (last?.role === 'tool') {
     await say(`Tool done: ${stripReminder(text).slice(0, 48)}`);
   } else if (text.includes('<questionnaire-response>') || text.includes('Q: ')) {
-    await say(`Thanks for answering. ${/A: ([^"\\]+)/u.exec(text)?.[1] ?? ''}`.trim());
+    // Mirror the CLI's projection (tui/interaction/questionnaire.ts): after the XML block the
+    // prompt carries "Q: <question>" / "A: <label>" lines. Parse line-wise; A: may end the text.
+    const lines = text.split(/\r?\n/u).map((line) => line.trim());
+    const answerLine = lines.find((line) => line.startsWith('A:'));
+    const answered = answerLine ? answerLine.slice(2).trim() : '';
+    await say(`Thanks for answering. ${answered}`.trim());
   } else if (text.includes('DO_EDIT')) {
     callTool('edit', { file_path: file('a.txt'), old_string: 'line two', new_string: 'line TWO' });
   } else if (text.includes('DO_WRITE')) {

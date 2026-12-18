@@ -7,7 +7,7 @@ import * as vscode from 'vscode';
 
 import { AlranAgent } from '../acp/agent';
 import { readLoginShellPath, resolveAlranCli, spawnCommand, type ResolvedCli } from '../acp/binary';
-import type { CliContext } from '../core/cli';
+import { checkCliVersion, type CliContext } from '../core/cli';
 import { AuthRequiredError, SessionManager, type ManagerListener } from '../core/manager';
 import type { AttentionEvent, SessionController } from '../core/session';
 import { USER_ONLY_SETTINGS, userSetting } from '../core/settings';
@@ -82,6 +82,7 @@ export class AlranRuntime implements vscode.Disposable {
       {
         createAgent: async (handlers) => {
           const cli = await this.resolveCli();
+          void this.preflight(cli);
           this.output.info(`starting ${cli.displayPath} (found via ${cli.source})`);
           return new AlranAgent(
             {
@@ -104,6 +105,41 @@ export class AlranRuntime implements vscode.Disposable {
 
   get extensionVersion(): string {
     return (this.context.extension.packageJSON as { version: string }).version;
+  }
+
+  /** Cached `<cli> --version` result (undefined until the first probe lands). */
+  cliVersion: { readonly version?: string; readonly belowMinimum: boolean; readonly error?: string } | undefined;
+  private preflightWarnedFor = '';
+
+  /**
+   * Bounded version doctor run alongside spawn (never blocks it). Below the
+   * extension's minimum it warns once per resolved path and logs the path.
+   */
+  private async preflight(cli: ResolvedCli): Promise<void> {
+    if (this.cliVersion && this.preflightWarnedFor !== cli.command) {
+      // Resolved path changed since the cached probe; fall through to re-probe.
+      this.cliVersion = undefined;
+    }
+    const check = await checkCliVersion({
+      cli,
+      cwd: this.defaultCwd(),
+      env: await this.environment(),
+    }).catch(() => undefined);
+    if (!check) return;
+    this.cliVersion = { version: check.version, belowMinimum: check.belowMinimum, error: check.error };
+    if (check.error) this.output.warn(`CLI version probe failed (${check.error}); continuing.`);
+    if (check.belowMinimum && this.preflightWarnedFor !== cli.command) {
+      this.preflightWarnedFor = cli.command;
+      this.output.warn(
+        `CLI ${check.version ?? 'unknown'} at ${cli.displayPath} is below the supported minimum; some features may not work. Run "Alran: Update Alran CLI".`,
+      );
+      void vscode.window
+        .showWarningMessage(
+          `Your Alran CLI (${check.version ?? 'unknown version'}) is older than this extension expects. Update it for full compatibility.`,
+          'Update CLI',
+        )
+        .then((choice) => (choice === 'Update CLI' ? vscode.commands.executeCommand('alran.updateCli') : undefined));
+    }
   }
 
   get extensionUri(): vscode.Uri {

@@ -1,45 +1,45 @@
 :root {
   --radius: 7px;
   --gap: 8px;
-  --border: var(--vscode-panel-border, rgba(128, 128, 128, 0.3));
-  --subtle: var(--vscode-descriptionForeground);
-  --surface: var(--vscode-editorWidget-background, rgba(128, 128, 128, 0.08));
-  --hover: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.12));
-  --mono: var(--vscode-editor-font-family, monospace);
-  --focus: var(--vscode-focusBorder);
+  /* Legacy aliases resolve to the alran tokens (skin layer below re-states them);
+     kept theme-free so source order can never reintroduce editor colors. */
+  --border: var(--alran-border, rgba(128, 128, 128, 0.3));
+  --subtle: var(--alran-muted, #9A9BAB);
+  --surface: var(--alran-card, rgba(128, 128, 128, 0.08));
+  --hover: color-mix(in srgb, var(--alran-accent, #6D3FD0) 9%, transparent);
+  --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --focus: var(--alran-accent, #6D3FD0);
   /* Readouts (time, rates, counts, line changes) are set in the editor's mono face with tabular figures. */
   --readout: 11px;
-  --success: var(--vscode-testing-iconPassed, #3fb950);
-  --error: var(--vscode-errorForeground, #f14c4c);
-  --warning: var(--vscode-editorWarning-foreground, #cca700);
-  /* The live agent rail: the Ottili Foundation kit's violet accent, as in the TUI. */
-  --live-rail: #b8a1fb;
-  --diff-add: var(--vscode-diffEditor-insertedLineBackground, rgba(46, 160, 67, 0.2));
-  --diff-remove: var(--vscode-diffEditor-removedLineBackground, rgba(248, 81, 73, 0.2));
+  --success: var(--alran-success, #3DD68C);
+  --error: var(--alran-error, #FF7B7B);
+  --warning: var(--alran-warning, #F2B33D);
+  --diff-add: var(--alran-success, #3DD68C);
+  --diff-remove: var(--alran-error, #FF7B7B);
 }
 
 
 /*
- * The ribbon. Alran's mark is two brushed-steel ribbons on midnight ink; the flat version is graphite.
- * The interface takes its one colour from it: silver on a dark theme, graphite on a light one.
- * Surfaces, warnings and errors stay the editor's own, so a theme still decides how the rest looks.
+ * The ribbon aliases resolve to the alran accent system (skin layer below re-states
+ * them): fills use the solid accent, lines/marks use the accent ink. Steel tones for
+ * the mark gradient are fixed alran values. High-contrast themes below still decide
+ * their own colours.
  */
 body {
-  --ribbon: #d5dbe4;
-  --ribbon-hover: #f2f5f9;
-  --on-ribbon: #0b1020;
-  --steel-lo: #6c7788;
-  --steel-hi: #eef2f7;
-  --accent: var(--ribbon);
+  --ribbon: #6D3FD0;
+  --ribbon-hover: #7E52DC;
+  --on-ribbon: #FFFFFF;
+  --steel-lo: #4A1D96;
+  --steel-hi: #9F67FF;
+  --accent: #6D3FD0;
 }
 
 body.vscode-light {
-  --ribbon: #29292d;
-  --ribbon-hover: #3f4046;
-  --on-ribbon: #ffffff;
-  --steel-lo: #2a2d33;
-  --steel-hi: #8d97a7;
-  --live-rail: #6227c9;
+  --ribbon: #6D3FD0;
+  --ribbon-hover: #5A32B8;
+  --on-ribbon: #FFFFFF;
+  --steel-lo: #4A1D96;
+  --steel-hi: #9F67FF;
 }
 
 /* High-contrast themes decide their own colours; the ribbon follows their button colour. */
@@ -52,7 +52,6 @@ body.vscode-high-contrast-light {
   --steel-hi: var(--vscode-foreground);
   /* Lines, chevrons and marks use the theme's contrast border; only fills follow the button colour. */
   --accent: var(--vscode-contrastActiveBorder, var(--vscode-focusBorder, var(--vscode-foreground)));
-  --live-rail: var(--vscode-contrastActiveBorder, var(--vscode-foreground));
 }
 
 * {
@@ -68,9 +67,9 @@ body,
 }
 
 body {
-  font-family: var(--vscode-font-family);
-  font-size: var(--vscode-font-size);
-  color: var(--vscode-foreground);
+  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 13px;
+  color: var(--alran-text);
   background: transparent;
   overflow: hidden;
 }
@@ -147,7 +146,7 @@ button:disabled {
 }
 
 .tab.active {
-  background: var(--vscode-tab-activeBackground, var(--surface));
+  background: color-mix(in srgb,var(--alran-accent) 14%,var(--alran-shell));
   box-shadow: inset 0 -1px 0 var(--accent);
 }
 
@@ -245,11 +244,11 @@ button:disabled {
   z-index: 20;
   min-width: 200px;
   padding: 4px;
-  background: var(--vscode-menu-background, var(--vscode-editorWidget-background));
-  color: var(--vscode-menu-foreground, inherit);
-  border: 1px solid var(--vscode-menu-border, var(--border));
+  background: var(--alran-card);
+  color: var(--alran-text);
+  border: 1px solid var(--alran-border);
   border-radius: var(--radius);
-  box-shadow: 0 4px 14px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.3));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
 }
 
 /* Status bars */
@@ -305,10 +304,10 @@ button:disabled {
   font-size: 12px;
   border-radius: 999px;
   white-space: nowrap;
-  color: var(--vscode-foreground);
-  background: var(--vscode-editorWidget-background, var(--surface));
+  color: var(--alran-text);
+  background: var(--alran-card);
   border: 1px solid var(--border);
-  box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.3));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
 }
 
 .jump-latest:hover {
@@ -386,10 +385,10 @@ button:disabled {
   padding: 1px;
   opacity: 0;
   pointer-events: none;
-  background: var(--vscode-editorWidget-background, var(--surface));
+  background: var(--alran-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 1px 4px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.25));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32);
   transition: opacity 0.12s ease;
 }
 
@@ -404,8 +403,30 @@ button:disabled {
   width: 7px;
   height: 14px;
   margin-top: 2px;
-  background: var(--vscode-foreground);
+  background: var(--alran-text);
   animation: pulse 1s steps(2) infinite;
+}
+
+.working {
+  color: var(--subtle);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.working-activity {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.working-time {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
 }
 
 /* Markdown */
@@ -458,13 +479,13 @@ button:disabled {
 .markdown code {
   font-family: var(--mono);
   font-size: 0.92em;
-  background: var(--vscode-textCodeBlock-background, var(--surface));
+  background: var(--alran-well);
   padding: 1px 4px;
   border-radius: 3px;
 }
 
 .markdown code.file-link {
-  color: var(--vscode-textLink-foreground);
+  color: var(--alran-accent-ink);
   cursor: pointer;
 }
 
@@ -473,7 +494,7 @@ button:disabled {
 }
 
 .markdown a {
-  color: var(--vscode-textLink-foreground);
+  color: var(--alran-accent-ink);
 }
 
 .markdown blockquote {
@@ -501,7 +522,7 @@ button:disabled {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
-  background: var(--vscode-textCodeBlock-background, var(--surface));
+  background: var(--alran-well);
 }
 
 .code-toolbar {
@@ -537,7 +558,7 @@ button:disabled {
 .code-block code {
   background: none;
   padding: 0;
-  font-size: var(--vscode-editor-font-size, 12px);
+  font-size: 12px;
 }
 
 .hljs-comment,
@@ -550,38 +571,38 @@ button:disabled {
 .hljs-selector-tag,
 .hljs-literal,
 .hljs-built_in {
-  color: var(--vscode-symbolIcon-keywordForeground, #569cd6);
+  color: var(--alran-accent-ink, #B79CFF);
 }
 
 .hljs-string,
 .hljs-attr,
 .hljs-addition,
 .hljs-template-tag {
-  color: var(--vscode-debugTokenExpression-string, #ce9178);
+  color: #E8A37C;
 }
 
 .hljs-number,
 .hljs-symbol,
 .hljs-bullet {
-  color: var(--vscode-debugTokenExpression-number, #b5cea8);
+  color: #9DBE8C;
 }
 
 .hljs-title,
 .hljs-section,
 .hljs-function {
-  color: var(--vscode-symbolIcon-functionForeground, #dcdcaa);
+  color: #D8C98A;
 }
 
 .hljs-type,
 .hljs-class,
 .hljs-name {
-  color: var(--vscode-symbolIcon-classForeground, #4ec9b0);
+  color: #6FC7B8;
 }
 
 .hljs-variable,
 .hljs-property,
 .hljs-params {
-  color: var(--vscode-symbolIcon-variableForeground, #9cdcfe);
+  color: #A8C8E8;
 }
 
 .hljs-deletion {
@@ -693,12 +714,12 @@ button:disabled {
 .tool-pre,
 .diff {
   font-family: var(--mono);
-  font-size: var(--vscode-editor-font-size, 12px);
+  font-size: 12px;
   margin: 0;
   padding: 6px 8px;
   max-height: 260px;
   overflow: auto;
-  background: var(--vscode-textCodeBlock-background, var(--surface));
+  background: var(--alran-well);
   border-radius: 4px;
   white-space: pre-wrap;
   word-break: break-word;
@@ -743,7 +764,7 @@ button:disabled {
 }
 
 .link-button {
-  color: var(--vscode-textLink-foreground);
+  color: var(--alran-accent-ink);
   font-size: 12px;
 }
 
@@ -841,15 +862,15 @@ button:disabled {
 .button {
   padding: 3px 10px;
   border-radius: 4px;
-  background: var(--vscode-button-secondaryBackground, var(--hover));
-  color: var(--vscode-button-secondaryForeground, inherit);
+  background: var(--alran-btn2);
+  color: var(--alran-text);
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
 
 .button:hover:not(:disabled) {
-  background: var(--vscode-button-secondaryHoverBackground, var(--hover));
+  background: color-mix(in srgb,var(--alran-accent) 12%,var(--alran-btn2));
 }
 
 .button.primary {
@@ -898,9 +919,9 @@ button:disabled {
 .text-input {
   width: 100%;
   font: inherit;
-  color: var(--vscode-input-foreground);
-  background: var(--vscode-input-background);
-  border: 1px solid var(--vscode-input-border, var(--border));
+  color: var(--alran-text);
+  background: var(--alran-well);
+  border: 1px solid var(--alran-border);
   border-radius: 4px;
   padding: 3px 6px;
   resize: vertical;
@@ -964,7 +985,7 @@ button:disabled {
 .empty h2,
 .empty h3 {
   margin: 0;
-  color: var(--vscode-foreground);
+  color: var(--alran-text);
 }
 
 .empty p {
@@ -1034,92 +1055,6 @@ kbd {
   white-space: nowrap;
 }
 
-/* Live agent area: one rail row for the agent itself, one row per sub-agent, above the composer.
-   The violet rail is the brand mark; the state word says what the colour would. */
-
-.live-area {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 3px 10px 4px;
-  border-top: 1px solid var(--border);
-  font-size: 12px;
-}
-
-.live-row {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  line-height: 1.5;
-}
-
-.live-rail {
-  color: var(--live-rail);
-  font-weight: 700;
-  flex: none;
-}
-
-.live-state {
-  font-weight: 600;
-  flex: none;
-}
-
-.live-state.running {
-  color: var(--live-rail);
-}
-
-.live-state.stopping {
-  color: var(--error);
-}
-
-.live-state.waiting {
-  color: var(--warning);
-}
-
-.live-state.queued {
-  color: var(--subtle);
-  font-weight: 400;
-}
-
-.live-activity,
-.live-label {
-  color: var(--subtle);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.live-label {
-  color: var(--vscode-foreground);
-}
-
-.live-subtle {
-  color: var(--subtle);
-}
-
-.live-elapsed {
-  opacity: 0.8;
-  flex: none;
-}
-
-.live-rate {
-  flex: none;
-}
-
-.live-stall {
-  color: var(--warning);
-  flex: none;
-}
-
-.live-actions {
-  display: flex;
-  gap: 10px;
-  padding-left: 22px;
-}
-
 /* Composer */
 
 .composer {
@@ -1129,9 +1064,9 @@ kbd {
 }
 
 .composer-box {
-  border: 1px solid var(--vscode-input-border, var(--border));
+  border: 1px solid var(--alran-border);
   border-radius: var(--radius);
-  background: var(--vscode-input-background);
+  background: var(--alran-well);
   display: flex;
   flex-direction: column;
 }
@@ -1140,34 +1075,20 @@ kbd {
   border-color: var(--accent);
 }
 
-.composer-input-row {
-  display: flex;
-  align-items: flex-start;
-}
-
-.composer-prompt {
-  flex: none;
-  padding: 7px 0 2px 9px;
-  font-family: var(--mono);
-  font-weight: 700;
-  color: var(--accent);
-  user-select: none;
-}
-
 .composer-input {
   width: 100%;
   border: none;
   outline: none;
   resize: none;
   font: inherit;
-  color: var(--vscode-input-foreground);
+  color: var(--alran-text);
   background: transparent;
-  padding: 7px 9px 2px 4px;
+  padding: 7px 9px 2px;
   max-height: 240px;
 }
 
 .composer-input::placeholder {
-  color: var(--vscode-input-placeholderForeground);
+  color: var(--alran-faint);
 }
 
 .composer-footer {
@@ -1176,14 +1097,6 @@ kbd {
   flex-wrap: wrap;
   gap: 3px;
   padding: 3px 4px 4px;
-}
-
-/* The one hint: what the keys do right now, only while a turn runs. */
-.composer-hint {
-  color: var(--subtle);
-  font-size: 11px;
-  white-space: nowrap;
-  margin-left: 2px;
 }
 
 .chips {
@@ -1201,8 +1114,8 @@ kbd {
   padding: 1px 5px;
   font-size: 11px;
   border-radius: 3px;
-  background: var(--vscode-badge-background);
-  color: var(--vscode-badge-foreground);
+  background: var(--alran-accent);
+  color: #FFFFFF;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1244,8 +1157,8 @@ kbd {
   justify-content: center;
   gap: 6px;
   border-radius: var(--radius);
-  color: var(--vscode-foreground);
-  background: color-mix(in srgb, var(--vscode-input-background) 88%, transparent);
+  color: var(--alran-text);
+  background: color-mix(in srgb, var(--alran-well) 88%, transparent);
   pointer-events: none;
 }
 
@@ -1302,18 +1215,18 @@ kbd {
 }
 
 .config-select option {
-  color: var(--vscode-dropdown-foreground);
-  background: var(--vscode-dropdown-background);
+  color: var(--alran-text);
+  background: var(--alran-card);
 }
 
 .rate-meter {
   font-size: 11px;
-  color: var(--vscode-descriptionForeground);
+  color: var(--alran-muted);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .rate-meter.live {
-  color: var(--vscode-foreground);
+  color: var(--alran-text);
 }
 .context-meter {
   display: inline-flex;
@@ -1356,10 +1269,10 @@ button.context-meter:hover {
   max-height: 260px;
   overflow-y: auto;
   padding: 3px;
-  background: var(--vscode-quickInput-background, var(--vscode-editorWidget-background));
+  background: var(--alran-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 4px 14px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.3));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
   z-index: 10;
 }
 
@@ -1375,8 +1288,8 @@ button.context-meter:hover {
 
 .menu-item:hover,
 .menu-item.selected {
-  background: var(--vscode-list-activeSelectionBackground);
-  color: var(--vscode-list-activeSelectionForeground);
+  background: color-mix(in srgb,var(--alran-accent) 16%,var(--alran-shell));
+  color: var(--alran-text);
 }
 
 .menu-label {
@@ -1456,7 +1369,7 @@ mark.match {
 }
 
 .failure-detail {
-  color: var(--vscode-foreground);
+  color: var(--alran-text);
   line-height: 1.4;
 }
 
@@ -1512,7 +1425,7 @@ mark.match {
 
 .welcome-mark .codicon {
   font-size: 28px;
-  color: var(--vscode-textLink-foreground);
+  color: var(--alran-accent-ink);
 }
 
 .welcome h2 {
@@ -1532,7 +1445,7 @@ mark.match {
 
 button.account-line:hover {
   background: var(--hover);
-  color: var(--vscode-foreground);
+  color: var(--alran-text);
 }
 
 .account-line.low .account-credit {
@@ -1594,11 +1507,11 @@ button.account-line:hover {
   white-space: nowrap;
 }
 .nav-button:hover {
-  color: var(--vscode-foreground);
+  color: var(--alran-text);
   background: var(--hover);
 }
 .nav-button.active {
-  color: var(--vscode-foreground);
+  color: var(--alran-text);
   border-bottom-color: var(--accent);
 }
 .nav-dot {
@@ -1608,7 +1521,7 @@ button.account-line:hover {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--vscode-sideBar-background, var(--vscode-editor-background));
+  box-shadow: 0 0 0 2px var(--alran-shell);
 }
 .nav-dot.working {
   background: var(--accent);
@@ -1625,8 +1538,8 @@ button.account-line:hover {
   font-size: 10px;
   line-height: 15px;
   text-align: center;
-  color: var(--vscode-badge-foreground);
-  background: var(--vscode-badge-background);
+  color: #FFFFFF;
+  background: var(--alran-accent);
 }
 /* In a narrow side bar the labels give way to the icons (the page names itself in its header). */
 @media (max-width: 520px) {
@@ -1682,9 +1595,9 @@ button.account-line:hover {
   gap: 4px;
   margin: 0 10px 6px;
   padding: 0 4px 0 7px;
-  border: 1px solid var(--vscode-input-border, var(--border));
+  border: 1px solid var(--alran-border);
   border-radius: var(--radius);
-  background: var(--vscode-input-background);
+  background: var(--alran-well);
   flex: none;
 }
 .page-filter:focus-within {
@@ -1698,7 +1611,7 @@ button.account-line:hover {
   min-width: 0;
   padding: 3px 0;
   font: inherit;
-  color: var(--vscode-input-foreground);
+  color: var(--alran-text);
   background: none;
   border: none;
   outline: none;
@@ -1830,7 +1743,7 @@ button.account-line:hover {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  color: var(--vscode-foreground);
+  color: var(--alran-text);
 }
 .starter:hover {
   background: var(--hover);
@@ -1838,7 +1751,7 @@ button.account-line:hover {
 }
 .starter > .codicon {
   margin-top: 1px;
-  color: var(--vscode-textLink-foreground);
+  color: var(--alran-accent-ink);
 }
 .starter-text {
   display: flex;
@@ -1934,21 +1847,6 @@ button.account-line:hover {
   opacity: 0.85;
 }
 
-/* A wave is a muted summary of a run of tool calls; the counts stay quiet, the state says itself. */
-.wave-summary {
-  color: var(--subtle);
-}
-
-/* A failed call never folds into the wave's summary: it keeps its own red line. */
-.wave-failure {
-  margin: 0 0 2px 24px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  color: var(--error);
-}
-
 /* ---- More actions menu ---- */
 .dropdown {
   max-height: calc(100vh - 44px);
@@ -1957,8 +1855,8 @@ button.account-line:hover {
 
 .dropdown .menu-item:focus-visible {
   outline: none;
-  background: var(--vscode-list-activeSelectionBackground);
-  color: var(--vscode-list-activeSelectionForeground);
+  background: color-mix(in srgb,var(--alran-accent) 16%,var(--alran-shell));
+  color: var(--alran-text);
 }
 
 /* ---- Questions: the whole row is the target, and the choice is visible ---- */
@@ -2098,12 +1996,11 @@ button.account-line:hover {
   top: -7px;
   width: 1px;
   height: 10px;
-  background: color-mix(in srgb, var(--vscode-foreground) 28%, transparent);
+  background: color-mix(in srgb, var(--alran-text) 28%, transparent);
 }
 
 /* Readouts: figures that change are mono with tabular digits, so they do not jitter. */
-.live-elapsed,
-.live-rate,
+.working-time,
 .rate-meter,
 .context-meter,
 .tool-stat,
@@ -2126,7 +2023,7 @@ button.account-line:hover {
 
 .page-count,
 .row-count {
-  color: var(--vscode-foreground);
+  color: var(--alran-text);
   background: color-mix(in srgb, var(--ribbon) 16%, transparent);
 }
 
@@ -2171,3 +2068,1157 @@ button.account-line:hover {
   background: transparent;
   opacity: 0.55;
 }
+
+/* ======================================================================
+   Alran design skin v2 — violet square system layered over VSCode vars
+   Tokens derive from the Alran look: accent #6D3FD0, card 10px, btn 8px.
+   ====================================================================== */
+:root{
+  --alran-accent:#6D3FD0; --alran-accent-strong:#7E52DC; --alran-accent-ink:#B79CFF;
+  /* Hard Alran surfaces (not theme vars): the renders are neutral charcoal, any VSCode theme must not tint the shell navy. */
+  --alran-shell:#17171C;
+  --alran-border:#2D2D36;
+  --alran-border-soft:#25252D;
+  --alran-card:#1F1F26;
+  --alran-well:#121216;
+  --alran-text:#ECECF2;
+  --alran-muted:#9A9BAB;
+  --alran-faint:#6B6C7E;
+  --alran-success:#3DD68C; --alran-error:#FF7B7B; --alran-warning:#F2B33D;
+  --alran-btn2:#2A2A33;
+  --radius-card:10px; --radius-btn:8px; --radius-composer:16px;
+  --ease-out:cubic-bezier(.22,1,.36,1);
+}
+body.vscode-light{ --alran-accent-ink:#6D3FD0; --alran-shell:#FFFFFF; --alran-border:#D8D9E4; --alran-border-soft:#E4E5EC; --alran-card:#FFFFFF; --alran-well:#F3F3F7; --alran-text:#0F1017; --alran-muted:#6B6C7E; --alran-faint:#9A9BAB; --alran-success:#1A9E5C; --alran-error:#D13B3B; --alran-warning:#D98A00; --alran-btn2:#F1F1F5; --radius-composer:14px; }
+body.vscode-high-contrast,body.vscode-high-contrast-light{ --alran-accent-ink:var(--vscode-focusBorder,#6D3FD0); --alran-shell:var(--vscode-sideBar-background,#17171C); --alran-card:var(--vscode-editorWidget-background,#1F1F26); --alran-text:var(--vscode-foreground,#ECECF2); --alran-border:var(--vscode-panel-border,var(--vscode-foreground)); --alran-muted:var(--vscode-descriptionForeground,#9A9BAB); }
+body{ font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; font-size:13px; background:var(--alran-shell); color:var(--alran-text); }
+:root{ --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace; --radius:10px; --border:var(--alran-border); --subtle:var(--alran-muted); --surface:var(--alran-card); --hover:color-mix(in srgb,var(--alran-accent) 9%,transparent); --focus:var(--alran-accent); --accent:var(--alran-accent-ink); --ribbon:var(--alran-accent); --ribbon-hover:#7E52DC; --on-ribbon:#FFFFFF; --success:var(--alran-success); --error:var(--alran-error); --warning:var(--alran-warning); }
+body.vscode-light{ --ribbon-hover:#5A32B8; --hover:color-mix(in srgb,var(--alran-accent) 8%,#FFFFFF); }
+:focus-visible{ outline:2px solid var(--alran-accent); outline-offset:2px; border-radius:6px; }
+::selection{ background:color-mix(in srgb,var(--alran-accent) 35%,transparent); }
+/* square mark */
+.sqmark{ display:inline-grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:2px; width:11px; height:11px; flex:none; vertical-align:middle; }
+.sqmark .sq{ border-radius:1.5px; background:color-mix(in srgb,var(--alran-muted) 45%,transparent); }
+.sqmark .sq.on{ background:var(--alran-accent); }
+.sqmark .sq.warn{ background:var(--alran-warning); }
+.sqmark .sq.err{ background:var(--alran-error); }
+.sqmark .sq.dim1{ background:color-mix(in srgb,var(--alran-accent) 55%,transparent); }
+.sqmark .sq.dim2{ background:color-mix(in srgb,var(--alran-muted) 35%,transparent); }
+.sqmark .sq.off{ background:transparent; border:1px solid color-mix(in srgb,var(--alran-muted) 50%,transparent); box-sizing:border-box; }
+.sqmark .sq.pulse{ animation:sqPulse 1.2s var(--ease-out) infinite; }
+.sqmark .sq.pulse:nth-child(2){ animation-delay:.15s; } .sqmark .sq.pulse:nth-child(3){ animation-delay:.3s; }
+@keyframes sqPulse{ 0%,100%{opacity:1} 50%{opacity:.35} }
+.sq7{ display:inline-block; width:7px; height:7px; border-radius:1.5px; background:var(--alran-muted); flex:none; }
+.sq7.on{ background:var(--alran-success); } .sq7.accent{ background:var(--alran-accent); }
+.alran-icon{ flex:none; vertical-align:-2px; stroke:currentColor; }
+.alran-icon.spin{ animation:alranSpin 1s linear infinite; }
+@keyframes alranSpin{ to{ transform:rotate(360deg); } }
+.pixel-mark{ flex:none; border-radius:6px; }
+.pixel-mark.live{ animation:pixelSheen 2.8s ease-in-out infinite; }
+@keyframes pixelSheen{ 0%,100%{ filter:brightness(1); } 50%{ filter:brightness(1.25) saturate(1.15); } }
+/* header / tabs */
+.header{ background:var(--alran-shell); border-bottom-color:var(--alran-border-soft); min-height:34px; }
+.tab{ border-radius:8px; transition:background .16s var(--ease-out),transform .12s var(--ease-out); }
+.tab:hover{ transform:translateY(-1px); }
+.tab.active{ background:color-mix(in srgb,var(--alran-accent) 16%,transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 45%,transparent); }
+.tab-close{ border-radius:5px; } .tab-close:hover{ background:color-mix(in srgb,var(--alran-accent) 18%,transparent); }
+.dot{ border-radius:2px; }
+.icon-button{ border-radius:7px; transition:background .15s var(--ease-out),transform .12s var(--ease-out); }
+.icon-button:hover:not(:disabled){ background:color-mix(in srgb,var(--alran-accent) 14%,transparent); transform:translateY(-1px); }
+.icon-button:active:not(:disabled), .button:active:not(:disabled), .tab:active{ transform:scale(.97); }
+.dropdown,.menu{ background:var(--alran-card); border-color:var(--alran-border); border-radius:10px; box-shadow:0 10px 32px rgba(0,0,0,.35); animation:pageRise .18s var(--ease-out); }
+.menu-item{ border-radius:6px; } .menu-item:hover,.menu-item.selected,.dropdown .menu-item:focus-visible{ background:color-mix(in srgb,var(--alran-accent) 18%,transparent); color:var(--alran-text); }
+/* pagenav pill */
+.page-nav{ background:var(--alran-shell); border-bottom-color:var(--alran-border-soft); }
+.nav-button{ border-radius:999px; border-bottom:none; transition:all .18s var(--ease-out); }
+.nav-button.active{ background:color-mix(in srgb,var(--alran-accent) 14%,transparent); color:var(--alran-accent-ink); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 35%,transparent); border-bottom-color:transparent; }
+.nav-button:hover:not(.active){ transform:translateY(-1px); }
+.nav-badge,.page-count,.row-count{ font-family:var(--mono); font-size:10.5px; padding:1px 6px; border-radius:6px; background:var(--alran-btn2); color:var(--alran-muted); line-height:1.5; min-width:auto; height:auto; }
+.nav-badge{ background:var(--alran-accent); color:#fff; }
+.nav-dot{ border-radius:2px; }
+.nav-sq{ display:inline-flex; } .nav-sq.idle{ opacity:.55; }
+/* goal / delegation / banners */
+.goal-bar,.delegation-bar{ background:var(--alran-card); border:1px solid var(--alran-border-soft); border-radius:10px; margin:4px 8px 0; padding:6px 10px; }
+.goal-main{ display:flex; flex-direction:column; gap:3px; flex:1; min-width:0; }
+.goal-track{ height:4px; border-radius:2px; background:color-mix(in srgb,var(--alran-accent) 18%,transparent); overflow:hidden; }
+.goal-fill{ display:block; height:100%; background:var(--alran-accent); border-radius:2px; transition:width .28s var(--ease-out); }
+.goal-bar[style*='--progress']::after{ background:var(--alran-accent); height:3px; border-radius:2px; }
+.delegation-bar.warning{ border-color:color-mix(in srgb,var(--alran-warning) 45%,transparent); }
+/* buttons / cards */
+.button{ border-radius:var(--radius-btn); background:var(--alran-btn2); border:1px solid var(--alran-border-soft); transition:all .16s var(--ease-out); padding:5px 12px; }
+.button:hover:not(:disabled){ transform:translateY(-1px); border-color:color-mix(in srgb,var(--alran-accent) 50%,transparent); background:color-mix(in srgb,var(--alran-accent) 12%,var(--alran-btn2)); }
+.button.primary{ background:var(--alran-accent); color:#fff; border-color:transparent; }
+.button.primary:hover:not(:disabled){ background:#7E52DC; }
+.card,.failure-card,.starter,.code-block{ border-radius:var(--radius-card); background:var(--alran-card); border-color:var(--alran-border-soft); }
+.card:hover,.starter:hover{ transform:translateY(-1px); border-color:color-mix(in srgb,var(--alran-accent) 45%,transparent); }
+.card,.starter{ transition:transform .16s var(--ease-out),border-color .16s var(--ease-out); }
+.link-button{ color:var(--alran-accent-ink); border-radius:6px; } .link-button:hover{ text-decoration:none; background:color-mix(in srgb,var(--alran-accent) 12%,transparent); }
+/* composer (sibling-owned classes styled here) */
+.composer-box{ border-radius:var(--radius-composer); background:var(--alran-card); border-color:var(--alran-border); transition:border-color .18s var(--ease-out),box-shadow .18s var(--ease-out); }
+.composer-box:focus-within{ border-color:var(--alran-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--alran-accent) 22%,transparent); }
+.icon-button.send{ background:var(--alran-accent); color:#fff; border-radius:8px; }
+.icon-button.send:hover:not(:disabled){ background:#7E52DC; }
+.icon-button.send:disabled{ background:var(--alran-btn2); color:var(--alran-muted); }
+.chip{ border-radius:6px; background:color-mix(in srgb,var(--alran-accent) 16%,transparent); }
+.mode-toggle.active{ background:color-mix(in srgb,var(--alran-accent) 20%,transparent); color:var(--alran-accent-ink); }
+.pending-dot{ border-radius:1.5px; width:6px; height:6px; }
+.cursor{ background:var(--alran-accent); border-radius:1px; animation:sqPulse 1s steps(2) infinite; }
+.working{ } .thinking-dots{ display:inline-flex; gap:3px; } .thinking-dots i{ width:5px;height:5px;border-radius:1.5px;background:var(--alran-accent); animation:sqPulse 1s infinite; }
+/* transcript cards */
+.message.user::before{ color:var(--alran-accent); }
+.question-option:has(input:checked){ background:color-mix(in srgb,var(--alran-accent) 14%,transparent); border-color:color-mix(in srgb,var(--alran-accent) 50%,transparent); }
+.question-option input{ accent-color:var(--alran-accent); }
+.jump-latest.waiting{ background:var(--alran-accent); }
+/* welcome hero */
+.welcome h2{ font-size:19px; font-weight:600; letter-spacing:-.01em; color:var(--alran-text); }
+.welcome-sub{ display:inline-flex; gap:6px; align-items:center; font-size:12px; color:var(--alran-muted); }
+.section-label{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--alran-muted); margin-top:8px; }
+.last-session{ display:flex; align-items:center; gap:8px; width:min(460px,100%); padding:8px 10px; border:1px solid var(--alran-border-soft); border-radius:10px; background:var(--alran-card); text-align:left; transition:all .16s var(--ease-out); }
+.last-session:hover{ transform:translateY(-1px); border-color:color-mix(in srgb,var(--alran-accent) 50%,transparent); }
+.starters{ grid-template-columns:1fr 1fr; }
+@media (max-width:520px){ .starters{ grid-template-columns:1fr; } }
+.starter .alran-icon{ color:var(--alran-accent-ink); }
+kbd{ border-radius:5px; background:var(--alran-btn2); border-color:var(--alran-border-soft); padding:1px 5px; font-family:var(--mono); }
+.hint{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; }
+/* pages */
+.page{ animation:pageRise .18s var(--ease-out); }
+@keyframes pageRise{ from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:none; } }
+.page-header h2{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--alran-muted); }
+.page-filter{ border-radius:8px; background:var(--alran-card); } .page-filter:focus-within{ border-color:var(--alran-accent); box-shadow:0 0 0 2px color-mix(in srgb,var(--alran-accent) 20%,transparent); }
+.page-row{ border-radius:8px; transition:background .15s var(--ease-out),transform .12s var(--ease-out); }
+.page-row.interactive:hover{ background:color-mix(in srgb,var(--alran-accent) 10%,transparent); transform:translateY(-1px); }
+.page-row.group{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--alran-muted); padding-top:6px; }
+.page-row.group .row-label{ } .row-main .alran-icon{ color:var(--alran-muted); flex:none; }
+.page-changes .page-row{ background:var(--alran-card); border:1px solid var(--alran-border-soft); margin:0 6px 6px; padding-top:2px; padding-bottom:2px; }
+.page-capabilities .page-row.group{ background:transparent; border:none; }
+.page-account .page-row{ border-bottom:1px solid var(--alran-border-soft); border-radius:0; }
+.change-letter{ display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:5px; font-family:var(--mono); font-size:11px; font-weight:700; flex:none; }
+.change-letter.m{ background:color-mix(in srgb,var(--alran-warning) 20%,transparent); color:var(--alran-warning); }
+.change-letter.a{ background:color-mix(in srgb,var(--alran-success) 18%,transparent); color:var(--alran-success); }
+.change-letter.d{ background:color-mix(in srgb,var(--alran-error) 18%,transparent); color:var(--alran-error); }
+.cap-tile{ display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 4px; border-radius:6px; background:color-mix(in srgb,var(--alran-accent) 18%,transparent); color:var(--alran-accent-ink); font-size:10px; font-weight:700; flex:none; }
+.cap-skill{ font-family:var(--mono); color:var(--alran-accent-ink); }
+.status-pill{ font-size:10.5px; font-family:var(--mono); padding:1px 6px; border-radius:6px; flex:none; }
+.status-pill.connected,.status-pill.enabled,.status-pill.active{ background:color-mix(in srgb,var(--alran-success) 16%,transparent); color:var(--alran-success); }
+.status-pill.reconnect,.status-pill.disabled{ background:color-mix(in srgb,var(--alran-warning) 16%,transparent); color:var(--alran-warning); }
+.status-pill.install{ background:color-mix(in srgb,var(--alran-accent) 16%,transparent); color:var(--alran-accent-ink); }
+.diffstat{ font-family:var(--mono); font-size:11px; white-space:nowrap; flex:none; }
+.skeleton-icon,.skeleton-bar{ border-radius:6px; }
+.empty-mark{ display:flex; flex-direction:column; align-items:center; gap:8px; }
+.empty-mark .alran-icon{ width:26px; height:26px; color:var(--alran-muted); opacity:.7; }
+.account-line{ border-radius:8px; }
+.queue{ background:var(--alran-card); }
+.toast,.banner{ border-radius:10px; border:1px solid var(--alran-border); background:var(--alran-card); padding:8px 10px; animation:pageRise .18s var(--ease-out); }
+::-webkit-scrollbar{ width:10px; height:10px; } ::-webkit-scrollbar-thumb{ background:color-mix(in srgb,var(--alran-muted) 40%,transparent); border-radius:5px; border:2px solid transparent; background-clip:content-box; }
+@media (prefers-reduced-motion: reduce){ .sqmark .sq.pulse,.alran-icon.spin,.pixel-mark.live{ animation:none !important; } }
+@media (forced-colors: active){ .sqmark .sq,.sq7,.change-letter,.cap-tile{ forced-color-adjust:none; background:CanvasText !important; color:Canvas !important; border-color:CanvasText; } .nav-button.active{ background:Highlight; color:HighlightText; } .tab.active{ box-shadow:inset 0 0 0 1px Highlight; } .button.primary{ background:Highlight; color:HighlightText; } }
+/* chat-worker */
+.chat-markdown h1,.chat-markdown h2,.chat-markdown h3,.chat-markdown h4{ line-height:1.25; margin:14px 0 6px; }
+.chat-markdown h1{ font-size:1.35em; } .chat-markdown h2{ font-size:1.2em; } .chat-markdown h3{ font-size:1.08em; } .chat-markdown h4{ font-size:1em; }
+.chat-markdown ul{ list-style:square; } .chat-markdown table{ border-collapse:collapse; width:100%; }
+.chat-markdown th,.chat-markdown td{ border:1px solid var(--alran-border-soft); padding:5px 8px; text-align:left; }
+.chat-markdown .code-block{ border-radius:8px; overflow:hidden; }
+.user-bubble{ background:color-mix(in srgb,var(--alran-accent) 10%,var(--alran-card)); border-radius:10px; padding:10px 12px; font-size:13.5px; }
+body:not(.vscode-light) .user-bubble{ background:#26262F; } body.vscode-light .user-bubble{ background:#F1F1F5; }
+.user-file-chip{ height:22px; border-radius:6px; font-family:var(--mono); font-size:11px; }
+.thinking-dots i:nth-child(2){ animation-delay:.18s; } .thinking-dots i:nth-child(3){ animation-delay:.36s; }
+.tool-row{ min-height:27px; } .tool-sq{ width:8px; height:8px; border-radius:2px; display:inline-block; flex:none; }
+.tool-sq-ok{ background:var(--alran-success); } .tool-sq-fail{ background:var(--alran-error); }
+.sqmark-run i{ display:block; border-radius:1.5px; background:var(--alran-accent); }
+.sqmark-run i:nth-child(1){ opacity:1; } .sqmark-run i:nth-child(2){ opacity:.6; } .sqmark-run i:nth-child(3){ opacity:.3; }
+.sqmark-run i:nth-child(4){ background:transparent; border:1px solid color-mix(in srgb,var(--alran-accent) 60%,transparent); box-sizing:border-box; }
+.tool-failure{ margin-left:35px; font-family:var(--mono); font-size:11.5px; color:var(--alran-error); }
+.permission-card:not(.resolved){ border-color:color-mix(in srgb,var(--alran-warning) 55%,transparent); }
+body:not(.vscode-light) .permission-card:not(.resolved){ background:#262013; border-color:#5C4A1B; }
+body.vscode-light .permission-card:not(.resolved){ background:#FFF9EB; border-color:#F1D58A; }
+.permission-card .button.danger{ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-error) 60%,transparent); }
+.question-option:hover{ background:color-mix(in srgb,var(--alran-accent) 9%,transparent); }
+.plan-entries{ list-style:none; padding-left:2px; }
+.chat-diff{ font-family:var(--mono); font-size:11px; line-height:1.55; border-radius:8px; overflow:hidden; }
+.chat-diff .diff-add{ background:color-mix(in srgb,var(--alran-success) 14%,transparent); }
+.chat-diff .diff-remove{ background:color-mix(in srgb,var(--alran-error) 14%,transparent); }
+.chat-diff .diff-context{ color:var(--alran-muted); }
+.composer-card{ border-radius:16px; padding:10px 10px 8px 12px; }
+.composer-chip,.config-select{ height:24px; border-radius:7px; font-size:11.5px; }
+.plan-chip.active{ background:color-mix(in srgb,var(--alran-accent) 20%,transparent); color:var(--alran-accent-ink); }
+.composer-context{ font-family:var(--mono); color:var(--alran-muted); }
+.composer-send{ width:28px; height:28px; border-radius:8px; }
+.composer-send-busy{ background:color-mix(in srgb,var(--alran-accent) 22%,transparent); }
+.composer-stop{ width:28px; height:28px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; box-shadow:inset 0 0 0 1.5px var(--alran-error); background:transparent; cursor:pointer; }
+.stop-sq{ width:10px; height:10px; background:var(--alran-error); border-radius:2px; display:block; }
+.composer-chips .chip{ height:24px; border-radius:7px; font-family:var(--mono); font-size:11.5px; }
+.chat-menu .menu-kbd{ font-family:var(--mono); font-size:10px; color:var(--alran-muted); margin-left:auto; }
+.transcript .message,.transcript .tool,.transcript .card,.transcript .thought{ animation:chatRise .16s ease-out both; }
+@keyframes chatRise{ from{ opacity:0; transform:translateY(3px); } to{ opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce){ .transcript .message,.transcript .tool,.transcript .card,.transcript .thought,.sqmark-run i{ animation:none !important; } }
+
+/* sibling components (Composer/Diff/Transcript) newer class names */
+.config-chip,.composer-chip{ border-radius:8px; }
+.diff-view,.chat-diff{ border-radius:8px; }
+.tool-output{ border-radius:8px; }
+.composer-busy .composer-box{ border-color:color-mix(in srgb,var(--alran-accent) 55%,transparent); }
+.card.plan{ } .thinking-live{ color:var(--alran-accent-ink); }
+
+/* upstream-live: rules merged from origin/main PR #7 (live area, waves, composer hint) — kept verbatim, re-skinned by tokens above. */
+/* Live agent area: one rail row for the agent itself, one row per sub-agent, above the composer.
+   The violet rail is the brand mark; the state word says what the colour would. */
+
+.live-area {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 12px 5px;
+  border-top: 1px solid var(--alran-border-soft);
+  background: color-mix(in srgb,var(--alran-accent) 4%,var(--alran-shell));
+  font-size: 12px;
+  color: var(--alran-muted);
+}
+.live-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  line-height: 1.5;
+}
+.live-rail {
+  color: var(--alran-accent-ink);
+  font-weight: 700;
+  flex: none;
+}
+.live-state {
+  font-weight: 600;
+  flex: none;
+  color: var(--alran-text);
+}
+.live-state.running {
+  color: var(--alran-accent-ink);
+}
+.live-state.stopping {
+  color: var(--alran-error);
+}
+.live-state.waiting {
+  color: var(--alran-warning);
+}
+.live-state.queued {
+  color: var(--alran-faint);
+  font-weight: 400;
+}
+.live-activity,
+.live-label {
+  color: var(--alran-muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-label {
+  color: var(--alran-text);
+}
+.live-subtle {
+  color: var(--alran-muted);
+}
+.live-elapsed {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+  flex: none;
+}
+.live-rate {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.live-stall {
+  color: var(--alran-warning);
+  flex: none;
+}
+.live-actions {
+  display: flex;
+  gap: 10px;
+  padding-left: 22px;
+}
+.composer-prompt {
+  flex: none;
+  padding: 7px 0 2px 9px;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--accent);
+  user-select: none;
+}
+/* The one hint: what the keys do right now, only while a turn runs. */
+.composer-hint {
+  color: var(--subtle);
+  font-size: 11px;
+  white-space: nowrap;
+  margin-left: 2px;
+}
+/* A wave is a muted summary of a run of tool calls; the counts stay quiet, the state says itself. */
+.wave-summary {
+  color: var(--alran-muted);
+  font-size: 12.5px;
+}
+.wave .tool-title {
+  color: var(--alran-muted);
+}
+/* A failed call never folds into the wave's summary: it keeps its own red line. */
+.wave-failure {
+  margin: 1px 0 3px 35px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--alran-error);
+}
+/* Readouts: figures that change are mono with tabular digits, so they do not jitter. */
+.live-elapsed,
+.live-rate,
+.rate-meter,
+.context-meter,
+.tool-stat,
+.tool-count,
+.page-count,
+.row-count,
+.nav-badge,
+.queue-title,
+.goal-status {
+  font-family: var(--mono);
+  font-size: var(--readout);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+/* skin-v3 — decisive Alran surfaces: hard charcoal shell, visible violet system, render-accurate density */
+body{ -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+.app{ background:var(--alran-shell); color:var(--alran-text); }
+.header{ background:var(--alran-shell); border-bottom:1px solid var(--alran-border); }
+.page-nav{ background:var(--alran-shell); border-bottom:1px solid var(--alran-border); }
+.nav-button.active{ background:color-mix(in srgb,var(--alran-accent) 16%,var(--alran-shell)); color:var(--alran-accent-ink); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 38%,var(--alran-shell)); }
+.tab.active{ background:color-mix(in srgb,var(--alran-accent) 14%,var(--alran-shell)); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 34%,var(--alran-shell)); }
+.button.primary,.composer-send{ background:var(--alran-accent); color:#fff; box-shadow:0 2px 10px color-mix(in srgb,var(--alran-accent) 45%,transparent); }
+.button.primary:hover,.composer-send:hover{ background:var(--alran-accent-strong); }
+.card,.starter,.failure-card{ background:var(--alran-card); border:1px solid var(--alran-border); box-shadow:0 1px 2px rgba(0,0,0,.18); }
+.starter:hover{ border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border)); transform:translateY(-1px); }
+.starter-icon,.suggestion-icon,.icon-tile{ background:color-mix(in srgb,var(--alran-accent) 16%,var(--alran-shell)); color:var(--alran-accent-ink); }
+.welcome-title,.hero-title{ letter-spacing:-.02em; font-weight:600; }
+.section-label{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--alran-muted); }
+.kbd,.kbd-chip{ font-family:var(--mono); font-size:10.5px; padding:1px 5px; border-radius:4px; background:var(--alran-well); border:1px solid var(--alran-border-soft); color:var(--alran-muted); }
+.composer-box,.composer-card,.composer{ background:var(--alran-card); border-color:var(--alran-border); }
+.composer-box:focus-within,.composer-card:focus-within{ border-color:var(--alran-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--alran-accent) 22%,transparent); }
+.transcript,.messages{ scrollbar-width:thin; scrollbar-color:var(--alran-border) transparent; }
+
+/* skin-v4 — direct code adjustments from measured dark captures (welcome/edit/permission/question).
+   Goals: hero reads like the renders, starter cards form a real 2-column grid with icon tiles,
+   composer is a raised card, cards separate from shell by border+shadow not flat fill. */
+.empty.welcome{ padding:18px 14px 12px; gap:12px; align-items:stretch; justify-content:flex-start; text-align:left; }
+.empty.welcome .last-session{ width:100%; }
+.empty.welcome .welcome-sub{ align-self:flex-start; }
+.empty.welcome .section-label{ align-self:flex-start; }
+.welcome h2,.welcome-title,.hero-title{ font-size:19px; font-weight:600; letter-spacing:-.02em; line-height:1.25; color:var(--alran-text); margin:2px 0 0; }
+.welcome-mark{ align-self:flex-start; margin:0 0 2px; filter:drop-shadow(0 4px 14px color-mix(in srgb,var(--alran-accent) 45%,transparent)); }
+.welcome .account-line,.account-line{ font-size:12.5px; color:var(--alran-muted); padding:2px 0; }
+.starters{ grid-template-columns:1fr 1fr; gap:8px; width:100%; margin:4px 0 2px; }
+.starter{ align-items:center; gap:10px; padding:9px 10px; border-radius:10px; background:var(--alran-card); border:1px solid var(--alran-border); min-height:46px; transition:transform .16s var(--ease-out),border-color .16s var(--ease-out),background .16s var(--ease-out); }
+.starter:hover{ transform:translateY(-1px); border-color:color-mix(in srgb,var(--alran-accent) 50%,var(--alran-border)); background:color-mix(in srgb,var(--alran-accent) 6%,var(--alran-card)); }
+.starter:active{ transform:scale(.985); }
+.starter > .codicon,.starter-icon{ flex:none; width:28px; height:28px; display:grid; place-items:center; border-radius:8px; background:color-mix(in srgb,var(--alran-accent) 16%,var(--alran-shell)); color:var(--alran-accent-ink); font-size:15px; margin-top:0; }
+.starter-label{ font-size:12.5px; font-weight:600; color:var(--alran-text); line-height:1.3; }
+.starter-detail{ font-size:11.5px; color:var(--alran-muted); line-height:1.35; }
+.card,.failure-card{ border-radius:10px; background:var(--alran-card); border:1px solid var(--alran-border); box-shadow:0 1px 3px rgba(0,0,0,.22); }
+.composer-box{ border-radius:var(--radius-composer); background:var(--alran-card); border:1px solid var(--alran-border); box-shadow:0 6px 24px rgba(0,0,0,.28); padding:6px 6px 4px; }
+.composer-box:focus-within{ border-color:var(--alran-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--alran-accent) 22%,transparent),0 6px 24px rgba(0,0,0,.28); }
+.composer-input{ font-size:13.5px; line-height:1.45; color:var(--alran-text); padding:6px 8px 2px; }
+.composer-input::placeholder{ color:var(--alran-faint); }
+.composer-footer{ gap:6px; padding:4px 4px 2px; }
+.composer-send{ width:28px; height:28px; border-radius:8px; }
+.transcript{ padding:12px 14px; gap:10px; }
+.message.user,.user-bubble{ border-radius:10px; padding:10px 12px; }
+.tool-row{ min-height:27px; }
+@media (prefers-reduced-motion: reduce){ .starter,.starter:hover,.starter:active{ transform:none; } }
+
+/* skin-v5 — pages as cards (from measured dark captures: cards rendered at ~0% because rows
+   were bare lines on shell; renders show bordered cards with hairline-divided entries). */
+.page-header{ padding:10px 14px 6px; gap:6px; }
+.page-header h2{ font-size:15px; font-weight:600; letter-spacing:-.01em; text-transform:none; color:var(--alran-text); }
+.page-count{ margin-left:2px; font-family:var(--mono); font-size:10.5px; padding:1px 6px; border-radius:6px; background:var(--alran-btn2); color:var(--alran-muted); line-height:1.5; }
+.page-filter{ margin:2px 14px 8px; height:32px; border-radius:9px; padding:0 6px 0 10px; }
+.page-filter:focus-within{ box-shadow:0 0 0 2px color-mix(in srgb,var(--alran-accent) 20%,transparent); }
+.page-rows{ padding:2px 14px 12px; display:flex; flex-direction:column; gap:0; }
+.page-row{ min-height:30px; border-radius:0; }
+.page-row:first-child{ border-radius:8px 8px 0 0; }
+.page-row:last-child{ border-radius:0 0 8px 8px; }
+.page-row.interactive:hover{ background:color-mix(in srgb,var(--alran-accent) 8%,transparent); }
+.page-row.selected,.page-row[aria-selected="true"]{ background:color-mix(in srgb,var(--alran-accent) 12%,var(--alran-shell)); }
+.row-main{ gap:8px; padding:4px 6px; font-size:13px; }
+.row-label{ color:var(--alran-text); font-weight:500; }
+.row-description{ color:var(--alran-muted); font-size:12.5px; }
+.row-twisty{ width:18px; color:var(--alran-faint); }
+.page-note{ color:var(--alran-muted); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; padding-top:10px; padding-bottom:4px; }
+/* group cards (capabilities + any grouped page) */
+.page-card{ background:var(--alran-card); border:1px solid var(--alran-border); border-radius:10px; margin:0 0 10px; overflow:hidden; box-shadow:0 1px 2px rgba(0,0,0,.18); }
+.page-card-head{ display:flex; align-items:center; gap:8px; padding:8px 10px 6px; border-bottom:1px solid var(--alran-border-soft); }
+.page-card-title{ font-size:13px; font-weight:600; color:var(--alran-text); }
+.page-card .page-row{ border-bottom:1px solid var(--alran-border-soft); }
+.page-card .page-row:last-child{ border-bottom:none; }
+.ghost-link{ background:none; border:none; color:var(--alran-accent-ink); font-size:12.5px; font-weight:500; padding:2px 4px; border-radius:6px; cursor:pointer; flex:none; }
+.ghost-link:hover{ background:color-mix(in srgb,var(--alran-accent) 14%,transparent); }
+.cap-tile{ min-width:24px; height:24px; border-radius:7px; background:var(--alran-btn2); color:var(--alran-text); font-family:var(--mono); font-size:10.5px; font-weight:500; }
+.cap-skill{ font-size:12px; color:var(--alran-accent-ink); }
+.change-letter{ background:none; font-size:10.5px; width:10px; height:auto; border-radius:0; }
+.change-letter.a{ color:var(--alran-success); background:none; }
+.change-letter.m{ color:var(--alran-warning); background:none; }
+.change-letter.d{ color:var(--alran-error); background:none; }
+.status-pill{ font-family:inherit; font-size:12px; background:none; padding:0; }
+.status-pill.connected,.status-pill.enabled,.status-pill.active{ color:var(--alran-success); background:none; }
+.status-pill.reconnect,.status-pill.disabled{ color:var(--alran-warning); background:none; }
+.status-pill.install{ color:var(--alran-accent-ink); background:none; }
+.skeleton{ padding:6px 14px; }
+.skeleton-row{ display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; }
+.skeleton-icon{ width:24px; height:24px; border-radius:7px; background:var(--alran-btn2); flex:none; animation:skelPulse 1.2s ease-in-out infinite; }
+.skeleton-bar{ height:10px; border-radius:5px; background:var(--alran-btn2); animation:skelPulse 1.2s ease-in-out infinite; }
+@keyframes skelPulse{ 0%,100%{ opacity:.55; } 50%{ opacity:1; } }
+.page-empty{ margin:10px 14px; border:1px dashed var(--alran-border); border-radius:10px; padding:28px 16px; }
+@media (prefers-reduced-motion: reduce){ .skeleton-icon,.skeleton-bar{ animation:none; } }
+
+/* skin-v5.1 — filled empty cards for pages (measured: empty pages rendered as bare shell;
+   renders show a bordered card with icon tile, title, text and actions). */
+.page-empty-card{ margin:10px 14px 12px; padding:22px 16px 18px; border-radius:10px; background:var(--alran-card); border:1px solid var(--alran-border); box-shadow:0 1px 2px rgba(0,0,0,.18); display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; }
+.page-empty-tile{ width:44px; height:44px; border-radius:12px; display:grid; place-items:center; background:color-mix(in srgb,var(--alran-accent) 14%,var(--alran-shell)); color:var(--alran-accent-ink); margin-bottom:2px; }
+.page-empty-title{ font-size:14px; font-weight:600; letter-spacing:-.01em; color:var(--alran-text); }
+.page-empty-text{ margin:0; font-size:12.5px; line-height:1.5; color:var(--alran-muted); max-width:300px; }
+.page-empty-actions{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:8px; }
+.empty-primary{ min-height:30px; }
+.empty-secondary{ min-height:30px; }
+
+/* skin-v5.2 — visible card surfaces for non-empty page rows (measured: sessions/account/capabilities
+   rows rendered as bare lines on shell, ~0% card pixels; renders show each entry on a card). */
+.page-rows{gap:8px; padding-bottom:14px;}
+.page-row{background:var(--alran-card); border:1px solid var(--alran-border); border-radius:10px; min-height:38px; padding:3px 6px 3px 4px; box-shadow:0 1px 2px rgba(0,0,0,.16);}
+.page-row.group{background:transparent; border:none; box-shadow:none; border-radius:0; min-height:24px; padding-top:8px;}
+.page-row.interactive:hover{background:color-mix(in srgb,var(--alran-accent) 8%,var(--alran-card)); border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border));}
+.page-card .page-row{background:transparent; border:none; border-bottom:1px solid var(--alran-border-soft); border-radius:0; box-shadow:none; margin:0;}
+.page-card .page-row:last-child{border-bottom:none;}
+.page-sessions .page-row,.page-account .page-row,.page-agents .page-row,.page-capabilities .page-row:not(.group){background:var(--alran-card);}
+.page-account .page-row{border-bottom:1px solid var(--alran-border);}
+.row-main{min-height:30px;}
+.page-empty-card{margin-top:12px;}
+
+/* skin-v5.3 — sessions zones (renders: "Open now" then "Earlier", each with a count pill) */
+.zone{ margin-bottom:4px; }
+.zone-head{ display:flex; align-items:center; gap:7px; padding:8px 2px 6px; }
+.zone-label{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--alran-muted); }
+.zone-head .row-count{ margin-left:0; }
+.zone .page-row{ margin-bottom:8px; }
+.zone .page-row:last-child{ margin-bottom:2px; }
+
+/* skin-v5.4 — host session groups (Open now / Earlier) render as zone cards, same system as
+   capabilities cards; the webview partition below only applies to flat (ungrouped) sessions. */
+.page-sessions .page-card{ margin-bottom:10px; }
+.page-sessions .page-card-head{ padding:8px 10px 6px; }
+.page-sessions .page-card-title{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--alran-muted); }
+
+/* skin-v6 — account identity accent (measured: account page violet 0.00-0.02%; renders show a
+   violet avatar tile on the identity row and mono values for versions/credit). */
+.acct-avatar{ flex:none; width:28px; height:28px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; background:var(--alran-accent); color:#fff; font-size:11px; font-weight:700; letter-spacing:.02em; box-shadow:0 2px 8px color-mix(in srgb,var(--alran-accent) 45%,transparent); }
+.page-account .row-description{ font-family:var(--mono); font-size:11.5px; font-variant-numeric:tabular-nums; }
+.page-account .page-row:has(.acct-avatar){ border-color:color-mix(in srgb,var(--alran-accent) 40%,var(--alran-border)); background:color-mix(in srgb,var(--alran-accent) 5%,var(--alran-card)); }
+.page-account .page-row:has(.acct-avatar) .row-label{ font-weight:600; }
+
+/* skin-v7 — agents empty state carries a live 2x2 violet mark (measured: agents page violet
+   0.01%; renders anchor staff/agent surfaces with the square status motif). */
+.agents-live-tile{ background:color-mix(in srgb,var(--alran-accent) 18%,var(--alran-shell)); }
+.agents-live-tile .sqmark{ width:20px; height:20px; gap:3px; }
+.agents-live-tile .sqmark .sq{ border-radius:2.5px; }
+
+/* skin-v8 — changes empty card carries the M/A diff letters with filled color chips
+   (measured: changes page violet 0.01%/17px noise; renders anchor the changes surface
+   with its letter+diffstat system even when empty). */
+.changes-mark-tile{ background:color-mix(in srgb,var(--alran-accent) 14%,var(--alran-shell)); }
+.changes-mark{ display:inline-flex; gap:6px; align-items:center; }
+.page-empty-tile .changes-mark .change-letter{ width:22px; height:22px; border-radius:7px; font-size:12px; display:inline-flex; align-items:center; justify-content:center; background:none; }
+.changes-mark .change-letter.m{ background:color-mix(in srgb,var(--alran-warning) 38%,transparent); color:var(--alran-warning); }
+.changes-mark .change-letter.a{ background:color-mix(in srgb,var(--alran-success) 34%,transparent); color:var(--alran-success); }
+
+/* skin-v9 — tool rows at render scale: 27px rows, 10px status squares, mono arguments,
+   running 2x2 mark at fixed 11px (measured dark captures: status marks under-register). */
+.tool-row{ min-height:27px; }
+.tool-title{ font-size:12.5px; color:var(--alran-muted); }
+.tool-title .tool-verb{ color:var(--alran-text); font-weight:600; }
+.tool-title code,.tool-arg{ font-family:var(--mono); font-size:11.5px; color:var(--alran-muted); }
+.tool-sq{ width:10px; height:10px; border-radius:2.5px; }
+.sqmark-run{ width:11px; height:11px; gap:2px; }
+.sqmark-run i{ border-radius:1.5px; }
+.tool-header:hover{ background:color-mix(in srgb,var(--alran-accent) 7%,transparent); }
+.tool-body{ border-left-color:var(--alran-border-soft); }
+.thought-text{ color:var(--alran-muted); border-left-color:var(--alran-border-soft); }
+
+/* skin-v10 — composer chips at render scale: quiet 24px chips, violet only when active,
+   send/stop 28px squares (measured: base chip rules still used 3px radius + theme vars). */
+.mode-toggle,.config-select,.composer-chip{ height:24px; border-radius:8px; padding:0 8px; gap:5px; font-size:11.5px; color:var(--alran-muted); background:color-mix(in srgb,var(--alran-btn2) 55%,transparent); }
+.mode-toggle:hover,.config-select:hover{ background:var(--alran-btn2); color:var(--alran-text); }
+.mode-toggle.active,.plan-chip.active{ background:color-mix(in srgb,var(--alran-accent) 20%,transparent); color:var(--alran-accent-ink); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 45%,transparent); }
+.config-select select{ color:var(--alran-text); font-weight:500; }
+.composer-footer{ display:flex; align-items:center; gap:6px; min-height:30px; }
+.composer-send{ width:28px; height:28px; border-radius:8px; flex:none; }
+.composer-stop{ width:28px; height:28px; border-radius:8px; flex:none; }
+.icon-button.send:disabled{ background:var(--alran-btn2); color:var(--alran-faint); box-shadow:none; }
+
+/* skin-v11 — chat diffs at render contrast: filled add/remove rows, mono gutter, 11.5px/1.55
+   (measured: 14% mixes under-register in dark captures; editor diff pane is VSCode-native). */
+.chat-diff{ font-size:11.5px; line-height:1.55; background:var(--alran-well); border:1px solid var(--alran-border-soft); }
+.chat-diff .diff-add{ background:color-mix(in srgb,var(--alran-success) 20%,var(--alran-well)); }
+.chat-diff .diff-remove{ background:color-mix(in srgb,var(--alran-error) 20%,var(--alran-well)); }
+.chat-diff .diff-context{ color:var(--alran-muted); }
+.diff-view{ border-radius:8px; overflow:hidden; border:1px solid var(--alran-border-soft); }
+.diff-view .diff-add{ background:color-mix(in srgb,var(--alran-success) 18%,var(--alran-well)); }
+.diff-view .diff-remove{ background:color-mix(in srgb,var(--alran-error) 18%,var(--alran-well)); }
+
+/* skin-v12 — welcome hero at render scale: 44px mark, tight mark→title→subline rhythm
+   (was 68px mark with loose 12px gaps; renders sit compact at the sidebar top). */
+.empty.welcome{ gap:8px; padding-top:16px; }
+.welcome-mark{ margin:0; filter:drop-shadow(0 3px 10px color-mix(in srgb,var(--alran-accent) 40%,transparent)); }
+.welcome h2,.welcome-title,.hero-title{ margin:0; }
+.welcome-sub{ margin:0; }
+.section-label{ margin-top:4px; }
+
+/* skin-v13 — light-theme page separation: on white, cards need a deeper edge than the
+   dark-tuned border (measured: capabilities border 0.20% / changes 14px accents). */
+body.vscode-light .page-card,body.vscode-light .page-row,body.vscode-light .page-empty-card{ border-color:#C6C7D6; }
+body.vscode-light .page-card-head{ border-bottom-color:#D8D9E4; }
+body.vscode-light .cap-skill{ color:#5A32B8; font-weight:600; }
+body.vscode-light .cap-tile{ background:color-mix(in srgb,var(--alran-accent) 22%,#FFFFFF); color:#5A32B8; }
+body.vscode-light .changes-mark .change-letter.m{ background:color-mix(in srgb,var(--alran-warning) 45%,#FFFFFF); }
+body.vscode-light .changes-mark .change-letter.a{ background:color-mix(in srgb,var(--alran-success) 40%,#FFFFFF); }
+
+/* skin-v14 — light capabilities heads: group titles and tiles need presence on white
+   (measured: light capabilities had no measurable dark-text bands; titles washed out). */
+body.vscode-light .page-card-title{ color:#0F1017; font-weight:600; }
+body.vscode-light .page-card-head .alran-icon{ color:#5A32B8; }
+body.vscode-light .ghost-link{ color:#5A32B8; font-weight:600; }
+body.vscode-light .row-count{ background:#EFEEF6; color:#3D3E4D; }
+body.vscode-light .status-pill.connected,body.vscode-light .status-pill.enabled,body.vscode-light .status-pill.active{ color:#147A44; font-weight:600; }
+body.vscode-light .status-pill.install{ color:#5A32B8; font-weight:600; }
+
+/* skin-v14b — skeleton bars must read on white too (measured: light skeleton used
+   --alran-btn2 #F1F1F5 on #FFFFFF, ~invisible; loading pages looked blank). */
+body.vscode-light .skeleton-icon,body.vscode-light .skeleton-bar{ background:#E3E4EE; }
+body.vscode-light .skeleton-row{ background:#FAFAFD; border:1px solid #E4E5EC; }
+
+/* skin-v15 — permission card detail: warning edge, inset command well, render-scale buttons
+   (measured: card reads, but buttons were 3px-radius theme vars and the well was flat). */
+.card.permission:not(.resolved){ border:1px solid var(--alran-warning); box-shadow:inset 3px 0 0 var(--alran-warning),0 1px 3px rgba(0,0,0,.22); }
+body:not(.vscode-light) .card.permission:not(.resolved){ background:#262013; border-color:#8A6D1F; }
+body.vscode-light .card.permission:not(.resolved){ background:#FFF9EB; border-color:#D9A62E; }
+.card.permission .card-title .alran-icon{ color:var(--alran-warning); }
+.permission-card .card-subtitle{ color:var(--alran-muted); }
+.permission-card pre,.permission-card .code-block,.permission-preview{ background:var(--alran-well); border:1px solid var(--alran-border-soft); border-radius:8px; padding:8px 10px; font-family:var(--mono); font-size:11.5px; }
+.card-actions{ gap:8px; }
+.card-actions .button{ min-height:30px; padding:5px 14px; border-radius:8px; font-size:12.5px; font-weight:600; }
+.card-actions .button.primary{ background:var(--alran-accent); color:#fff; box-shadow:0 2px 10px color-mix(in srgb,var(--alran-accent) 45%,transparent); }
+.card-actions .button.danger{ background:transparent; border-color:color-mix(in srgb,var(--alran-error) 55%,transparent); color:var(--alran-error); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-error) 45%,transparent); }
+.card-actions .button.danger:hover:not(:disabled){ background:color-mix(in srgb,var(--alran-error) 12%,transparent); }
+
+/* skin-v16 — question cards: options as bordered rows with a clear violet selection,
+   accent edge instead of the warning yellow (a question is not an alarm), render actions. */
+.card.question:not(.resolved){ border:1px solid var(--alran-border); box-shadow:inset 3px 0 0 var(--alran-accent),0 1px 3px rgba(0,0,0,.22); }
+.card.question .card-title .alran-icon{ color:var(--alran-accent-ink); }
+.question-option{ padding:7px 10px; border:1px solid var(--alran-border-soft); border-radius:8px; background:var(--alran-well); font-size:12.5px; min-height:32px; align-items:center; }
+.question-option:hover{ background:color-mix(in srgb,var(--alran-accent) 8%,var(--alran-well)); border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border-soft)); }
+.question-option:has(input:checked){ background:color-mix(in srgb,var(--alran-accent) 16%,var(--alran-card)); border-color:var(--alran-accent); box-shadow:inset 0 0 0 1px var(--alran-accent); }
+.question-option input{ accent-color:var(--alran-accent); width:14px; height:14px; }
+.question-field legend{ font-size:12.5px; color:var(--alran-text); }
+.question-description{ color:var(--alran-muted); font-size:11.5px; }
+.card.question .text-input{ border-radius:8px; padding:6px 9px; background:var(--alran-well); border-color:var(--alran-border-soft); }
+.card.question .text-input:focus{ border-color:var(--alran-accent); outline:none; box-shadow:0 0 0 2px color-mix(in srgb,var(--alran-accent) 22%,transparent); }
+.card.question .card-actions .button{ min-height:30px; padding:5px 14px; border-radius:8px; font-size:12.5px; font-weight:600; }
+
+/* skin-v17 — plan entries and goal progress at render scale: square status marks,
+   completed entries muted with a quiet strike, taller violet progress track. */
+.card.plan{ border:1px solid var(--alran-border); box-shadow:0 1px 3px rgba(0,0,0,.22); }
+.card.plan .card-title .alran-icon{ color:var(--alran-accent-ink); }
+.plan-entries{ display:flex; flex-direction:column; gap:2px; margin-top:2px; }
+.plan-entry{ min-height:24px; padding:3px 6px; border-radius:7px; font-size:12.5px; color:var(--alran-text); }
+.plan-entry:hover{ background:color-mix(in srgb,var(--alran-accent) 6%,transparent); }
+.plan-entry .alran-icon{ flex:none; }
+.plan-entry.status-completed{ color:var(--alran-muted); }
+.plan-entry.status-completed .plan-entry-text{ text-decoration:line-through; text-decoration-color:color-mix(in srgb,var(--alran-muted) 60%,transparent); }
+.plan-entry.status-in_progress{ background:color-mix(in srgb,var(--alran-accent) 10%,var(--alran-card)); box-shadow:inset 2px 0 0 var(--alran-accent); }
+.plan-entry.status-in_progress .alran-icon{ color:var(--alran-accent-ink); }
+.plan-entry.status-pending .alran-icon{ color:var(--alran-faint); }
+.goal-bar{ border:1px solid var(--alran-border); box-shadow:0 1px 2px rgba(0,0,0,.18); }
+.goal-track{ height:6px; border-radius:3px; background:color-mix(in srgb,var(--alran-accent) 18%,var(--alran-shell)); }
+.goal-status{ font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:var(--alran-muted); }
+.goal-bar.status-paused .goal-fill,.goal-bar.status-blocked .goal-fill{ background:var(--alran-warning); }
+.plan-sq-pending{ background:transparent; border:1.5px solid var(--alran-faint); box-sizing:border-box; }
+
+/* skin-v18 — wave folding detail: summary aligns with tool rows, failures get the red
+   square (not a text glyph), the opened list indents like a tool body. */
+.wave .tool-header{ gap:7px; }
+.wave .tool-header > .alran-icon{ flex:none; color:var(--alran-faint); }
+.wave-summary{ font-size:12.5px; }
+.wave-failure{ display:flex; align-items:center; gap:7px; margin:2px 0 3px 35px; }
+.wave-failure .tool-sq{ flex:none; }
+.wave .tool-body{ margin-left:14px; padding-left:10px; border-left:2px solid var(--alran-border-soft); }
+.wave.status-failed .tool-status .tool-sq{ background:var(--alran-error); }
+
+/* skin-v19 — final-verification fixes: changes rows in the light-empty state keep their
+   card surface in dark too, and light capabilities card heads get the deep edge. */
+body:not(.vscode-light) .page-changes .page-row{ background:var(--alran-card); border-color:var(--alran-border); }
+body.vscode-light .page-capabilities .page-card{ border-color:#B9BAD0; }
+body.vscode-light .page-capabilities .page-card-head{ border-bottom-color:#C6C7D6; background:#FAFAFD; }
+body.vscode-light .page-capabilities .cap-tile{ background:color-mix(in srgb,var(--alran-accent) 26%,#FFFFFF); border:1px solid #C6C7D6; }
+
+/* skin-v20 — account rows as full cards (measured: 7.2% card share, only 2 fixture rows
+   rendered as thin lines; renders show account entries as full-height cards). */
+.page-account .page-rows{ gap:8px; }
+.page-account .page-row{ background:var(--alran-card); border:1px solid var(--alran-border); border-radius:10px; min-height:44px; padding:6px 8px; box-shadow:0 1px 2px rgba(0,0,0,.18); border-bottom:1px solid var(--alran-border); }
+.page-account .page-row.interactive:hover{ background:color-mix(in srgb,var(--alran-accent) 7%,var(--alran-card)); border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border)); }
+.page-account .row-main{ min-height:32px; }
+.page-account .row-label{ font-size:13px; }
+
+/* skin-v21 — changes rows: filled letter chips (were 10px bare text) + mono diffstat,
+   matching the M/A system in the renders (measured: letters under-register at 10px). */
+.page-changes .change-letter{ width:18px; height:18px; border-radius:5px; font-size:11px; font-weight:700; }
+.page-changes .change-letter.m{ background:color-mix(in srgb,var(--alran-warning) 30%,transparent); color:var(--alran-warning); }
+.page-changes .change-letter.a{ background:color-mix(in srgb,var(--alran-success) 28%,transparent); color:var(--alran-success); }
+.page-changes .change-letter.d{ background:color-mix(in srgb,var(--alran-error) 28%,transparent); color:var(--alran-error); }
+.page-changes .diffstat,.page-changes .row-stat{ font-family:var(--mono); font-size:11.5px; font-variant-numeric:tabular-nums; }
+.page-changes .stat-add{ color:var(--alran-success); font-weight:600; }
+.page-changes .stat-remove{ color:var(--alran-error); font-weight:600; }
+.page-changes .page-row{ min-height:40px; }
+
+/* skin-v22 — session rows: larger square marks, mono timestamps, accent edge on the
+   open session (measured: 11px marks + proportional timestamps under-register). */
+.page-sessions .sqmark{ width:13px; height:13px; gap:2px; }
+.page-sessions .row-description{ font-family:var(--mono); font-size:11.5px; font-variant-numeric:tabular-nums; }
+.page-sessions .page-row:has(.sqmark .sq.on){ border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border)); }
+.page-sessions .page-row:has(.sqmark .sq.pulse){ box-shadow:inset 2px 0 0 var(--alran-accent),0 1px 2px rgba(0,0,0,.18); }
+.page-sessions .row-label{ font-weight:500; }
+
+/* skin-v23 — account fixture rows at full card height (measured: 9.0% card share, the
+   thinnest dark page; provider + sign-in rows read as thin lines). */
+.page-account .page-row{ min-height:52px; padding:8px 10px; }
+.page-account .row-main{ min-height:36px; }
+.page-account .page-row:has(.acct-avatar){ border-color:color-mix(in srgb,var(--alran-accent) 50%,var(--alran-border)); box-shadow:inset 2px 0 0 var(--alran-accent),0 1px 2px rgba(0,0,0,.18); }
+.page-account .page-row:has(.row-label:not(.card-title)):hover{ transform:translateY(-1px); }
+
+/* skin-v24 — agents rows + delegation bar: 13px status squares like sessions, mono role
+   descriptions, violet live mark in the delegation bar (was a generic spinner icon). */
+.page-agents .sqmark{ width:13px; height:13px; gap:2px; }
+.page-agents .row-description{ font-family:var(--mono); font-size:11.5px; font-variant-numeric:tabular-nums; }
+.page-agents .page-row:has(.sqmark .sq.pulse){ box-shadow:inset 2px 0 0 var(--alran-accent),0 1px 2px rgba(0,0,0,.18); border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border)); }
+.delegation-bar{ border:1px solid var(--alran-border); box-shadow:0 1px 2px rgba(0,0,0,.18); }
+.delegation-bar .alran-icon{ color:var(--alran-accent-ink); }
+.delegation-bar .link-button{ color:var(--alran-accent-ink); font-weight:600; }
+
+/* skin-v25 — session/agent square marks read at rest too (measured: dark sessions
+   violet only ~80-310px; idle/dim1 cells at 55% mix washed out). First cell solid
+   accent in every state, second cell a visible 70% tint. */
+.page-sessions .sqmark .sq.dim1,.page-agents .sqmark .sq.dim1{ background:var(--alran-accent); }
+.page-sessions .sqmark .sq.dim2,.page-agents .sqmark .sq.dim2{ background:color-mix(in srgb,var(--alran-accent) 45%,transparent); }
+.page-sessions .sqmark .sq.off,.page-agents .sqmark .sq.off{ border-color:color-mix(in srgb,var(--alran-accent) 55%,transparent); }
+
+/* skin-v26 — thought rows: quiet header, solid live dots, railed body at transcript size
+   (measured: thinking dots were 5px at accent mix; body used legacy --subtle/--border). */
+.thought .row-button{ display:flex; align-items:center; gap:6px; min-height:24px; padding:3px 6px; border-radius:7px; font-size:12px; color:var(--alran-muted); }
+.thought .row-button:hover{ background:color-mix(in srgb,var(--alran-accent) 7%,transparent); color:var(--alran-text); }
+.thought .row-button .alran-icon{ color:var(--alran-faint); flex:none; }
+.thinking-live .row-button{ color:var(--alran-accent-ink); font-weight:600; }
+.thinking-dots{ display:inline-flex; gap:4px; margin-left:2px; }
+.thinking-dots i{ width:6px; height:6px; border-radius:2px; background:var(--alran-accent); box-shadow:0 0 6px color-mix(in srgb,var(--alran-accent) 55%,transparent); }
+.thought-text{ font-size:12.5px; line-height:1.5; color:var(--alran-muted); border-left:2px solid var(--alran-border-soft); background:color-mix(in srgb,var(--alran-accent) 4%,transparent); border-radius:0 8px 8px 0; padding:6px 10px 6px 12px; margin:2px 0 2px 16px; }
+
+/* skin-v27 — notices and failure cards in the square language: level squares instead
+   of generic icons, semantic card edges, render-scale actions. */
+.notice{ align-items:center; gap:8px; padding:3px 6px; font-size:12.5px; color:var(--alran-muted); border-radius:8px; }
+.notice.error{ color:var(--alran-error); }
+.notice.warning{ color:var(--alran-warning); }
+.notice-sq{ flex:none; }
+.notice-sq-warn{ background:var(--alran-warning); }
+.notice-sq-info{ background:var(--alran-accent); }
+.notice .link-button{ color:var(--alran-accent-ink); font-weight:600; flex:none; }
+.failure-card{ border:1px solid var(--alran-error); box-shadow:inset 3px 0 0 var(--alran-error),0 1px 3px rgba(0,0,0,.22); background:var(--alran-card); }
+.failure-card.kind-model-restricted,.failure-card.kind-credits,.failure-card.kind-rate-limit,.failure-card.kind-auth,.failure-card.kind-context-limit,.failure-card.kind-output-limit{ border-color:var(--alran-warning); box-shadow:inset 3px 0 0 var(--alran-warning),0 1px 3px rgba(0,0,0,.22); }
+.failure-card .failure-title .alran-icon{ color:var(--alran-error); }
+.failure-card.kind-model-restricted .failure-title .alran-icon,.failure-card.kind-credits .failure-title .alran-icon,.failure-card.kind-rate-limit .failure-title .alran-icon,.failure-card.kind-auth .failure-title .alran-icon,.failure-card.kind-context-limit .failure-title .alran-icon,.failure-card.kind-output-limit .failure-title .alran-icon{ color:var(--alran-warning); }
+.failure-detail{ color:var(--alran-muted); font-size:12.5px; line-height:1.5; }
+.failure-actions{ display:flex; flex-wrap:wrap; gap:8px; }
+.failure-actions .button{ min-height:30px; padding:5px 14px; border-radius:8px; font-size:12.5px; font-weight:600; }
+.failure-actions .button.primary{ background:var(--alran-accent); color:#fff; box-shadow:0 2px 10px color-mix(in srgb,var(--alran-accent) 45%,transparent); }
+
+/* skin-v28 — markdown prose at render typography: tight headings, square list markers
+   in accent, quiet tables, well-surface code blocks (was legacy --border/--subtle). */
+.chat-markdown{ font-size:13px; line-height:1.55; color:var(--alran-text); }
+.chat-markdown h1{ font-size:17px; font-weight:600; letter-spacing:-.02em; margin:16px 0 6px; }
+.chat-markdown h2{ font-size:15px; font-weight:600; letter-spacing:-.015em; margin:14px 0 5px; }
+.chat-markdown h3{ font-size:13.5px; font-weight:600; letter-spacing:-.01em; margin:12px 0 4px; }
+.chat-markdown h4{ font-size:13px; font-weight:600; margin:10px 0 4px; }
+.chat-markdown p{ margin:6px 0; }
+.chat-markdown ul{ list-style:square; padding-left:20px; margin:6px 0; }
+.chat-markdown ul li::marker{ color:var(--alran-accent-ink); font-size:10px; }
+.chat-markdown ol{ padding-left:22px; margin:6px 0; }
+.chat-markdown code:not(.hljs){ font-family:var(--mono); font-size:11.5px; background:var(--alran-well); border:1px solid var(--alran-border-soft); border-radius:5px; padding:1px 5px; }
+.chat-markdown table{ border:1px solid var(--alran-border); border-radius:8px; overflow:hidden; margin:8px 0; }
+.chat-markdown th{ background:var(--alran-btn2); font-weight:600; color:var(--alran-text); }
+.chat-markdown th,.chat-markdown td{ border-color:var(--alran-border-soft); padding:5px 9px; }
+.chat-markdown blockquote{ border-left:3px solid var(--alran-accent); background:color-mix(in srgb,var(--alran-accent) 6%,transparent); margin:8px 0; padding:6px 12px; border-radius:0 8px 8px 0; color:var(--alran-muted); }
+.code-block{ background:var(--alran-well); border:1px solid var(--alran-border); border-radius:8px; }
+.code-toolbar{ border-bottom-color:var(--alran-border-soft); color:var(--alran-muted); padding:3px 6px; }
+.code-toolbar button:hover{ background:color-mix(in srgb,var(--alran-accent) 14%,transparent); }
+.code-block pre{ padding:9px 11px; }
+.code-block code{ font-size:11.5px; line-height:1.55; }
+
+/* skin-v29 — user bubble restored over the turn-heading layer: full-width bubble,
+   mono file pills, steered tag as a small accent chip (renders: bubble + file chip). */
+.message.user,.user-bubble{
+  align-self:stretch; background:#26262F; border:1px solid var(--alran-border);
+  border-top:1px solid var(--alran-border); border-radius:10px; padding:10px 12px;
+  font-weight:400; margin-top:10px;
+}
+body.vscode-light .message.user,body.vscode-light .user-bubble{ background:#F1F1F5; border-color:var(--alran-border); }
+.message.user::before{ display:none; }
+.message.user .user-text{ font-size:13.5px; line-height:1.5; color:var(--alran-text); }
+.user-file-chip{ display:inline-flex; align-items:center; gap:5px; height:24px; padding:0 8px; border-radius:6px; background:var(--alran-well); border:1px solid var(--alran-border-soft); font-family:var(--mono); font-size:11px; color:var(--alran-muted); }
+body.vscode-light .user-file-chip{ background:#FFFFFF; }
+.message.user.steered{ border-style:solid; border-top:1px solid var(--alran-border); box-shadow:inset 2px 0 0 var(--alran-accent); }
+.message-tag{ align-self:flex-start; font-family:var(--mono); font-size:10.5px; padding:1px 6px; border-radius:6px; background:color-mix(in srgb,var(--alran-accent) 16%,transparent); color:var(--alran-accent-ink); }
+.message.user .message-actions{ top:6px; right:8px; bottom:auto; }
+.user-image{ border-radius:8px; border:1px solid var(--alran-border-soft); }
+
+/* skin-v30 — assistant streaming/hover detail: block cursor in accent, floating
+   action toolbar as a small bordered card, plain output as a mono well. */
+.cursor{ width:8px; height:15px; border-radius:2px; background:var(--alran-accent); vertical-align:-2px; margin-left:2px; animation:sqPulse 1s steps(2) infinite; }
+.message.assistant .message-actions{ right:0; bottom:-12px; background:var(--alran-card); border:1px solid var(--alran-border); border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,.28); padding:2px; gap:2px; }
+.message.assistant .message-actions .icon-button{ width:24px; height:24px; border-radius:6px; }
+.message.assistant .message-actions .icon-button:hover{ background:color-mix(in srgb,var(--alran-accent) 16%,transparent); color:var(--alran-accent-ink); }
+.plain-output{ font-family:var(--mono); font-size:11.5px; line-height:1.55; background:var(--alran-well); border:1px solid var(--alran-border-soft); border-radius:8px; padding:8px 10px; color:var(--alran-text); }
+.working{ color:var(--alran-muted); font-size:12.5px; }
+
+/* skin-v31 — header chrome at render scale: 34px tab bar, accent-ring active tab,
+   connection card as a bordered surface (measured: header band ~0.4% card, tabs thin). */
+.header{ min-height:34px; padding:3px 6px; gap:4px; }
+.tabs{ gap:4px; }
+.tab{ height:26px; border-radius:8px; padding:0 2px; }
+.tab:hover{ background:color-mix(in srgb,var(--alran-accent) 8%,transparent); }
+.tab.active{ background:color-mix(in srgb,var(--alran-accent) 16%,var(--alran-shell)); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 50%,transparent); }
+.tab-label{ gap:6px; padding:0 2px 0 8px; font-size:12px; }
+.tab-title{ font-weight:500; }
+.tab.active .tab-title{ color:var(--alran-text); font-weight:600; }
+.tab-close{ border-radius:6px; }
+.tab-close:hover{ background:color-mix(in srgb,var(--alran-error) 18%,transparent); color:var(--alran-error); opacity:1; }
+.header .icon-button{ width:26px; height:26px; border-radius:7px; }
+.header .icon-button:hover{ background:var(--alran-btn2); }
+.card-center{ background:var(--alran-card); border:1px solid var(--alran-border); border-radius:10px; margin:12px; padding:18px 14px; box-shadow:0 1px 3px rgba(0,0,0,.22); }
+.card-center h3{ font-size:15px; font-weight:600; letter-spacing:-.01em; color:var(--alran-text); }
+.card-center p{ color:var(--alran-muted); font-size:12.5px; line-height:1.5; }
+.card-center .button{ min-height:30px; padding:5px 14px; border-radius:8px; font-weight:600; }
+
+/* skin-v32 — page navigation at render scale: 30px pill buttons, saturated active
+   surface, solid accent badges (measured: nav band violet only 17-21px). */
+.page-nav{ padding:6px 8px; gap:4px; min-height:42px; align-items:center; }
+.nav-button{ height:30px; border-radius:8px; padding:0 10px; gap:6px; font-size:12px; font-weight:500; color:var(--alran-muted); }
+.nav-button:hover:not(.active){ background:var(--alran-btn2); color:var(--alran-text); transform:translateY(-1px); }
+.nav-button.active{ background:color-mix(in srgb,var(--alran-accent) 22%,var(--alran-shell)); color:var(--alran-accent-ink); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 55%,transparent); font-weight:600; }
+.nav-button.active .alran-icon{ color:var(--alran-accent-ink); }
+.nav-badge{ background:var(--alran-accent); color:#fff; font-weight:700; box-shadow:0 1px 4px color-mix(in srgb,var(--alran-accent) 50%,transparent); }
+.nav-sq .sqmark{ width:11px; height:11px; }
+.nav-sq.idle{ opacity:.7; }
+
+/* skin-v33 — menus and queue at render scale: 28px menu rows with ringed selection,
+   queued prompts as small cards (was 3px-padding bare rows in theme vars). */
+.dropdown,.menu{ border-radius:10px; padding:5px; }
+.menu-item{ min-height:28px; padding:4px 8px; border-radius:7px; gap:8px; font-size:12.5px; }
+.menu-item:hover{ background:color-mix(in srgb,var(--alran-accent) 10%,transparent); }
+.menu-item.selected{ background:color-mix(in srgb,var(--alran-accent) 18%,transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 50%,transparent); color:var(--alran-text); }
+.menu-item .alran-icon{ color:var(--alran-muted); flex:none; }
+.menu-item.selected .alran-icon{ color:var(--alran-accent-ink); }
+.menu-label{ font-weight:500; }
+.menu-detail{ font-family:var(--mono); font-size:11px; color:var(--alran-muted); opacity:1; }
+.menu-kbd{ font-family:var(--mono); font-size:10px; padding:1px 5px; border-radius:5px; background:var(--alran-well); border:1px solid var(--alran-border-soft); color:var(--alran-muted); }
+.menu-separator{ background:var(--alran-border-soft); margin:5px 4px; }
+.menu-empty{ color:var(--alran-muted); font-size:12.5px; padding:8px 10px; }
+.queue{ border-top:1px solid var(--alran-border-soft); padding:6px 10px 8px; display:flex; flex-direction:column; gap:4px; }
+.queue-title{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--alran-muted); padding:2px 2px 4px; }
+.queue-title .link-button{ color:var(--alran-accent-ink); font-weight:600; text-transform:none; letter-spacing:0; }
+.queue-item{ display:flex; align-items:center; gap:8px; min-height:28px; padding:4px 8px; border-radius:8px; background:var(--alran-card); border:1px solid var(--alran-border-soft); }
+.queue-item:hover{ border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border-soft)); }
+.queue-text{ font-size:12.5px; color:var(--alran-text); }
+
+/* skin-v34 — starter tiles actually render (the icon sits directly in the button, so the
+   old codicon tile rule never matched): 30px violet tiles, 52px cards, quieter rhythm. */
+.starter{ min-height:52px; padding:10px 11px; gap:10px; }
+.starters{ gap:8px; }
+.starter > .alran-icon,.starter > .codicon{ flex:none; width:30px; height:30px; box-sizing:border-box; padding:7px; border-radius:8px; background:color-mix(in srgb,var(--alran-accent) 18%,var(--alran-shell)); color:var(--alran-accent-ink); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 35%,transparent); }
+.starter:hover{ background:color-mix(in srgb,var(--alran-accent) 7%,var(--alran-card)); }
+.starter:hover > .alran-icon,.starter:hover > .codicon{ background:color-mix(in srgb,var(--alran-accent) 26%,var(--alran-shell)); }
+.starter-text{ display:flex; flex-direction:column; gap:1px; min-width:0; text-align:left; }
+.starter-label{ font-size:12.5px; font-weight:600; }
+.starter-detail{ font-size:11.5px; color:var(--alran-muted); }
+.welcome .hint{ margin-top:2px; }
+.welcome .hint kbd{ font-family:var(--mono); font-size:10.5px; padding:1px 5px; border-radius:5px; background:var(--alran-well); border:1px solid var(--alran-border-soft); color:var(--alran-muted); }
+
+/* skin-v35 — jump-to-latest as a bordered card, composer menus in the card system:
+   waiting state solid violet, menu rows with ringed selection like other cards. */
+.jump-latest{ min-height:30px; padding:5px 14px; border-radius:999px; background:var(--alran-card); border:1px solid var(--alran-border); box-shadow:0 4px 14px rgba(0,0,0,.28); font-size:12.5px; font-weight:600; color:var(--alran-text); }
+.jump-latest:hover{ background:var(--alran-btn2); border-color:color-mix(in srgb,var(--alran-accent) 50%,var(--alran-border)); transform:translateX(-50%) translateY(-1px); }
+.jump-latest.waiting{ background:var(--alran-accent); color:#fff; border-color:transparent; box-shadow:0 4px 16px color-mix(in srgb,var(--alran-accent) 50%,transparent); }
+.jump-latest.waiting:hover{ background:var(--alran-accent-strong); }
+.jump-latest .alran-icon{ color:var(--alran-accent-ink); }
+.jump-latest.waiting .alran-icon{ color:#fff; }
+.chat-menu .menu-item{ min-height:30px; padding:5px 9px; }
+.chat-menu .menu-item.selected{ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alran-accent) 55%,transparent); }
+.chat-menu .menu-item .alran-icon{ color:var(--alran-muted); }
+.chat-menu .menu-item.selected .alran-icon{ color:var(--alran-accent-ink); }
+.chat-menu .menu-detail{ font-family:var(--mono); font-size:11px; }
+
+/* skin-v36 — expanded tool bodies: soft rail aligned with the wave indent, bordered
+   mono wells, accent action links (was legacy --border rail + flat pre blocks). */
+.tool-body{ margin:3px 0 5px 14px; padding:2px 0 2px 12px; border-left:2px solid var(--alran-border-soft); gap:7px; }
+.tool-pre{ font-size:11.5px; line-height:1.55; background:var(--alran-well); border:1px solid var(--alran-border-soft); border-radius:8px; padding:8px 10px; max-height:280px; }
+.tool-children{ gap:2px; }
+.tool-actions{ display:flex; gap:12px; padding:2px 2px 0; }
+.tool-actions .link-button{ color:var(--alran-accent-ink); font-weight:600; font-size:12px; }
+.tool-actions .link-button:hover{ text-decoration:underline; text-underline-offset:2px; }
+.tool-failure{ margin-left:35px; }
+
+/* skin-v37 — composer attachments and meters: quiet mono pills with a real remove
+   target, accent drop hint, larger context ring (was solid-accent pills in base vars). */
+.chips{ gap:6px; padding:8px 8px 2px; }
+.chip{ height:24px; padding:0 6px 0 8px; border-radius:7px; background:var(--alran-well); border:1px solid var(--alran-border-soft); color:var(--alran-muted); font-family:var(--mono); font-size:11px; }
+.chip:hover{ border-color:color-mix(in srgb,var(--alran-accent) 45%,var(--alran-border-soft)); color:var(--alran-text); }
+.chip .alran-icon{ color:var(--alran-accent-ink); flex:none; }
+.chip-ghost{ background:transparent; border-style:dashed; }
+.chip-thumb{ width:18px; height:18px; border-radius:4px; }
+.chip-remove{ width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; border-radius:5px; flex:none; padding:0; }
+.chip-remove:hover{ background:color-mix(in srgb,var(--alran-error) 18%,transparent); color:var(--alran-error); opacity:1; }
+.composer-box.drag-over{ border-color:var(--alran-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--alran-accent) 25%,transparent); }
+.drop-hint{ background:color-mix(in srgb,var(--alran-accent) 16%,var(--alran-card)); border:1.5px dashed var(--alran-accent); border-radius:var(--radius-composer); font-weight:600; font-size:12.5px; color:var(--alran-text); }
+.rate-meter{ font-family:var(--mono); font-size:11px; }
+.rate-meter.live{ color:var(--alran-accent-ink); font-weight:600; }
+.context-meter{ font-family:var(--mono); font-size:11px; padding:2px 6px; border-radius:7px; color:var(--alran-muted); }
+.context-meter:hover{ background:var(--alran-btn2); }
+.context-meter.high{ color:var(--alran-warning); }
+.context-meter.full{ color:var(--alran-error); }
+.context-ring{ width:14px; height:14px; }
+
+/* skin-v38 — composer box final geometry: raised card surface (not the well), strong
+   focus ring, airy input row with accent prompt glyph. */
+.composer-box{ background:var(--alran-card); border:1px solid var(--alran-border); border-radius:var(--radius-composer); box-shadow:0 8px 28px rgba(0,0,0,.30); padding:8px 8px 6px; }
+.composer-box:focus-within{ border-color:var(--alran-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--alran-accent) 26%,transparent),0 8px 28px rgba(0,0,0,.30); }
+.composer-card:focus-within{ border-color:var(--alran-accent); }
+.composer-input-row{ display:flex; align-items:flex-start; gap:6px; padding:2px 4px 0 6px; }
+.composer-prompt{ color:var(--alran-accent-ink); font-family:var(--mono); font-weight:700; padding-top:7px; flex:none; }
+.composer-input{ padding:6px 4px 4px; min-height:24px; }
+.composer-input::placeholder{ color:var(--alran-faint); }
+.composer-footer{ padding:6px 4px 2px; }
+
+/* skin-v39 — selection, caret and scrollbars in the alran system (was theme-var
+   scrollbar shadow + muted thumb; selection at 35% washed out on the well). */
+::selection{ background:color-mix(in srgb,var(--alran-accent) 42%,transparent); color:#FFFFFF; }
+body.vscode-light ::selection{ color:#FFFFFF; }
+.composer-input{ caret-color:var(--alran-accent); }
+.text-input{ caret-color:var(--alran-accent); }
+.transcript,.messages{ scrollbar-color:var(--alran-border) transparent; }
+.page-rows,.menu,.dropdown,.queue{ scrollbar-width:thin; scrollbar-color:var(--alran-border) transparent; }
+::-webkit-scrollbar-thumb{ background:var(--alran-border); border:2px solid transparent; background-clip:content-box; }
+::-webkit-scrollbar-thumb:hover{ background:color-mix(in srgb,var(--alran-accent) 55%,var(--alran-border)); background-clip:content-box; }
+::-webkit-scrollbar-track{ background:transparent; }
+
+/* skin-v40 — banners/toasts as bordered cards with a level edge (was a flat themed
+   box): accent by default, warning/error edges by level class, soft shadow. */
+.toast,.banner{ border:1px solid var(--alran-border); border-left:3px solid var(--alran-accent); border-radius:10px; background:var(--alran-card); box-shadow:0 4px 16px rgba(0,0,0,.28); padding:9px 11px; font-size:12.5px; line-height:1.45; color:var(--alran-text); }
+.banner.warning,.toast.warning{ border-left-color:var(--alran-warning); }
+.banner.error,.toast.error{ border-left-color:var(--alran-error); }
+.banner .link-button,.toast .link-button{ color:var(--alran-accent-ink); font-weight:600; }
+.banner .icon-button:hover,.toast .icon-button:hover{ background:color-mix(in srgb,var(--alran-accent) 16%,transparent); }
+
+/* skin-v41 — syntax palette in alran tones (was VSCode theme blues/greens):
+   keywords violet, strings warm, numbers muted green, matches highlighted. */
+.hljs-comment,.hljs-quote{ color:var(--alran-faint); font-style:italic; }
+.hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-built_in{ color:var(--alran-accent-ink); }
+.hljs-string,.hljs-attr,.hljs-addition,.hljs-template-tag{ color:#E8A37C; }
+body.vscode-light .hljs-string,body.vscode-light .hljs-attr,body.vscode-light .hljs-addition,body.vscode-light .hljs-template-tag{ color:#B25B2E; }
+.hljs-number,.hljs-symbol,.hljs-bullet{ color:#9DBE8C; }
+body.vscode-light .hljs-number,body.vscode-light .hljs-symbol,body.vscode-light .hljs-bullet{ color:#5F7D4F; }
+.hljs-title,.hljs-section,.hljs-function{ color:#D8C98A; }
+body.vscode-light .hljs-title,body.vscode-light .hljs-section,body.vscode-light .hljs-function{ color:#8A7A2E; }
+.hljs-type,.hljs-class,.hljs-name{ color:#6FC7B8; }
+body.vscode-light .hljs-type,body.vscode-light .hljs-class,body.vscode-light .hljs-name{ color:#2E7D6B; }
+.hljs-variable,.hljs-property,.hljs-params{ color:#A8C8E8; }
+body.vscode-light .hljs-variable,body.vscode-light .hljs-property,body.vscode-light .hljs-params{ color:#3D6FA8; }
+.hljs-deletion{ color:var(--alran-error); }
+mark.match{ background:color-mix(in srgb,var(--alran-accent) 30%,transparent); color:inherit; border-radius:3px; padding:0 1px; text-decoration:none; }
+
+/* skin-v42 — connection/loading states as centered cards: mark above text, quiet
+   card surface, render-scale actions (was bare centered text on shell). */
+.empty[aria-busy="true"]{ background:var(--alran-card); border:1px solid var(--alran-border); border-radius:10px; margin:12px; padding:22px 16px; box-shadow:0 1px 3px rgba(0,0,0,.22); color:var(--alran-muted); font-size:12.5px; }
+.empty[aria-busy="true"] .pixel-mark{ filter:drop-shadow(0 4px 14px color-mix(in srgb,var(--alran-accent) 45%,transparent)); }
+.card-center h3{ font-size:15px; font-weight:600; letter-spacing:-.01em; }
+.card-center p{ font-size:12.5px; line-height:1.55; color:var(--alran-muted); max-width:300px; }
+.card-center .alran-icon{ color:var(--alran-accent-ink); }
+.card-center .button{ min-height:30px; }
+.welcome-actions{ gap:6px; }
+.hint{ color:var(--alran-muted); font-size:11.5px; line-height:1.5; }
+
+/* skin-v43 — empty-chat loading row + status bars as cards: the session-loading
+   line gets the bordered-card treatment, warning bars share the goal-bar geometry. */
+.empty[aria-busy="true"]{ flex-direction:row; justify-content:center; }
+.empty[aria-busy="true"] .alran-icon{ color:var(--alran-accent-ink); }
+.delegation-bar.warning{ border:1px solid var(--alran-warning); box-shadow:inset 2px 0 0 var(--alran-warning),0 1px 2px rgba(0,0,0,.18); }
+.delegation-bar .link-button{ color:var(--alran-accent-ink); font-weight:600; }
+.goal-bar .icon-button:hover,.delegation-bar .icon-button:hover{ background:color-mix(in srgb,var(--alran-accent) 16%,transparent); }
+
+/* skin-v44 — system states complete: every animation added since v3 respects
+   reduced motion, and the new cards/bars keep their edges under forced colors. */
+@media (prefers-reduced-motion: reduce){
+  .thinking-dots i,.cursor,.sqmark .sq.pulse,.sqmark-run i,.page,.dropdown,.menu,.toast,.banner,.transcript .message,.transcript .tool,.transcript .card,.transcript .thought{ animation:none !important; }
+  .starter:hover,.card:hover,.nav-button:hover:not(.active),.jump-latest:hover,.page-row.interactive:hover{ transform:none !important; }
+  .goal-fill{ transition:none !important; }
+}
+@media (forced-colors: active){
+  .page-card,.page-row,.page-empty-card,.card-center,.empty[aria-busy="true"],.acct-avatar,.cap-tile,.changes-mark .change-letter,.notice-sq,.tool-sq,.permission-card,.failure-card,.question-option,.banner,.toast,.goal-bar,.delegation-bar{ forced-color-adjust:none; border-color:ButtonBorder; }
+  .page-card-head{ border-bottom-color:ButtonBorder; }
+  .nav-button.active,.tab.active{ background:Highlight; color:HighlightText; }
+  .button.primary,.composer-send,.acct-avatar{ background:Highlight; color:HighlightText; }
+  .goal-fill,.context-ring{ background:Highlight; }
+  .hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-built_in,.cap-skill,.ghost-link,.delegation-bar .link-button,.notice .link-button{ color:Highlight; }
+  .failure-card.kind-model-restricted,.failure-card.kind-credits,.failure-card.kind-rate-limit,.failure-card.kind-auth,.failure-card.kind-context-limit,.failure-card.kind-output-limit{ border-left-color:Highlight; }
+}
+@media (max-width: 520px){
+  .page-nav{ padding:6px; }
+  .nav-button .nav-label{ display:none; }
+  .nav-button{ padding:0 8px; }
+  .starters{ grid-template-columns:1fr; }
+  .card-center{ margin:8px; }
+}
+
+/* skin-v45 — one focus language everywhere: 2px accent ring at 2px offset on every
+   interactive surface (tabs, nav, rows, menus, chips, buttons); text inputs keep
+   their gentler ring via :focus rules above. */
+button:focus-visible,a:focus-visible,[role="tab"]:focus-visible,.tab-label:focus-visible,.tab-close:focus-visible,.nav-button:focus-visible,.icon-button:focus-visible,.button:focus-visible,.link-button:focus-visible,.ghost-link:focus-visible,.chip-remove:focus-visible,.row-button:focus-visible,.tool-header:focus-visible,.question-option:focus-within{ outline:2px solid var(--alran-accent); outline-offset:2px; }
+.tab:focus-within{ box-shadow:inset 0 0 0 1px var(--alran-accent); }
+.nav-button:focus-visible{ outline-offset:1px; }
+.page-row:focus-visible,.menu-item:focus-visible{ outline:2px solid var(--alran-accent); outline-offset:-2px; }
+.chip:focus-within{ border-color:var(--alran-accent); }
+select:focus-visible{ outline:2px solid var(--alran-accent); outline-offset:1px; }
+@media (forced-colors: active){ button:focus-visible,a:focus-visible,[role="tab"]:focus-visible{ outline-color:Highlight; } }
+
+/* skin-v46 — last direct theme paints hardened: drop-hint wash, nav-dot ring and
+   the connector rail now use alran tokens (remaining --vscode-* references are
+   token definitions and intentional fallbacks only). */
+.drop-hint{ background:color-mix(in srgb,var(--alran-well) 88%,transparent); }
+.nav-dot{ box-shadow:0 0 0 2px var(--alran-shell); }
+.connector::before{ background:color-mix(in srgb,var(--alran-text) 28%,transparent); }
+
+/* skin-v49 — last theme-dependent metrics hardened: body font stack and editor
+   sizes fixed to the alran scale, widget shadows constant. Remaining
+   --vscode-* references are high-contrast definitions and shadow fallbacks. */
+body{ font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; font-size:13px; }
+.code-block code{ font-size:12px; }
+.tool-pre{ font-size:12px; }
+.dropdown,.menu,.quick-input,.chat-menu{ box-shadow:0 4px 14px rgba(0,0,0,.38); }
+.nav-dot{ box-shadow:0 0 0 2px var(--alran-shell); }
+
+/* skin-v54 — readout row in the composer footer: quiet mono figures, live rate in
+   accent ink, context meter as a pill (was scattered legacy-var rules). */
+.composer-footer .rate-meter,.composer-footer .context-meter,.working-time{ font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; letter-spacing:-.02em; color:var(--alran-muted); }
+.rate-meter.live{ color:var(--alran-accent-ink); font-weight:600; text-shadow:0 0 8px color-mix(in srgb,var(--alran-accent) 40%,transparent); }
+.context-meter{ padding:2px 7px; border-radius:999px; background:var(--alran-well); border:1px solid var(--alran-border-soft); }
+.context-meter:hover{ background:var(--alran-btn2); }
+.context-meter.high{ color:var(--alran-warning); border-color:color-mix(in srgb,var(--alran-warning) 45%,transparent); }
+.context-meter.full{ color:var(--alran-error); border-color:color-mix(in srgb,var(--alran-error) 50%,transparent); }
+.working-time{ color:var(--alran-muted); }
+.working-icon .alran-icon{ color:var(--alran-accent-ink); }
+
+/* skin-v55 — live area in the readout language: violet rail bar (not a text glyph),
+   mono state/elapsed/rate, stall as a warning pill, quiet action links. */
+.live-area{ padding:6px 12px 6px; gap:2px; }
+.live-row{ align-items:center; min-height:20px; }
+.live-rail{ width:3px; height:14px; border-radius:2px; background:var(--alran-accent); box-shadow:0 0 6px color-mix(in srgb,var(--alran-accent) 55%,transparent); font-size:0; line-height:0; }
+.live-row:has(.live-state.running) .live-rail{ animation:sqPulse 1.6s ease-in-out infinite; }
+.live-state{ font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+.live-state.running{ color:var(--alran-accent-ink); font-weight:700; }
+.live-activity,.live-label{ font-size:12px; }
+.live-label{ font-weight:500; }
+.live-stall{ font-family:var(--mono); font-size:11px; padding:1px 7px; border-radius:999px; background:color-mix(in srgb,var(--alran-warning) 16%,transparent); border:1px solid color-mix(in srgb,var(--alran-warning) 45%,transparent); color:var(--alran-warning); font-weight:600; }
+.live-rate{ color:var(--alran-accent-ink); font-weight:600; }
+.live-elapsed{ color:var(--alran-muted); }
+.live-actions{ padding-left:21px; gap:8px; }
+.live-actions .link-button{ color:var(--alran-accent-ink); font-weight:600; font-size:12px; }
+.live-actions .link-button:hover{ text-decoration:underline; text-underline-offset:2px; }
+
+/* skin-v56 — goal/queue bars final: in-bar progress track, accent target icon,
+   numbered queue pills (bars zone measured only 42 violet px). */
+.goal-bar{ gap:8px; padding:7px 10px; }
+.goal-bar .alran-icon{ color:var(--alran-accent-ink); flex:none; }
+.goal-main{ display:flex; flex-direction:column; gap:4px; flex:1; min-width:0; }
+.goal-track{ height:6px; border-radius:3px; background:color-mix(in srgb,var(--alran-accent) 18%,var(--alran-shell)); overflow:hidden; }
+.goal-fill{ height:100%; background:var(--alran-accent); border-radius:3px; transition:width .28s var(--ease-out); }
+.goal-bar.status-paused .goal-fill,.goal-bar.status-blocked .goal-fill{ background:var(--alran-warning); }
+.goal-objective{ font-weight:500; color:var(--alran-text); font-size:12.5px; }
+.goal-status{ font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:var(--alran-muted); }
+.queue-item{gap:8px;}
+.queue-num{ flex:none; font-family:var(--mono); font-size:10.5px; font-weight:700; min-width:20px; height:20px; padding:0 5px; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; background:color-mix(in srgb,var(--alran-accent) 18%,transparent); color:var(--alran-accent-ink); }
+
+/* skin-v57 — transcript scroll affordances: slim border-tone thumb (8px webkit),
+   jump-to-latest as a quiet card pill that lifts on hover. */
+::-webkit-scrollbar{ width:8px; height:8px; }
+::-webkit-scrollbar-thumb{ background:var(--alran-border); border-radius:4px; border:1.5px solid transparent; background-clip:content-box; }
+::-webkit-scrollbar-thumb:hover{ background:color-mix(in srgb,var(--alran-accent) 60%,var(--alran-border)); background-clip:content-box; }
+.transcript,.messages,.page-rows{ scrollbar-width:thin; scrollbar-color:var(--alran-border) transparent; }
+.jump-latest{ box-shadow:0 6px 18px rgba(0,0,0,.32); }
+.jump-latest:hover{ box-shadow:0 8px 22px rgba(0,0,0,.36); }
+@media (prefers-reduced-motion: reduce){ .jump-latest{ transition:none !important; } .jump-latest:hover{ transform:none !important; } }
+
+/* skin-v58 — tool quick actions as small bordered card buttons appearing on
+   hover/focus, matching the assistant message toolbar (was a bare icon). */
+.tool-quick{ width:26px; height:26px; border-radius:7px; background:var(--alran-card); border:1px solid var(--alran-border); box-shadow:0 2px 8px rgba(0,0,0,.28); color:var(--alran-muted); }
+.tool-quick:hover{ background:color-mix(in srgb,var(--alran-accent) 16%,var(--alran-card)); color:var(--alran-accent-ink); border-color:color-mix(in srgb,var(--alran-accent) 50%,var(--alran-border)); }
+.tool-quick:focus-visible{ opacity:1; outline:2px solid var(--alran-accent); outline-offset:2px; }
+.tool-line{ padding-right:32px; }
+
+/* skin-v59 — CALM PASS (user feedback: direction good, execution harsh).
+   Softer tokens, no inset rings except focus, halved shadows, quieter violet.
+   Borders now sit between shell and card instead of outlining everything. */
+:root{
+  --alran-border:#23232C;
+  --alran-border-soft:#1E1E26;
+  --alran-card:#1C1C23;
+  --alran-btn2:#262631;
+}
+body.vscode-light{
+  --alran-border:#E9EAF1;
+  --alran-border-soft:#F1F1F6;
+  --alran-card:#FFFFFF;
+  --alran-btn2:#F4F4F8;
+}
+body.vscode-light .page-card,body.vscode-light .page-row,body.vscode-light .page-empty-card{ border-color:#E9EAF1; }
+body.vscode-light .page-capabilities .page-card{ border-color:#E4E5EC; }
+body.vscode-light .page-capabilities .page-card-head{ border-bottom-color:#EFEFF4; background:#FFFFFF; }
+
+/* no inset rings on resting/active surfaces — focus rings only */
+.nav-button.active,.tab.active,.menu-item.selected,.question-option:has(input:checked),.mode-toggle.active,.plan-chip.active{ box-shadow:none; }
+.nav-button.active{ background:color-mix(in srgb,var(--alran-accent) 13%,var(--alran-shell)); }
+.tab.active{ background:color-mix(in srgb,var(--alran-accent) 10%,var(--alran-shell)); }
+.menu-item.selected{ background:color-mix(in srgb,var(--alran-accent) 11%,transparent); }
+.question-option:has(input:checked){ background:color-mix(in srgb,var(--alran-accent) 10%,var(--alran-card)); border-color:color-mix(in srgb,var(--alran-accent) 55%,var(--alran-border-soft)); box-shadow:none; }
+.mode-toggle.active,.plan-chip.active{ background:color-mix(in srgb,var(--alran-accent) 13%,transparent); }
+
+/* shadows halved; cards separate by surface+border, not by drop shadow */
+.card,.starter,.failure-card,.page-card,.page-row,.page-empty-card,.goal-bar,.delegation-bar,.queue-item{ box-shadow:none; }
+.composer-box{ box-shadow:0 2px 10px rgba(0,0,0,.16); }
+.composer-box:focus-within{ box-shadow:0 0 0 2px color-mix(in srgb,var(--alran-accent) 20%,transparent),0 2px 10px rgba(0,0,0,.16); }
+.button.primary,.composer-send,.acct-avatar{ box-shadow:none; }
+.dropdown,.menu{ box-shadow:0 8px 24px rgba(0,0,0,.30); }
+.jump-latest{ box-shadow:0 3px 10px rgba(0,0,0,.22); }
+.jump-latest:hover{ box-shadow:0 5px 14px rgba(0,0,0,.26); }
+
+/* spacing: more air, fewer boxed rows everywhere */
+.transcript{ padding:16px 16px 12px; gap:14px; }
+.page-rows{ padding:6px 16px 16px; gap:10px; }
+.page-card{ margin-bottom:12px; }
+.queue{ padding:8px 12px 10px; gap:6px; }
+.header{ padding:4px 8px; }
+.page-nav{ padding:8px 10px; }
+.welcome{ padding:22px 16px 14px; gap:10px; }
+.card,.failure-card{ padding:12px; }
+.card-actions{ gap:8px; margin-top:10px; }
+.card-actions .button{ min-height:32px; }
+
+/* skin-v60 — light calm: undo the deep #C6C7D6/#B9BAD0 edges from v13/v19; on white,
+   cards separate by surface + hairline, same calm as dark. */
+body.vscode-light .page-card,body.vscode-light .page-row,body.vscode-light .page-empty-card{ border-color:#E9EAF1; }
+body.vscode-light .page-capabilities .page-card{ border-color:#E9EAF1; }
+body.vscode-light .page-capabilities .page-card-head{ border-bottom-color:#F1F1F6; background:#FFFFFF; }
+body.vscode-light .page-capabilities .cap-tile{ border-color:#E9EAF1; background:color-mix(in srgb,var(--alran-accent) 18%,#FFFFFF); }
+body.vscode-light .card,body.vscode-light .starter,body.vscode-light .failure-card{ border-color:#E9EAF1; }
+body.vscode-light .composer-box{ border-color:#E4E5EC; box-shadow:0 2px 10px rgba(15,16,23,.06); }
+
+/* skin-v61 — status squares calm: kill the glow halos that made capability/session
+   rows read as violet smears in light captures (3.5k bright-violet px per capture
+   before this). Flat 9px squares, no shadows on bars or dots either. */
+.sq{width:9px;height:9px;border-radius:2px;box-shadow:none!important}
+.cap-row .sq{width:8px;height:8px}
+.hbar i{box-shadow:none!important}
+.dot{box-shadow:none!important}
+
+/* skin-v62 — calm washes: the light capability tiles carried an 18% accent wash on
+   every row (3.7k lavender px per page capture, the main violet mass left after v61),
+   and primary buttons were full-strength accent. Tiles now use the neutral button
+   surface like the base rule intended; accent stays for text/icons and real primaries. */
+body.vscode-light .cap-tile{ background:var(--alran-btn2); }
+body.vscode-light .page-capabilities .cap-tile{ background:var(--alran-btn2); }
+body.vscode-light .status-pill.install{ background:color-mix(in srgb,var(--alran-accent) 9%,transparent); }
+body.vscode-light .chip{ background:color-mix(in srgb,var(--alran-accent) 8%,transparent); }
+/* skin-v63 — calm the agents live-tile: it was an 18% accent wash block
+   (1,498 lavender px in the light agents capture), same family as the v62 tiles. */
+.agents-live-tile{ background:var(--alran-btn2); }
+body.vscode-light .agents-live-tile{ background:var(--alran-btn2); }
+
+/* skin-v64 — dark calm finish: the last full-strength accent edges were the 50%
+   accent border + 2px inset bar on the account identity row (and its twins on
+   running agent rows, the active nav pill at 13% on shell). Identity now reads
+   through the avatar tile alone; edges drop to hairline. Dark cap-tiles were
+   left violet at 18% (the v62 neutralisation was light-only) — same calm there. */
+.page-account .page-row:has(.acct-avatar){ border-color:var(--alran-border); box-shadow:none; }
+.page-agents .page-row:has(.sqmark .sq.pulse){ border-color:var(--alran-border); box-shadow:none; }
+.nav-button.active{ background:color-mix(in srgb,var(--alran-accent) 8%,var(--alran-shell)); }
+.cap-tile{ background:var(--alran-btn2); }
+.status-pill.install{ background:color-mix(in srgb,var(--alran-accent) 9%,transparent); }
+/* skin-v65 — dark washes on resting indicators: starter icon tile and queue
+   number badges carried 18% accent fills (the (56,38,96) residue in dark
+   captures). Neutral button surface now; accent ink text remains the signal.
+   The other (28,28,*) pixels are small text AA, not surfaces. */
+.starter > .alran-icon,.starter > .codicon{ background:var(--alran-btn2); box-shadow:none; }
+.queue-num{ background:var(--alran-btn2); }
+/* skin-v66 — idle nav squares: SqMark idle used .dim1 = 55% accent fill at 0.55
+   wrapper opacity, which measured as solid (56,38,96) 9px blocks on every
+   resting nav tab. Idle is now neutral muted; accent stays for on/pulse states. */
+.nav-sq.idle{ opacity:1; }
+.nav-sq.idle .sq.dim1{ background:color-mix(in srgb,var(--alran-muted) 55%,transparent); }
+/* skin-v67 — running-state glow: thinking dots and the live rail still carried
+   55% accent box-shadow halos (v61 only flattened .sq). The halos measured as
+   ~600px of (42,33,67)/(38,30,60) smear around the live indicators. Flat now;
+   the pulse animation remains the motion signal. */
+.thinking-dots i{ box-shadow:none!important; }
+.live-rail{ box-shadow:none!important; }
+/* skin-v68 — busy composer wash: the send button kept a 22% accent fill while
+   working (measured (42,33,67) columns at the composer edges in running
+   captures). Resting and busy now share the neutral button surface; the stop
+   affordance and live indicators carry the working signal. */
+.composer-send-busy{ background:var(--alran-btn2); }
+/* skin-v69 — goal track neutral: the empty progress track carried an 18%
+   accent wash (measured (38,30,60) 98x6px in running captures). Track now
+   uses the neutral button surface; the accent fill remains the progress. */
+.goal-track{ background:var(--alran-btn2); }
+/* skin-v70 — restore the render surface steps: v59 softened card (#1F1F26 ->
+   #1C1C23) and btn2 (#2A2A33 -> #262631) halfway toward the shell, which
+   flattened row/card separation in dark captures (card only +6 luminance over
+   shell, rows reading as text lines). The render steps are shell #17171C /
+   card #1F1F26 / btn2 #2A2A33; borders stay at the calm v59 values. */
+:root{
+  --alran-card:#1F1F26;
+  --alran-btn2:#2A2A33;
+}
+/* skin-v71 — empty-state tile neutral: it still carried a 14% accent wash
+   (the v63 live-tile fix only covered the agents variant). All empty tiles
+   now use the neutral button surface; the icon/mark inside keeps the accent. */
+.page-empty-tile{ background:var(--alran-btn2); }
+/* skin-v72 — message tags neutral (dark): .message-tag kept a 16% accent
+   fill (measured (59,39,104)-family residue in the transcript zone). Tags now
+   use the neutral button surface with muted text, same calm as chips (v62/v71);
+   accent ink remains on links and live states, not on resting tags. */
+.message-tag{ background:var(--alran-btn2); color:var(--alran-muted); }
+/* skin-v73 — active nav pill neutral: it still carried an 8% accent wash
+   (~950 px per page capture in both themes, the last resting wash). The pill
+   now uses the neutral button surface; accent-ink text/icon keep the active
+   signal (same treatment as tiles/tags in v62-v72). */
+.nav-button.active{ background:var(--alran-btn2); }
+/* skin-v74 — interactive row hover calm: the last row hover still used an
+   8% accent wash + 45% accent border (v13-era rule resurfaced by source
+   order over the v59/v64 calm rules). Hover is now the quiet btn2 surface
+   with a hairline border; no lift. Active/selected states are unaffected. */
+.page-row.interactive:hover{ background:var(--alran-btn2); border-color:var(--alran-border); }

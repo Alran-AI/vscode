@@ -35,6 +35,22 @@ import { ChangeTracker } from './changes';
 
 export type AttentionKind = 'permission' | 'question' | 'turn-complete' | 'turn-failed';
 
+export interface AttachChoiceInput {
+  readonly supportsResume: boolean;
+  readonly hasTranscript: boolean;
+  readonly hasPendingInteraction: boolean;
+}
+
+/**
+ * Picks how to re-attach after a restart. `resume` returns control state with
+ * no history replay, so it is only safe when the transcript is already in
+ * memory; a pending permission/question also forbids re-attach until answered
+ * (the caller keeps waiting instead of calling this with `hasPendingInteraction`).
+ */
+export function chooseAttachMode(input: AttachChoiceInput): 'resume' | 'load' {
+  return input.supportsResume && input.hasTranscript && !input.hasPendingInteraction ? 'resume' : 'load';
+}
+
 export interface AttentionEvent {
   readonly kind: AttentionKind;
   readonly sessionId: string;
@@ -170,16 +186,50 @@ export class SessionController {
   /**
    * Replays the persisted conversation into a fresh transcript. `silent` keeps
    * the current status, for background refreshes of a detached turn.
+   *
+   * When the transcript is already in memory and the CLI advertises
+   * `sessionCapabilities.resume`, `session/resume` re-attaches without replay;
+   * any resume failure falls back to the replaying `load`. A pending
+   * permission/question forbids resume (it guards `resync` already; open
+   * `attach` callers with one fall back to load replay as before).
    */
-  async attach(options: { readonly silent?: boolean } = {}): Promise<void> {
+  async attach(options: { readonly silent?: boolean; readonly replay?: boolean } = {}): Promise<void> {
+    const agent = this.services.agent();
+    // A background resync exists to surface output produced outside session/prompt
+    // (questionnaire continuations, runtime-queued turns). session/resume returns
+    // control state without replaying history, so it can never show that output:
+    // resyncs must always take the replaying load path.
+    const mode =
+      options.replay === true
+        ? 'load'
+        : chooseAttachMode({
+            supportsResume: agent.supportsResume,
+            hasTranscript: this.model.items.length > 0,
+            hasPendingInteraction: this.interactions.size > 0,
+          });
     this.loading = options.silent !== true;
-    this.replaying = true;
     this.refreshStatus();
+    if (mode === 'resume') {
+      try {
+        const response = await agent.resumeSession(this.id, this.meta.cwd, this.services.mcpServers());
+        this.applyControlState(response);
+        this.detached = false;
+        this.meta.detachedBy = undefined;
+        this.loading = false;
+        this.refreshStatus();
+        this.services.listener.snapshot(this.id);
+        await this.refreshExtensions();
+        return;
+      } catch (error) {
+        this.services.listener.log(
+          `Session resume failed (${errorMessage(error)}); falling back to load replay.`,
+        );
+      }
+    }
+    this.replaying = true;
     try {
       this.model.reset();
-      const response = await this.services
-        .agent()
-        .loadSession(this.id, this.meta.cwd, this.services.mcpServers());
+      const response = await agent.loadSession(this.id, this.meta.cwd, this.services.mcpServers());
       this.model.settle({ closeTools: false });
       this.applyControlState(response);
       this.detached = false;
@@ -382,7 +432,7 @@ export class SessionController {
       return;
     }
     try {
-      await this.attach({ silent: true });
+      await this.attach({ silent: true, replay: true });
     } catch {
       this.background = false;
       this.refreshStatus();

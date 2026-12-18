@@ -122,10 +122,13 @@ export class AccountService implements vscode.Disposable {
     this.update({ loading: true });
     try {
       const context = await this.runtime.cliContext();
-      const [status, list] = await Promise.all([
+      const [status, listed] = await Promise.all([
         account.status(context),
         providers.list(context).catch(() => undefined),
       ]);
+      // A transient list failure (busy machine, CLI still starting) must not
+      // degrade the credential to `none` for the whole session: retry once.
+      const list = listed ?? (await providers.list(context).catch(() => undefined));
       const latestVersion = await this.readLatestVersion();
       this.update({
         status,

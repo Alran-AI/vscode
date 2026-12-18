@@ -373,12 +373,47 @@ export class AccountTree extends RefreshableTree<AccountNode> {
   getChildren(element?: AccountNode): AccountNode[] {
     if (element) return [...(element.children ?? [])];
     // Which version is installed is the first question when something does not work.
+    const probe = this.runtime.cliVersion;
+    const cliDescription = probe?.version ?? this.runtime.manager.agentVersion;
+    const aboutChildren: AccountNode[] = [];
+    if (probe?.version || this.runtime.manager.agentVersion) {
+      aboutChildren.push({
+        kind: 'row',
+        id: 'account.cliVersion',
+        label: 'Alran CLI',
+        description: probe?.version ?? this.runtime.manager.agentVersion,
+        tooltip: probe?.belowMinimum
+          ? 'This CLI is older than the extension expects. Run "Alran: Update Alran CLI".'
+          : 'The CLI version this extension is talking to.',
+        icon: probe?.belowMinimum ? 'warning' : 'versions',
+      });
+    }
+    if (probe?.error) {
+      aboutChildren.push({
+        kind: 'row',
+        id: 'account.cliProbeError',
+        label: 'Version probe',
+        description: probe.error,
+        icon: 'warning',
+      });
+    }
+    if (this.runtime.manager.agentExtensionVersion !== undefined) {
+      aboutChildren.push({
+        kind: 'row',
+        id: 'account.extensionProtocol',
+        label: 'Extension protocol',
+        description: `v${String(this.runtime.manager.agentExtensionVersion)}`,
+        tooltip: 'Negotiated at `initialize` (`_meta.alran-code/extension`).',
+        icon: 'plug',
+      });
+    }
     const about: AccountNode = {
       kind: 'row',
       id: 'account.extension',
       label: 'Alran Code extension',
       description: this.runtime.extensionVersion,
       icon: 'versions',
+      ...(aboutChildren.length ? { children: aboutChildren, tooltip: cliDescription } : {}),
     };
     return [...this.accountRows(), about];
   }

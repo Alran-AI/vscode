@@ -126,6 +126,21 @@ export class AlranAgent {
     return this.initializeResult?.agentInfo?.version;
   }
 
+  /** The ACP-extension protocol version the CLI negotiated (`_meta`, see package docs). */
+  get extensionVersion(): number | undefined {
+    const raw = this.initializeResult?._meta?.[EXTENSION_NAMESPACE] as { readonly version?: unknown } | undefined;
+    return typeof raw?.version === 'number' ? raw.version : undefined;
+  }
+
+  /** `sessionCapabilities.resume` from `initialize`: `{}` means resume is supported. */
+  get supportsResume(): boolean {
+    const caps = this.initializeResult?.agentCapabilities as
+      | { readonly sessionCapabilities?: { readonly resume?: unknown } }
+      | undefined;
+    const resume = caps?.sessionCapabilities?.resume;
+    return resume !== undefined && resume !== null;
+  }
+
   get extensionMethods(): ReadonlySet<string> {
     const raw = this.initializeResult?._meta?.[EXTENSION_NAMESPACE] as
       | { readonly methods?: readonly string[] }
@@ -329,6 +344,15 @@ export class AlranAgent {
 
   loadSession(sessionId: string, cwd: string, mcpServers: acp.McpServer[]): Promise<acp.LoadSessionResponse> {
     return this.agent.request(acp.methods.agent.session.load, { sessionId, cwd, mcpServers });
+  }
+
+  /**
+   * Reattaches without replaying history: the CLI returns control state only
+   * (see `acp/agent.ts` `session/resume` in the CLI). Callers keep their
+   * in-memory transcript; use only when that transcript is already present.
+   */
+  resumeSession(sessionId: string, cwd: string, mcpServers: acp.McpServer[]): Promise<acp.ResumeSessionResponse> {
+    return this.agent.request(acp.methods.agent.session.resume, { sessionId, cwd, mcpServers });
   }
 
   forkSession(sessionId: string, cwd: string, mcpServers: acp.McpServer[]): Promise<acp.ForkSessionResponse> {

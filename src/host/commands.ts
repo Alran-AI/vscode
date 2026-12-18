@@ -187,6 +187,10 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
 
     // Slash-command equivalents
     'alran.reviewChanges': () => actions.review(),
+    'alran.reviewExec': () => actions.reviewExec(),
+    'alran.ciStatus': () => actions.ciStatus(),
+    'alran.sendToSession': () => actions.sendToSession(),
+    'alran.autoApproveLog': () => actions.autoApproveLog(),
     'alran.initProject': () => actions.init(),
     'alran.status': () => actions.agentCommand('status'),
     'alran.doctor': () => actions.agentCommand('doctor'),
