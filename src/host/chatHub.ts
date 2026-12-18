@@ -474,9 +474,11 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     ) {
       attachments.push(fileAttachment(editor.document.uri));
     }
-    void session.submit(
-      { text: message.text, attachments },
-      message.alternate ? { alternate: true } : {},
+    void this.actions.guarded(() =>
+      session.submit(
+        { text: message.text, attachments },
+        message.alternate ? { alternate: true } : {},
+      ),
     );
   }
 
