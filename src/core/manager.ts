@@ -362,7 +362,11 @@ export class SessionManager {
       if (this.disposed || this.agent?.running || this.connecting) return;
       this.connect()
         .then(() => this.reattach(open))
-        .catch(() => undefined);
+        .catch((error: unknown) => {
+          // The auto-restart could not reconnect: show an error state so the user
+          // can retry manually instead of being stuck on "connecting" forever.
+          this.setConnection({ state: 'error', detail: `The Alran agent could not be restarted: ${errorMessage(error)}` });
+        });
     }, 500 * this.restarts);
   }
 
