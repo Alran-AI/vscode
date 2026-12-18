@@ -244,7 +244,7 @@ export class AlranActions {
     const side = await this.runtime.manager.forkSession(source.id, { side: true });
     this.sideParents.set(side.id, source.id);
     await this.hooks.focusChat();
-    if (question) void side.submit({ text: question, attachments: [] });
+    if (question) void this.guarded(() => side.submit({ text: question, attachments: [] }));
   }
 
   private readonly sideParents = new Map<string, string>();
@@ -546,7 +546,7 @@ export class AlranActions {
   async sendPrompt(input: PromptInput): Promise<void> {
     const session = await this.runtime.ensureSession();
     await this.hooks.focusChat();
-    void session.submit(input);
+    void this.guarded(() => session.submit(input));
   }
 
   async review(): Promise<void> {
