@@ -199,7 +199,7 @@ export class SessionManager {
     session.markReady();
     if (options.activate === false) this.emitTabs();
     else this.setActive(session.id);
-    void session.refreshExtensions();
+    void session.refreshExtensions().catch(() => undefined);
     return session;
   }
 
@@ -240,7 +240,17 @@ export class SessionManager {
       ...(options.side ? { isSide: true, title: `Side: ${source.displayTitle}` } : {}),
     });
     this.setActive(session.id);
-    await session.attach();
+    try {
+        await session.attach();
+    } catch (error) {
+        this.sessions.delete(response.sessionId);
+        session.dispose();
+        if (this.currentActiveId === response.sessionId) {
+            this.currentActiveId = undefined;
+            this.setActive(this.sessions.keys().next().value);
+        }
+        throw error;
+    }
     return session;
   }
 
