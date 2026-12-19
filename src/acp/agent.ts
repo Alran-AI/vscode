@@ -311,6 +311,11 @@ export class AlranAgent {
     const child = this.child;
     if (!child) return;
     this.stopping = true;
+    // A process that already exited never emits close again; don't wait for it.
+    if (child.exitCode !== null) {
+      this.child = undefined;
+      return;
+    }
     const closed = new Promise<void>((resolve) => child.once('close', () => resolve()));
     this.connection?.close(new Error('The Alran agent is shutting down.'));
     child.kill('SIGTERM');

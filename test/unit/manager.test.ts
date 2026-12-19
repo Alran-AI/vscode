@@ -193,4 +193,23 @@ describe('SessionManager restarts and shutdown', () => {
     await flush();
     expect(host.createAgent).toHaveBeenCalledTimes(1);
   });
+
+  it('reports an error instead of staying on "connecting" when auto-restart cannot reconnect', async () => {
+    const { manager, host, crash, flush } = createManager();
+    await manager.connect();
+    crash();
+    expect(manager.connection.state).toBe('connecting');
+
+    // The auto-restart's agent creation fails.
+    (host.createAgent as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+
+    vi.advanceTimersByTime(500);
+    await flush();
+
+    expect(host.createAgent).toHaveBeenCalledTimes(2); // first connect + failed auto-restart
+    expect(manager.connection.state).toBe('error');
+    const errorState = manager.connection as Extract<ConnectionState, { state: 'error' }>;
+    expect(errorState.detail).toContain('could not be restarted');
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
