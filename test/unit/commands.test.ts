@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -17,6 +17,16 @@ import { hasSibling, readTuiCommands } from '../../scripts/tui-commands.mjs';
 
 const root = path.resolve(__dirname, '..', '..');
 const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
+
+/** Every TypeScript file under src/, relative to the repository root. */
+function srcFiles(dir = 'src', found: string[] = []): string[] {
+  for (const entry of readdirSync(path.join(root, dir), { withFileTypes: true })) {
+    const rel = path.join(dir, entry.name);
+    if (entry.isDirectory()) srcFiles(rel, found);
+    else if (entry.name.endsWith('.ts')) found.push(rel);
+  }
+  return found;
+}
 
 describe('slash parsing', () => {
   it('splits a command from its arguments', () => {
@@ -75,9 +85,15 @@ describe('manifest', () => {
     contributes: { commands: Array<{ command: string }> };
   };
   const contributed = manifest.contributes.commands.map((entry) => entry.command).sort();
-  const registered = [...read('src/host/commands.ts').matchAll(/'(alran\.[a-zA-Z.]+)':/gu)]
-    .map((match) => match[1] ?? '')
-    .sort();
+  // Commands are registered in two ways: the handler record in commands.ts (each
+  // key becomes a registration) and direct registerCommand calls anywhere in src
+  // (extension.ts registers alran.account.focus outside the record). An undeclared
+  // registration can surface in the palette with its raw ID, so the sets must match.
+  const registered = [
+    ...[...read('src/host/commands.ts').matchAll(/'(alran\.[a-zA-Z.-]+)':/gu)].map((match) => match[1] ?? ''),
+    ...srcFiles()
+      .flatMap((file) => [...read(file).matchAll(/registerCommand\('(alran\.[a-zA-Z.-]+)'/gu)].map((match) => match[1] ?? '')),
+  ].sort();
 
   it('contributes exactly the commands that are registered', () => {
     expect(contributed).toEqual(registered);
@@ -86,7 +102,7 @@ describe('manifest', () => {
   it('references only contributed commands in its menus', () => {
     const raw = read('package.json');
     const known = new Set(contributed);
-    const used = [...raw.matchAll(/"command": "(alran\.[a-zA-Z]+)"/gu)].map((match) => match[1] ?? '');
+    const used = [...raw.matchAll(/"command": "(alran\.[a-zA-Z.-]+)"/gu)].map((match) => match[1] ?? '');
     expect(used.filter((command) => !known.has(command))).toEqual([]);
   });
 });

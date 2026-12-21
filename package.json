@@ -120,6 +120,11 @@
         "icon": "$(extensions)"
       },
       {
+        "command": "alran.account.focus",
+        "title": "Show Account",
+        "category": "Alran"
+      },
+      {
         "command": "alran.newSession",
         "title": "New Session",
         "category": "Alran",
@@ -676,6 +681,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "alran.account.focus",
+          "when": "false"
+        },
         {
           "command": "alran.insertSkill",
           "when": "false"
