@@ -125,7 +125,7 @@ function AssistantMessage({
 }) {
   return (
     <div class="message assistant">
-      {plain ? <pre class="tool-pre plain-output">{text}</pre> : <Markdown text={text} />}
+      {plain ? <pre class="tool-pre plain-output">{text}</pre> : <Markdown text={text} streaming={streaming} />}
       {streaming ? <span class="cursor" /> : (
         <div class="message-actions">
           <CopyButton text={text} label="Copy as Markdown" />

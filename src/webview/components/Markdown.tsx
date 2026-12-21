@@ -3,6 +3,7 @@ import { useMemo } from 'preact/hooks';
 
 import { FILE_REFERENCE, renderMarkdown } from '../markdown';
 import { post } from '../store';
+import { useStreamedText } from '../useStreamedText';
 
 /** The copy button shows a check for a moment, where the eye already is, instead of a message in the status bar. */
 function confirmCopy(button: HTMLElement): void {
@@ -41,7 +42,17 @@ function onContentClick(event: MouseEvent): void {
   }
 }
 
-export const Markdown = memo(function Markdown({ text }: { readonly text: string }) {
-  const html = useMemo(() => renderMarkdown(text), [text]);
+export const Markdown = memo(function Markdown({
+  text,
+  streaming = false,
+}: {
+  readonly text: string;
+  readonly streaming?: boolean;
+}) {
+  // During a turn the text grows every few dozen milliseconds; parsing and re-highlighting
+  // the whole message at that rate is the dominant streaming cost, so intermediate states
+  // are throttled and the final text is parsed once when the turn settles.
+  const shown = useStreamedText(text, streaming);
+  const html = useMemo(() => renderMarkdown(shown), [shown]);
   return <div class="markdown" onClick={onContentClick} dangerouslySetInnerHTML={{ __html: html }} />;
 });
