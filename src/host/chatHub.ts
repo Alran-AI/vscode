@@ -4,6 +4,7 @@ import path from 'node:path';
 import * as vscode from 'vscode';
 
 import { parseSlash } from '../shared/commands';
+import { contentSecurityPolicy } from '../shared/csp';
 import type { HostMessage, QueueOperation, GoalOperation, WebviewMessage } from '../shared/protocol';
 import type { ComposerAttachment, MentionCandidate, TranscriptItem } from '../shared/types';
 import type { FailureAction } from '../shared/errors';
@@ -175,15 +176,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     const nonce = randomBytes(16).toString('base64');
     const asset = (file: string) =>
       webview.asWebviewUri(vscode.Uri.joinPath(this.runtime.extensionUri, 'dist', 'webview', file));
-    const csp = [
-      "default-src 'none'",
-      `img-src ${webview.cspSource} data:`,
-      `style-src ${webview.cspSource}`,
-      `font-src ${webview.cspSource}`,
-      `script-src 'nonce-${nonce}'`,
-      "base-uri 'none'",
-      "form-action 'none'",
-    ].join('; ');
+    const csp = contentSecurityPolicy(webview.cspSource, nonce);
     return `<!DOCTYPE html>
 <html lang="${/^[\w-]+$/u.test(vscode.env.language) ? vscode.env.language : 'en'}">
 <head>
