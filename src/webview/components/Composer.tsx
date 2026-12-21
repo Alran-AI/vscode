@@ -99,6 +99,50 @@ function readImage(file: File): Promise<ComposerAttachment | undefined> {
   });
 }
 
+/**
+ * The mention token being completed: an `@` at the start of the text or after whitespace, with
+ * the query running to the caret. The query may contain `@` itself (`@a@b` is one token), so
+ * code that replaces the token must use the match's position — the last `@` in the text is not
+ * necessarily the one being completed.
+ */
+const MENTION_PATTERN = /(^|\s)@([^\s]*)$/u;
+
+export function findMention(before: string): RegExpExecArray | null {
+  return MENTION_PATTERN.exec(before);
+}
+
+/**
+ * The text and cursor after applying a mention: the matched `@query` token is removed (the
+ * attachment becomes a chip) and the caret lands where the token started.
+ */
+export function replaceMention(
+  text: string,
+  cursor: number,
+  match: RegExpExecArray,
+): { readonly text: string; readonly cursor: number } {
+  const start = match.index + (match[1]?.length ?? 0);
+  return { text: text.slice(0, start) + text.slice(cursor), cursor: start };
+}
+
+/**
+ * Alt+M cycles the permission mode. On macOS Option+M types `µ`, so the key arrives as `µ`,
+ * never `m`; accepting it there keeps the advertised shortcut alive. Other platforms must not
+ * accept `µ`: on Windows it can arrive with AltGr (Ctrl+Alt), which must not trigger the cycle.
+ */
+export function isPermissionCycleKey(key: string, altKey: boolean, isMac: boolean): boolean {
+  if (!altKey) return false;
+  if (key.toLowerCase() === 'm') return true;
+  return isMac && key === 'µ';
+}
+
+/**
+ * True while an image read is in flight: a send posted now would go out without the image whose
+ * chip is still being read, and the chip would land orphaned in the composer afterwards.
+ */
+export function sendWaitsForReads(pendingReads: number): boolean {
+  return pendingReads > 0;
+}
+
 function ConfigSelect({ option, icon }: { readonly option: ConfigOptionView; readonly icon: string }) {
   return (
     <label class="config-select" title={option.description ?? option.name}>
@@ -157,6 +201,11 @@ export function Composer({
   const history = useRef<string[]>([]);
   const historyIndex = useRef<number | null>(null);
   const mentionRequest = useRef(0);
+  // A pasted or dropped image is read asynchronously; until the read settles there is no chip,
+  // and a send would post the message without the image. The ref is the synchronous truth the
+  // handlers gate on; the state mirrors it so the send button can disable.
+  const pendingReadCount = useRef(0);
+  const [readsInFlight, setReadsInFlight] = useState(false);
 
   // A changed setting wins over what this draft remembers; the first run only restores.
   useEffect(() => {
@@ -174,6 +223,9 @@ export function Composer({
   }, [key, text, attachments, includeActive, preferences.includeActiveFile]);
 
   const send = (value: string, alternate: boolean) => {
+    // An image that is still being read has no chip yet: sending now would post without it and
+    // orphan the chip when it lands. The send button disables for the same window.
+    if (sendWaitsForReads(pendingReadCount.current)) return;
     const trimmed = value.trim();
     if (!trimmed && attachments.length === 0) return;
     post({
@@ -226,8 +278,8 @@ export function Composer({
 
   const before = text.slice(0, cursor);
   const slashQuery = !menuDismissed && /^\/[^\s]*$/u.test(text) ? text.slice(1).toLowerCase() : undefined;
-  const mentionMatch = !menuDismissed ? /(?:^|\s)@([^\s]*)$/u.exec(before) : null;
-  const mentionQuery = mentionMatch?.[1];
+  const mentionMatch = !menuDismissed ? findMention(before) : null;
+  const mentionQuery = mentionMatch?.[2];
 
   useEffect(() => {
     if (mentionQuery === undefined) return;
@@ -238,10 +290,12 @@ export function Composer({
   const commands = useMemo(() => mergeCommands(meta?.commands ?? []), [meta?.commands]);
 
   const applyMention = (candidate: MentionCandidate) => {
-    const start = before.lastIndexOf('@');
-    const next = `${text.slice(0, start)}${text.slice(cursor)}`;
-    setText(next);
-    setCursor(start);
+    // The replacement starts where the match says, not at the last `@`: the query may contain
+    // `@` itself (`@a@b`), which the last-`@` search would split in half.
+    if (!mentionMatch) return;
+    const applied = replaceMention(text, cursor, mentionMatch);
+    setText(applied.text);
+    setCursor(applied.cursor);
     setAttachments((previous) => [
       ...previous,
       candidate.kind === 'plugin'
@@ -327,7 +381,7 @@ export function Composer({
       post({ type: 'cycleMode' });
       return;
     }
-    if (event.key.toLowerCase() === 'm' && event.altKey) {
+    if (isPermissionCycleKey(event.key, event.altKey, IS_MAC)) {
       event.preventDefault();
       post({ type: 'cyclePermission' });
       return;
@@ -363,14 +417,29 @@ export function Composer({
     }
   };
 
+  /**
+   * Reads pasted or dropped image files and adds them as chips. While a read is in flight the
+   * send is gated (see `pendingReadCount`): the chip must exist before the message goes out.
+   */
+  const readImages = (files: readonly File[]): void => {
+    pendingReadCount.current += 1;
+    setReadsInFlight(true);
+    void Promise.all(files.map(readImage))
+      .then((images) => {
+        const valid = images.filter((image): image is ComposerAttachment => image !== undefined);
+        setAttachments((previous) => [...previous, ...valid]);
+      })
+      .finally(() => {
+        pendingReadCount.current -= 1;
+        setReadsInFlight(pendingReadCount.current > 0);
+      });
+  };
+
   const onPaste = (event: ClipboardEvent) => {
     const files = [...(event.clipboardData?.files ?? [])].filter((file) => file.type.startsWith('image/'));
     if (files.length === 0) return;
     event.preventDefault();
-    void Promise.all(files.map(readImage)).then((images) => {
-      const valid = images.filter((image): image is ComposerAttachment => image !== undefined);
-      setAttachments((previous) => [...previous, ...valid]);
-    });
+    readImages(files);
   };
 
   const onDrop = (event: DragEvent) => {
@@ -393,10 +462,7 @@ export function Composer({
       return;
     }
     const images = [...transfer.files].filter((file) => file.type.startsWith('image/'));
-    void Promise.all(images.map(readImage)).then((read) => {
-      const valid = read.filter((image): image is ComposerAttachment => image !== undefined);
-      setAttachments((previous) => [...previous, ...valid]);
-    });
+    if (images.length > 0) readImages(images);
   };
 
   const modelOption = meta?.config.find((option) => option.id === 'model');
@@ -583,7 +649,7 @@ export function Composer({
             class="icon-button send"
             title={busy ? `Send (${busyAction})` : 'Send'}
             aria-label="Send"
-            disabled={disabled || (!text.trim() && attachments.length === 0)}
+            disabled={disabled || readsInFlight || (!text.trim() && attachments.length === 0)}
             onClick={() => send(text, false)}
           >
             <Icon name="send" />
