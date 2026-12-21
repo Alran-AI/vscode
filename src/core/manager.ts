@@ -237,7 +237,10 @@ export class SessionManager {
     const source = this.sessions.get(id);
     if (!source) throw new Error('That Session is not open.');
     const agent = await this.connect();
-    const response = await agent.forkSession(id, source.meta.cwd, this.host.mcpServers());
+    // Same auth gate as newSession/openSession/listSessions: forking while
+    // signed out must set the connection state and throw AuthRequiredError so
+    // the sign-in affordance appears, not surface a raw ACP error.
+    const response = await this.withAuthCheck(() => agent.forkSession(id, source.meta.cwd, this.host.mcpServers()));
     const session = this.createController(response.sessionId, source.meta.cwd, {
       ...(options.side ? { isSide: true, title: `Side: ${source.displayTitle}` } : {}),
     });
@@ -331,6 +334,11 @@ export class SessionManager {
 
   private async reattach(sessions: readonly SessionController[]): Promise<void> {
     for (const session of sessions) {
+      // A Session closed during the restart window must not be reattached: its
+      // controller is disposed, yet attach() would still call loadSession and,
+      // on success, resume feeding events to listeners of a tab that no longer
+      // exists. The identity check also covers a close-then-reopen of the id.
+      if (this.sessions.get(session.id) !== session) continue;
       await session.attach().catch((error: unknown) => {
         session.pushNotice('error', `Could not reopen this Session: ${errorMessage(error)}`);
       });

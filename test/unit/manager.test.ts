@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AgentExit, AgentHandlers, AlranAgent } from '../../src/acp/agent';
-import { SessionManager, type ManagerListener } from '../../src/core/manager';
+import { AUTH_REQUIRED_CODE, type AgentExit, type AgentHandlers, type AlranAgent } from '../../src/acp/agent';
+import { AuthRequiredError, SessionManager, type ManagerListener } from '../../src/core/manager';
 import type { ConnectionState } from '../../src/shared/types';
 
 /** A stand-in `alran acp` process: starts and answers immediately. */
@@ -15,6 +15,7 @@ function createFakeAgent(): AlranAgent {
     start: vi.fn().mockResolvedValue({ agentInfo: { version: '1.0.0' } }),
     stop: vi.fn().mockResolvedValue(undefined),
     newSession: vi.fn().mockResolvedValue({ sessionId: 'session-1' }),
+    forkSession: vi.fn().mockResolvedValue({ sessionId: 'fork-1' }),
     loadSession: vi.fn().mockResolvedValue({}),
     closeSession: vi.fn().mockResolvedValue(undefined),
     activate: vi.fn().mockResolvedValue(undefined),
@@ -286,5 +287,58 @@ describe('SessionManager tab emission', () => {
     for (let i = 1; i < calls.length; i += 1) {
       expect(JSON.stringify(calls[i])).not.toBe(JSON.stringify(calls[i - 1]));
     }
+  });
+});
+
+describe('SessionManager lifecycle guards', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('forks through the auth check on the happy path', async () => {
+    const { manager, agents } = createManager();
+    await manager.connect();
+    await manager.openSession('s1', '/work');
+    const agent = agents[0] as unknown as { forkSession: ReturnType<typeof vi.fn> };
+
+    const forked = await manager.forkSession('s1');
+
+    expect(agent.forkSession).toHaveBeenCalledWith('s1', '/work', []);
+    expect(forked.id).toBe('fork-1');
+    expect(manager.sessions.has('fork-1')).toBe(true);
+  });
+
+  it('surfaces auth-required when forking while signed out', async () => {
+    const { manager, listener, agents } = createManager();
+    await manager.connect();
+    await manager.openSession('s1', '/work');
+    const agent = agents[0] as unknown as { forkSession: ReturnType<typeof vi.fn> };
+    agent.forkSession = vi
+      .fn()
+      .mockRejectedValue(Object.assign(new Error('Sign in to continue.'), { code: AUTH_REQUIRED_CODE }));
+
+    await expect(manager.forkSession('s1')).rejects.toThrow(AuthRequiredError);
+    expect(listener.connection).toHaveBeenCalledWith({ state: 'auth-required' });
+    // No half-created fork is left behind.
+    expect(manager.sessions.size).toBe(1);
+  });
+
+  it('does not reattach a session closed during the restart window', async () => {
+    const { manager, crash, agents, flush } = createManager();
+    await manager.connect();
+    await manager.openSession('s1', '/work');
+    await manager.openSession('s2', '/work');
+
+    crash(); // an auto-restart is scheduled in 500 ms
+    await manager.closeSession('s2'); // the user closes s2 while the window is open
+
+    vi.advanceTimersByTime(500);
+    // Drain deeper than the shared 10-tick flush: the second attach (the one
+    // this test is about) sits at the very end of the reconnect chain.
+    for (let i = 0; i < 50; i += 1) await Promise.resolve();
+
+    const agent2 = agents.at(-1) as unknown as { loadSession: ReturnType<typeof vi.fn> };
+    // Only the still-open s1 is reloaded; the closed s2 must not be reattached.
+    expect(agent2.loadSession.mock.calls).toEqual([['s1', '/work', []]]);
+    expect(manager.sessions.has('s2')).toBe(false);
   });
 });
