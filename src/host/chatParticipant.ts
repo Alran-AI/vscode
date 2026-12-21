@@ -68,6 +68,11 @@ export class AlranChatParticipant {
     try {
       await session.submit({ text, attachments: await referencesToAttachments(request.references) });
       renderer.render(session.model.items.slice(renderer.startIndex));
+    } catch (error) {
+      // A rejected reference (e.g. a deleted file) or a dead agent must not
+      // skip finish(): without it the conversation loses its session link
+      // and the "Continue in the Alran chat" button.
+      stream.markdown(errorMessage(error));
     } finally {
       listener.dispose();
       cancel.dispose();

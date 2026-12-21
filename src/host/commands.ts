@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import * as vscode from 'vscode';
 
 import * as cli from '../core/cli';
@@ -158,10 +160,15 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
     'alran.addTerminalSelection': async () => {
       // No stable API exposes the terminal selection, so it travels via the clipboard.
       const previous = await vscode.env.clipboard.readText();
+      // A unique sentinel distinguishes "nothing was copied" from "the
+      // selection happens to equal the previous clipboard content" — the
+      // latter used to be reported as a failed copy.
+      const sentinel = `__alran_terminal_selection_${randomUUID()}__`;
+      await vscode.env.clipboard.writeText(sentinel);
       await vscode.commands.executeCommand('workbench.action.terminal.copySelection');
-      const text = await vscode.env.clipboard.readText();
+      const copied = await vscode.env.clipboard.readText();
       await vscode.env.clipboard.writeText(previous);
-      if (text && text !== previous) await addToChat([textAttachment('Terminal selection', text)]);
+      if (copied && copied !== sentinel) await addToChat([textAttachment('Terminal selection', copied)]);
       else void vscode.window.showInformationMessage('Select some text in the terminal first.');
     },
     'alran.explainSelection': askAboutSelection('Explain this code.'),

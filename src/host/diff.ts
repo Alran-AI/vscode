@@ -16,7 +16,15 @@ export class VirtualDocuments implements vscode.TextDocumentContentProvider, vsc
   private nextId = 1;
 
   provideTextDocumentContent(uri: vscode.Uri): string {
-    return this.documents.get(uri.query) ?? '';
+    const content = this.documents.get(uri.query);
+    if (content === undefined) return '';
+    // Touch: Map keeps insertion order, so re-inserting moves this document
+    // to the "most recent" end. Eviction then drops the least recently
+    // used document instead of the oldest created one, which a diff the
+    // person still has open would otherwise lose.
+    this.documents.delete(uri.query);
+    this.documents.set(uri.query, content);
+    return content;
   }
 
   /** The URI's file name keeps the original extension, which selects the language. */

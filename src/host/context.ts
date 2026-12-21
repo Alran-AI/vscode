@@ -86,15 +86,27 @@ function escapeGlob(value: string): string {
   return value.replace(/[[\]{}()*?!]/gu, '\\$&');
 }
 
+/**
+ * The glob a mention query searches with. A backslash is a path separator on
+ * Windows and an escape character in globs; users mean the separator, so it
+ * is normalised before the remaining glob metacharacters are escaped (an
+ * unescaped `\` would silently match the wrong files, e.g. `src\utils`
+ * matching `srcutils` but not `src/utils`).
+ */
+export function mentionPattern(query: string): string {
+  const trimmed = query.trim();
+  if (!trimmed) return '**/*';
+  const normalized = trimmed.replace(/\\/gu, '/');
+  return `**/*${escapeGlob(normalized).replace(/\s+/gu, '*')}*`;
+}
+
 export async function findFileMentions(query: string): Promise<MentionCandidate[]> {
   const trimmed = query.trim();
   const openFiles = vscode.window.tabGroups.all
     .flatMap((group) => group.tabs)
     .flatMap((tab) => (tab.input instanceof vscode.TabInputText ? [tab.input.uri] : []))
     .filter((uri) => uri.scheme === 'file');
-  const pattern = trimmed
-    ? `**/*${escapeGlob(trimmed).replace(/\s+/gu, '*')}*`
-    : '**/*';
+  const pattern = mentionPattern(trimmed);
   const found = await vscode.workspace.findFiles(pattern, SEARCH_EXCLUDE, MAX_MENTION_RESULTS);
   const needle = trimmed.toLowerCase();
   const seen = new Set<string>();
