@@ -16,10 +16,6 @@ export function LiveAgentArea({ meta, items }: { readonly meta: SessionMeta; rea
   // When this client first saw the session: the fallback origin for the elapsed time.
   const firstSeen = useRef(Date.now());
   const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const model = buildLiveArea({
     status: meta.status,
@@ -29,7 +25,16 @@ export function LiveAgentArea({ meta, items }: { readonly meta: SessionMeta; rea
     now,
     firstSeen: firstSeen.current,
   });
-  if (!model.main && model.subs.length === 0 && model.hiddenSubs === 0) return null;
+  const active = Boolean(model.main) || model.subs.length > 0 || model.hiddenSubs > 0;
+  // An idle session renders nothing, so it must not tick: the interval would re-render
+  // and re-scan the items every second for the whole lifetime of the tab.
+  useEffect(() => {
+    if (!active) return undefined;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [active]);
+
+  if (!active) return null;
   const hasSubs = model.subs.length > 0 || model.hiddenSubs > 0;
 
   return (

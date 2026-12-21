@@ -630,7 +630,10 @@ export function Transcript({
   useEffect(() => {
     const element = scroller.current;
     if (element && stuckToBottom.current) element.scrollTop = element.scrollHeight;
-  });
+    // Only new transcript content should force the scroll: re-pinning on unrelated
+    // renders (badges, account, preferences) cancels the smooth "Jump to latest"
+    // animation right after it starts.
+  }, [items]);
 
   const onScroll = () => {
     const element = scroller.current;
@@ -648,10 +651,23 @@ export function Transcript({
   };
 
   const waiting = items.some((item) => (item.kind === 'permission' || item.kind === 'question') && !item.resolution);
+  // While content streams in, the live region's innerHTML churns many times a second;
+  // aria-busy tells assistive tech not to announce the intermediate states.
+  const streaming = items.some(
+    (item) => (item.kind === 'assistant' || item.kind === 'thought') && item.streaming,
+  );
 
   return (
     <div class="transcript-wrap">
-      <div class="transcript" ref={scroller} onScroll={onScroll} role="log" aria-live="polite" aria-label="Conversation">
+      <div
+        class="transcript"
+        ref={scroller}
+        onScroll={onScroll}
+        role="log"
+        aria-live="polite"
+        aria-busy={streaming ? 'true' : 'false'}
+        aria-label="Conversation"
+      >
         {entries.map((item) => (
           <TranscriptEntry
             key={item.id}
