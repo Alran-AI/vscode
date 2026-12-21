@@ -114,3 +114,84 @@ describe('PanelHost toolbar invocations', () => {
     host.dispose();
   });
 });
+
+describe('PanelHost load freshness', () => {
+  it('rebuilds a page whose tree changed while the load was in flight', async () => {
+    // The first getChildren hangs on a gate; the tree fires a change while the
+    // load runs. When the gate opens, the captured (stale) rows must be
+    // discarded and the page rebuilt from the tree's current data instead.
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let fireChange: (() => void) | undefined;
+    let calls = 0;
+    const changesTree = {
+      async getChildren(parent?: unknown): Promise<readonly unknown[]> {
+        calls += 1;
+        if (calls === 1) await gate;
+        // First (stale) read saw no rows; the rebuild sees one.
+        return parent === undefined ? (calls === 1 ? [] : ['fresh-node']) : [];
+      },
+      getTreeItem(): { label: string } {
+        return { label: 'row' };
+      },
+      onDidChangeTreeData(listener: () => void): { dispose: () => void } {
+        fireChange = listener;
+        return { dispose: () => undefined };
+      },
+    };
+    const host = new PanelHost(
+      {} as unknown as AlranRuntime,
+      { signedIn: true } as unknown as AccountService,
+      {
+        sessions: fakeTree(),
+        changes: changesTree,
+        agents: fakeTree(),
+        capabilities: fakeTree(),
+        account: fakeTree(),
+      } as never,
+    );
+    const building = host.build('changes');
+    fireChange?.();
+    release();
+    const view = await building;
+    expect(view.page).toBe('changes');
+    // The stale empty read was dropped; the rebuilt view has the fresh row.
+    expect(view.rows).toHaveLength(1);
+    host.dispose();
+  });
+});
+
+describe('PanelHost badges', () => {
+  it('counts every active sub-agent status, matching the live area', () => {
+    const runtime = {
+      manager: {
+        active: {
+          meta: {
+            delegation: [
+              { sessionId: 'a', status: 'running' },
+              { sessionId: 'b', status: 'queued' },
+              { sessionId: 'c', status: 'in_progress' },
+              { sessionId: 'd', status: 'completed' },
+            ],
+          },
+          changes: { list: () => [1, 2] },
+        },
+      },
+    };
+    const host = new PanelHost(
+      runtime as unknown as AlranRuntime,
+      {} as unknown as AccountService,
+      {
+        sessions: fakeTree(),
+        changes: fakeTree(),
+        agents: fakeTree(),
+        capabilities: fakeTree(),
+        account: fakeTree(),
+      } as never,
+    );
+    // 'in_progress' counts too: the badge and the chat's sub-agent rows use
+    // the same predicate, so they can never disagree.
+    expect(host.badges()).toEqual({ changes: 2, agents: 3 });
+    host.dispose();
+  });
+});

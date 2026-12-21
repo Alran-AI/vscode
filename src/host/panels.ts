@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import * as vscode from 'vscode';
 
 import type { FileChange } from '../core/changes';
+import { ACTIVE_DELEGATION_STATUSES } from '../shared/live';
 import type { PanelAction, PanelPage, PanelRow, PanelView } from '../shared/panels';
 import { textStat } from '../shared/ui';
 import type { AccountService } from './account';
@@ -160,6 +161,8 @@ export class PanelHost implements vscode.Disposable {
   private readonly disposables: vscode.Disposable[] = [this.changeEmitter];
   /** Loads that are running or done for the page, so a burst of refreshes is one load. */
   private readonly building = new Map<PanelPage, Promise<PanelView>>();
+  /** Bumped whenever the page's tree data changes; stale loads are dropped by it. */
+  private readonly loadGeneration = new Map<PanelPage, number>();
 
   /** A page's data changed; the hub re-sends it when that page is open. */
   readonly onDidChange = this.changeEmitter.event;
@@ -191,6 +194,11 @@ export class PanelHost implements vscode.Disposable {
     for (const page of Object.keys(this.sources) as PanelPage[]) {
       this.disposables.push(
         this.sources[page].tree.onDidChangeTreeData(() => {
+          // A change invalidates every load in flight for this page: it
+          // captured the tree before it changed, so its finished view would
+          // be stale. The generation makes such a load rebuild from fresh
+          // data instead of serving old rows.
+          this.loadGeneration.set(page, (this.loadGeneration.get(page) ?? 0) + 1);
           this.building.delete(page);
           this.changeEmitter.fire(page);
         }),
@@ -203,8 +211,11 @@ export class PanelHost implements vscode.Disposable {
     const session = this.runtime.manager.active;
     return {
       changes: session?.changes.list().length ?? 0,
-      agents: (session?.meta.delegation ?? []).filter(
-        (member) => member.status === 'running' || member.status === 'queued',
+      // Same predicate as the live area's active-sub-agent filter, so the
+      // navigation badge and the chat's sub-agent rows never disagree
+      // (e.g. an `in_progress` member counted by one and not the other).
+      agents: (session?.meta.delegation ?? []).filter((member) =>
+        ACTIVE_DELEGATION_STATUSES.has(member.status),
       ).length,
     };
   }
@@ -212,12 +223,27 @@ export class PanelHost implements vscode.Disposable {
   build(page: PanelPage): Promise<PanelView> {
     const running = this.building.get(page);
     if (running) return running;
-    const next = this.load(page).finally(() => {
-      // A finished load is not cached: the next open asks again, so it is never stale.
-      if (this.building.get(page) === next) this.building.delete(page);
+    const generation = this.loadGeneration.get(page) ?? 0;
+    const next = this.load(page).then(
+      (view) => {
+        // The tree changed while this load was in flight: the view is stale.
+        // Rebuild from fresh data so callers never see (or post) old rows.
+        if ((this.loadGeneration.get(page) ?? 0) !== generation) return this.build(page);
+        return view;
+      },
+      (error: unknown) => {
+        // Same for a failed stale load: the fresh data is what matters now.
+        if ((this.loadGeneration.get(page) ?? 0) !== generation) return this.build(page);
+        throw error;
+      },
+    );
+    const tracked = next.finally(() => {
+      // A finished or invalidated load is not cached: the next open asks
+      // again, so a served view is never stale.
+      if (this.building.get(page) === tracked) this.building.delete(page);
     });
-    this.building.set(page, next);
-    return next;
+    this.building.set(page, tracked);
+    return tracked;
   }
 
   private async load(page: PanelPage): Promise<PanelView> {

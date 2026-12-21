@@ -109,7 +109,8 @@ export function lastOutputAt(items: readonly TranscriptItem[]): number | undefin
   return undefined;
 }
 
-const ACTIVE_DELEGATION = new Set(['running', 'queued', 'in_progress']);
+/** The sub-agent statuses that count as "active"; shared so badges and the live area agree. */
+export const ACTIVE_DELEGATION_STATUSES: ReadonlySet<string> = new Set(['running', 'queued', 'in_progress']);
 
 /**
  * The rows of the live agent area. Nothing to show at all (no running turn, no active
@@ -117,7 +118,7 @@ const ACTIVE_DELEGATION = new Set(['running', 'queued', 'in_progress']);
  */
 export function buildLiveArea(input: LiveAreaInput): LiveAreaModel {
   const { status, items, delegation, now, firstSeen } = input;
-  const active = delegation.filter((member) => ACTIVE_DELEGATION.has(member.status));
+  const active = delegation.filter((member) => ACTIVE_DELEGATION_STATUSES.has(member.status));
   const running = status === 'running' || status === 'cancelling' || status === 'awaiting-input';
 
   let main: LiveMainRow | undefined;
