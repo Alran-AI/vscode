@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { runCli, type CliContext } from '../../src/core/cli';
+import { pluginSelector, plugins, providers, runCli, type CliContext } from '../../src/core/cli';
 
 const script = path.resolve(__dirname, '..', 'fixtures', 'stubborn-cli.cjs');
 const context = (mode: string): CliContext => ({
@@ -32,5 +32,33 @@ describe('runCli timeout', () => {
     expect(result.timedOut).toBe(true);
     expect(result.stdout).toContain('started');
     expect(Date.now() - started).toBeLessThan(5_000);
+  });
+});
+
+describe('--json shape drift', () => {
+  it('normalizes a plugin list whose arrays are missing or of the wrong type', async () => {
+    const list = await plugins.list(context('plugin-list'));
+    expect(list.installed).toEqual([]);
+    expect(list.available).toEqual([]);
+    expect(list.catalogError).toBeUndefined();
+  });
+
+  it('normalizes the offline fallback and keeps the catalog error', async () => {
+    const list = await plugins.list(context('plugin-list-offline'));
+    expect(list.installed).toEqual([]);
+    expect(list.available).toEqual([]);
+    expect(list.catalogError).toContain('catalog unavailable');
+  });
+
+  it('normalizes a provider list whose providers field is not an array', async () => {
+    const list = await providers.list(context('provider-list'));
+    expect(list.providers).toEqual([]);
+  });
+
+  it('degrades a plugin entry without any identifier to an empty selector', () => {
+    expect(pluginSelector({} as never)).toBe('');
+    expect(pluginSelector({ name: 'demo' })).toBe('demo');
+    expect(pluginSelector({ name: 'demo', marketplaceName: 'ottili' })).toBe('demo@ottili');
+    expect(pluginSelector({ id: 'plug@in', name: 'plug' })).toBe('plug@in');
   });
 });

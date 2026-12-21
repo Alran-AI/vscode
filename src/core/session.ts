@@ -300,6 +300,8 @@ export class SessionController {
   }
 
   handleRuntimeQueue(items: readonly RuntimeQueueItem[]): void {
+    // A malformed update (older or newer CLI) must not take the session down.
+    if (!Array.isArray(items)) return;
     if (!this.services.agent().supportsRuntimeQueue) return;
     const wasRunning = this.runtimeQueueTurnActive;
     const hasPending = items.some((item) => item.status === 'queued' || item.status === 'pending');
@@ -315,9 +317,10 @@ export class SessionController {
   }
 
   private syncRuntimeQueue(items: readonly RuntimeQueueItem[]): void {
+    const list = Array.isArray(items) ? items : [];
     this.runtimeQueueRevision += 1;
-    this.runtimeQueue = [...items];
-    this.runtimeQueueTurnActive = items.some(
+    this.runtimeQueue = [...list];
+    this.runtimeQueueTurnActive = list.some(
       (item) => item.status === 'running' || item.status === 'processing',
     );
     this.syncQueueView();
@@ -1125,6 +1128,9 @@ export function toGoalView(goal: unknown): GoalView | null {
 }
 
 export function toDelegationViews(snapshot: DelegationSnapshot): DelegationMemberView[] {
+  // The snapshot arrives from the agent (or a session load); a malformed one
+  // shows no members instead of throwing inside the update path.
+  if (!isRecord(snapshot) || !Array.isArray(snapshot.members)) return [];
   return snapshot.members.map((member) => ({
     sessionId: member.sessionId,
     parentSessionId: member.parentSessionId,

@@ -17,6 +17,18 @@ if (mode === 'ignore-sigterm') {
   child.unref();
   process.stdout.write('started\n');
   setTimeout(() => process.exit(0), 20);
+} else if (mode === 'plugin-list') {
+  // Catalog reachable, but the JSON shape drifted: `installed` is not an array and `available` is missing.
+  process.stdout.write('{"installed": "not-an-array"}\n');
+} else if (mode === 'plugin-list-offline') {
+  // The catalog call fails; the fallback list has a drifted shape too.
+  if (process.argv.includes('--available')) {
+    process.stderr.write('catalog unavailable\n');
+    process.exit(1);
+  }
+  process.stdout.write('{"available": null}\n');
+} else if (mode === 'provider-list') {
+  process.stdout.write('{"providers": "not-an-array"}\n');
 } else {
   process.stdout.write('ok\n');
 }

@@ -2,7 +2,7 @@ import type * as acp from '@agentclientprotocol/sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OUTPUT_RATE_NOTIFICATION, type AlranAgent, type RuntimeQueueItem } from '../../src/acp/agent';
-import { SessionController } from '../../src/core/session';
+import { SessionController, toDelegationViews } from '../../src/core/session';
 
 function createSession(options: {
   notifications?: readonly string[];
@@ -342,5 +342,21 @@ describe('output speed', () => {
     expect(context.session.meta.outputRate).toBeUndefined();
     context.finish();
     await second;
+  });
+});
+
+describe('malformed agent payloads', () => {
+  it('ignores a queue update without an items array', () => {
+    const context = createSession({ runtimeQueue: true });
+    expect(() =>
+      context.session.handleRuntimeQueue(undefined as unknown as readonly RuntimeQueueItem[]),
+    ).not.toThrow();
+    expect(context.session.meta.queue).toEqual([]);
+  });
+
+  it('maps a malformed delegation snapshot to no members', () => {
+    expect(toDelegationViews({} as never)).toEqual([]);
+    expect(toDelegationViews({ members: 'not-an-array' } as never)).toEqual([]);
+    expect(toDelegationViews(null as never)).toEqual([]);
   });
 });
