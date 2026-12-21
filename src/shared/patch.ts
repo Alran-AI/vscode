@@ -48,6 +48,15 @@ export function reverseApplyPatch(current: string, patch: string): string | unde
   return lines.join(eol);
 }
 
+/**
+ * How far `locate` may drift from a hunk's recorded position when the exact anchor is missing.
+ * The fallback exists for small shifts (an edit nearby moved the anchor); scanning the whole
+ * file could splice the reversed block at an identical snippet far away — duplicated imports
+ * or boilerplate — and destroy unrelated content, so anything beyond this window fails the
+ * revert instead.
+ */
+const FALLBACK_WINDOW = 1024;
+
 function locate(lines: readonly string[], needle: readonly string[], hint: number): number | undefined {
   if (needle.length === 0) return Math.min(hint, lines.length);
   const matches = (at: number) =>
@@ -55,8 +64,10 @@ function locate(lines: readonly string[], needle: readonly string[], hint: numbe
     at + needle.length <= lines.length &&
     needle.every((line, offset) => lines[at + offset] === line);
   if (matches(hint)) return hint;
-  // Tolerate offsets from other hunks in the same file, nearest position first.
-  for (let distance = 1; distance <= lines.length; distance += 1) {
+  // Tolerate offsets from other hunks in the same file, nearest position first, but only
+  // within FALLBACK_WINDOW lines of the hint; a match farther away is a different occurrence.
+  const limit = Math.min(lines.length, FALLBACK_WINDOW);
+  for (let distance = 1; distance <= limit; distance += 1) {
     if (matches(hint - distance)) return hint - distance;
     if (matches(hint + distance)) return hint + distance;
   }
@@ -70,10 +81,19 @@ export type DiffLine =
 /** Display lines of a unified patch, without the file header. */
 export function patchToDiffLines(patch: string): DiffLine[] {
   const result: DiffLine[] = [];
+  let inHunk = false;
   for (const line of patch.split('\n')) {
-    if (line.startsWith('--- ') || line.startsWith('+++ ')) continue;
-    if (line.startsWith('@@')) result.push({ type: 'hunk', text: line });
-    else if (line.startsWith('+')) result.push({ type: 'add', text: line.slice(1) });
+    if (line.startsWith('@@')) {
+      inHunk = true;
+      result.push({ type: 'hunk', text: line });
+      continue;
+    }
+    // `--- `/`+++ ` are file headers only before the first hunk. Inside a hunk they are
+    // content: a removed line whose text starts with `-- ` (a SQL or Lua comment) arrives
+    // as `--- x`, an added one whose text starts with `++ x` as `+++ x`. Skipping them
+    // unconditionally would drop real diff lines the preview and the stat must show.
+    if (!inHunk && (line.startsWith('--- ') || line.startsWith('+++ '))) continue;
+    if (line.startsWith('+')) result.push({ type: 'add', text: line.slice(1) });
     else if (line.startsWith('-')) result.push({ type: 'remove', text: line.slice(1) });
     else if (line.startsWith(' ')) result.push({ type: 'context', text: line.slice(1) });
   }
