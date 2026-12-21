@@ -77,7 +77,11 @@ function Header({
       event.preventDefault();
       setMenuOpen(false);
       trigger.current?.focus();
-    } else if (event.key === 'Tab') setMenuOpen(false);
+    } else if (event.key === 'Tab') {
+      event.preventDefault();
+      setMenuOpen(false);
+      trigger.current?.focus();
+    }
   };
   useEffect(() => {
     if (!menuOpen) return;
@@ -160,7 +164,7 @@ function GoalBar({ goal }: { readonly goal: GoalView }) {
     <div class={`goal-bar status-${goal.status}`} style={percent !== undefined ? { '--progress': `${String(percent)}%` } : undefined}>
       <Icon name="target" />
       <span class="goal-objective" title={goal.objective}>{goal.objective}</span>
-      <span class="goal-status">{goal.status.replace('_', ' ')}{percent !== undefined ? ` · ${String(percent)}%` : ''}</span>
+      <span class="goal-status">{goal.status.replaceAll('_', ' ')}{percent !== undefined ? ` · ${String(percent)}%` : ''}</span>
       {goal.status === 'active' ? (
         <button class="icon-button" title="Pause Goal" onClick={() => post({ type: 'goal', operation: { op: 'pause' } })}>
           <Icon name="debug-pause" />

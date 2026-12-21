@@ -164,7 +164,18 @@ function upsertItems(sessionId: string, incoming: readonly TranscriptItem[]): vo
   update({ items });
 }
 
-export function handleHostMessage(message: HostMessage): void {
+export function handleHostMessage(incoming: unknown): void {
+  // The webview receives whatever is posted to it: event.data can be null, a primitive, or an
+  // object without a type. Only a shaped host message is acted on; anything else is ignored.
+  if (
+    typeof incoming !== 'object' ||
+    incoming === null ||
+    !('type' in incoming) ||
+    typeof incoming.type !== 'string'
+  ) {
+    return;
+  }
+  const message = incoming as HostMessage;
   switch (message.type) {
     case 'connection':
       update({ connection: message.connection });
