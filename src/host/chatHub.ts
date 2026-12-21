@@ -25,6 +25,8 @@ interface ChatSurface {
   ready: boolean;
   /** The page this surface shows; the sidebar and each editor tab have their own. */
   page: PanelPage | 'chat';
+  /** Set when the webview is disposed; stops late posts after an await. */
+  disposed: boolean;
 }
 
 /** Connects the chat webviews (sidebar and editor tabs) to the Session state. */
@@ -119,6 +121,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     view.webview.options = this.webviewOptions();
     const surface = this.attach(view.webview, 'sidebar');
     view.onDidDispose(() => {
+      surface.disposed = true;
       this.surfaces.delete(surface);
       if (this.sidebar === view) this.sidebar = undefined;
     });
@@ -135,6 +138,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     const surface = this.attach(panel.webview, 'panel');
     this.panels.add(panel);
     panel.onDidDispose(() => {
+      surface.disposed = true;
       this.surfaces.delete(surface);
       this.panels.delete(panel);
     });
@@ -148,7 +152,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   }
 
   private attach(webview: vscode.Webview, kind: 'sidebar' | 'panel'): ChatSurface {
-    const surface: ChatSurface = { webview, ready: false, page: 'chat' };
+    const surface: ChatSurface = { webview, ready: false, page: 'chat', disposed: false };
     this.surfaces.add(surface);
     webview.html = this.renderHtml(webview, kind);
     webview.onDidReceiveMessage((message: WebviewMessage) => {
@@ -185,7 +189,11 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   }
 
   private post(surface: ChatSurface, message: HostMessage): void {
-    void surface.webview.postMessage(message);
+    // A post to a disposed webview rejects; callers that hold a surface
+    // across an await (panel loads, mention searches, file pickers) can out
+    //live it, so check liveness and swallow the race regardless.
+    if (surface.disposed) return;
+    void Promise.resolve(surface.webview.postMessage(message)).catch(() => undefined);
   }
 
   private broadcast(message: HostMessage): void {
@@ -534,6 +542,9 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   private async pasteIntoTerminal(text: string): Promise<void> {
     const plan = planTerminalText(text);
     if (plan.kind === 'paste') {
+      // An empty block (e.g. ```` ```\n```` from model output) must not wipe
+      // the clipboard with '' and then claim it copied a multi-line command.
+      if (plan.text.trim() === '') return;
       await vscode.env.clipboard.writeText(plan.text);
       void vscode.window.showInformationMessage(
         'This command has more than one line, so it was copied instead of typed. Paste it into a terminal once you have read it.',
