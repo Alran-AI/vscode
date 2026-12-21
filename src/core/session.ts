@@ -104,6 +104,10 @@ export class SessionController {
   private background = false;
   private resyncAttempts = 0;
   private detached = false;
+  /** The Session was closed; its in-flight turn must not report or queue anything. */
+  private closed = false;
+  /** markDetached already reported a crash mid-turn; finishTurn must not report it twice. */
+  private detachedMidTurn = false;
   private lastInput: PromptInput | undefined;
   private lastTurnEndedAt = 0;
   private resyncTimer: NodeJS.Timeout | undefined;
@@ -214,6 +218,9 @@ export class SessionController {
     }
     if (this.promptActive) {
       this.promptActive = false;
+      // The pending prompt RPC rejects as the connection closes; that rejection is the
+      // same crash, so finishTurn must not push a second notice or attention event.
+      this.detachedMidTurn = true;
       this.emitItems(this.model.settle({ closeTools: true }));
       this.pushNotice('error', reason, { retryable: true });
       this.services.listener.turn(this.id, false);
@@ -521,6 +528,12 @@ export class SessionController {
   private finishTurn(stopReason: string | undefined, failure: unknown): void {
     this.promptActive = false;
     this.cancelling = false;
+    if (this.closed) {
+      // The Session is closed: stop watching the turn, but report nothing to a UI
+      // that no longer shows it and start no follow-up work.
+      this.services.listener.turn(this.id, false);
+      return;
+    }
     this.lastTurnEndedAt = Date.now();
     const finalRate = this.cliSuppliesRate()
       ? this.cliRate && { tokensPerSecond: this.cliRate.tokensPerSecond, estimated: this.cliRate.estimated, live: false }
@@ -537,8 +550,12 @@ export class SessionController {
       this.startDetachedSync();
     }
 
-    if (failure !== undefined) {
-      this.meta.canRetry = true;
+    if (failure !== undefined) this.meta.canRetry = true;
+    if (this.detachedMidTurn) {
+      // markDetached already settled the transcript and reported the crash that took
+      // the agent down; anything the closing connection now surfaces is the same event.
+      this.detachedMidTurn = false;
+    } else if (failure !== undefined) {
       if (isAuthRequired(failure)) {
         this.pushNotice('error', 'Sign in to Alran Code to continue.', {
           authRequired: true,
@@ -588,6 +605,8 @@ export class SessionController {
   }
 
   private drainQueue(stopReason: string | undefined, failure: unknown): void {
+    // A closed Session starts no new turns.
+    if (this.closed) return;
     // A stop or failure leaves the queue in place for the user to decide.
     if (failure !== undefined || stopReason === 'cancelled' || this.promptActive) return;
     const runtimeQueueActive = this.runtimeQueue.some(
@@ -925,6 +944,7 @@ export class SessionController {
   }
 
   dispose(): void {
+    this.closed = true;
     clearTimeout(this.resyncTimer);
     for (const interaction of [...this.interactions.values()]) {
       interaction.answer({ optionId: null, label: 'Session closed', action: 'cancel' });
