@@ -2,24 +2,41 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // AlranRuntime talks to VS Code only through a handful of APIs; the mock keeps the CLI
 // resolution cache testable in plain Node, like the rest of the unit suite.
-const { resolveAlranCli, readLoginShellPath, configHandlers, settings } = vi.hoisted(() => ({
+const {
+  resolveAlranCli,
+  readLoginShellPath,
+  configHandlers,
+  settings,
+  managerListeners,
+  debugLines,
+} = vi.hoisted(() => ({
   resolveAlranCli: vi.fn(),
   readLoginShellPath: vi.fn(() => undefined),
   configHandlers: [] as Array<(event: { affectsConfiguration: (key: string) => boolean }) => void>,
   settings: new Map<string, unknown>(),
+  managerListeners: [] as unknown[],
+  debugLines: [] as string[],
 }));
 
 vi.mock('vscode', () => ({
   EventEmitter: class EventEmitter {
+    private disposed = false;
     readonly event = (): { dispose: () => void } => ({ dispose: () => undefined });
-    fire(): void {}
-    dispose(): void {}
+    fire(value: unknown): void {
+      if (this.disposed) throw new Error('EventEmitter fired after dispose');
+      void value;
+    }
+    dispose(): void {
+      this.disposed = true;
+    }
   },
   window: {
     createOutputChannel: () => ({
       info: () => undefined,
       warn: () => undefined,
-      debug: () => undefined,
+      debug: (line: string) => {
+        debugLines.push(line);
+      },
       dispose: () => undefined,
     }),
   },
@@ -39,6 +56,24 @@ vi.mock('../../src/acp/binary', () => ({
   resolveAlranCli,
   readLoginShellPath,
   spawnCommand: vi.fn(),
+}));
+
+// Capture the listener the runtime hands to the manager so a test can replay the late
+// callbacks (stderr, rejected prompt RPCs) that arrive while manager.dispose() settles.
+vi.mock('../../src/core/manager', () => ({
+  SessionManager: class SessionManager {
+    constructor(
+      _dependencies: unknown,
+      listener: unknown,
+    ) {
+      managerListeners.push(listener);
+    }
+    readonly sessions = new Map<string, unknown>();
+    dispose(): Promise<void> {
+      return Promise.resolve();
+    }
+  },
+  AuthRequiredError: class AuthRequiredError extends Error {},
 }));
 
 import { AlranRuntime } from '../../src/host/runtime';
@@ -112,5 +147,42 @@ describe('AlranRuntime CLI resolution cache', () => {
     await runtime.resolveCli();
     expect(resolveAlranCli).toHaveBeenCalledTimes(1);
     runtime.dispose();
+  });
+});
+
+interface LateListener {
+  items(sessionId: string, items: readonly unknown[]): void;
+  attention(event: unknown): void;
+  connection(state: unknown): void;
+  log(line: string): void;
+}
+
+describe('AlranRuntime dispose', () => {
+  beforeEach(() => {
+    resolveAlranCli.mockReset();
+    configHandlers.length = 0;
+    settings.clear();
+    managerListeners.length = 0;
+    debugLines.length = 0;
+    resolveAlranCli.mockResolvedValue(RESOLVED);
+  });
+
+  it('keeps late manager callbacks silent after dispose', async () => {
+    const runtime = new AlranRuntime(createContext() as never);
+    const listener = managerListeners[managerListeners.length - 1] as unknown as LateListener;
+    listener.log('before dispose');
+    expect(debugLines).toHaveLength(1);
+
+    runtime.dispose();
+    debugLines.length = 0;
+    // manager.dispose() has an async tail: late stderr lines and rejected prompt RPCs
+    // still reach these listeners after the emitters and output channel are disposed.
+    expect(() => {
+      listener.items('s1', []);
+      listener.attention({ kind: 'turn-failed', sessionId: 's1', title: 'x' });
+      listener.connection({ state: 'error' });
+      listener.log('late stderr');
+    }).not.toThrow();
+    expect(debugLines).toHaveLength(0);
   });
 });

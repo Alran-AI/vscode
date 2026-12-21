@@ -61,24 +61,46 @@ export class AlranRuntime implements vscode.Disposable {
   private resolvedCli: Promise<ResolvedCli> | undefined;
   private configListener: vscode.Disposable | undefined;
   private restoring: Promise<void> | undefined;
+  /**
+   * Set when dispose() starts. manager.dispose() has an async tail (it awaits the agent
+   * stopping), so late stderr and rejected prompt RPCs can still reach these listeners
+   * after the emitters and output channel are disposed.
+   */
+  private disposed = false;
 
   constructor(private readonly context: vscode.ExtensionContext) {
     const listener: ManagerListener = {
       connection: (state) => {
+        if (this.disposed) return;
         this.output.info(`connection: ${state.state}`);
         this.connectionEmitter.fire(state);
       },
       tabs: (tabs, activeId) => {
+        if (this.disposed) return;
         this.tabsEmitter.fire({ tabs, activeId });
         this.persistTabs();
       },
-      items: (sessionId, items) => this.itemsEmitter.fire({ sessionId, items }),
-      meta: (meta) => this.metaEmitter.fire(meta),
-      snapshot: (sessionId) => this.snapshotEmitter.fire(sessionId),
-      changes: (sessionId) => this.changesEmitter.fire(sessionId),
-      attention: (event) => this.attentionEmitter.fire(event),
-      turn: (sessionId, running) => this.turnEmitter.fire({ sessionId, running }),
-      log: (line) => this.output.debug(line),
+      items: (sessionId, items) => {
+        if (!this.disposed) this.itemsEmitter.fire({ sessionId, items });
+      },
+      meta: (meta) => {
+        if (!this.disposed) this.metaEmitter.fire(meta);
+      },
+      snapshot: (sessionId) => {
+        if (!this.disposed) this.snapshotEmitter.fire(sessionId);
+      },
+      changes: (sessionId) => {
+        if (!this.disposed) this.changesEmitter.fire(sessionId);
+      },
+      attention: (event) => {
+        if (!this.disposed) this.attentionEmitter.fire(event);
+      },
+      turn: (sessionId, running) => {
+        if (!this.disposed) this.turnEmitter.fire({ sessionId, running });
+      },
+      log: (line) => {
+        if (!this.disposed) this.output.debug(line);
+      },
     };
     this.manager = new SessionManager(
       {
@@ -336,6 +358,7 @@ export class AlranRuntime implements vscode.Disposable {
   }
 
   dispose(): void {
+    this.disposed = true;
     void this.manager.dispose();
     this.configListener?.dispose();
     this.output.dispose();

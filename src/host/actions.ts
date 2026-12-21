@@ -263,7 +263,10 @@ export class AlranActions {
   }
 
   async closeTab(id = this.active?.id): Promise<void> {
-    if (id) await this.runtime.manager.closeSession(id);
+    if (!id) return;
+    await this.runtime.manager.closeSession(id);
+    // A side tab closed outside returnToParent must not leave its parent entry behind.
+    this.sideParents.delete(id);
   }
 
   async cancel(): Promise<void> {
