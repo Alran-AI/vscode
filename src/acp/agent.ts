@@ -4,6 +4,7 @@ import { Readable, Writable } from 'node:stream';
 import * as acp from '@agentclientprotocol/sdk';
 
 import { spawnCommand, type ResolvedCli } from './binary';
+import { StderrForwarder } from './stderr-forwarder';
 
 /** JSON-RPC code ACP uses when `alran login` has not been completed. */
 export const AUTH_REQUIRED_CODE = -32000;
@@ -176,9 +177,13 @@ export class AlranAgent {
       });
     });
     child.stderr.setEncoding('utf8');
+    // A chatty CLI must not grow the OutputChannel without bound for the session's
+    // lifetime: rate-limit the forwarding. The 8 KB tail still keeps the raw bytes
+    // for crash diagnostics, and the handler contract is unchanged.
+    const stderrForwarder = new StderrForwarder((line) => this.handlers.onLog(line));
     child.stderr.on('data', (chunk: string) => {
       this.stderrTail = (this.stderrTail + chunk).slice(-STDERR_TAIL_BYTES);
-      for (const line of chunk.split(/\r?\n/u)) if (line.trim()) this.handlers.onLog(line);
+      for (const line of chunk.split(/\r?\n/u)) if (line.trim()) stderrForwarder.write(line);
     });
     const exited = new Promise<never>((_, reject) => {
       child.once('close', (code, signal) => {
