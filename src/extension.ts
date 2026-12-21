@@ -98,6 +98,7 @@ export function activate(context: vscode.ExtensionContext): AlranExtensionApi {
   hub.router = new SlashRouter(actions, {
     focusCapabilities: () => hub.showPage('capabilities'),
     focusAgents: () => hub.showPage('agents'),
+    focusChanges: () => hub.showPage('changes'),
   }, store);
   hub.pluginMentions = () => capabilities.pluginMentions();
 

@@ -9,7 +9,7 @@ The agent is always the Alran Code runtime (`alran acp`). This page records how 
 | **Native** | Implemented in the extension with the editor's own UI |
 | **TUI** | ACP offers no equivalent, so the current Session opens in the real TUI in an integrated terminal and reattaches when the terminal closes |
 
-`test/unit/commands.test.ts` fails if a public command of the TUI has no route here. It reads a snapshot of the TUI's commands, `test/fixtures/tui-commands.json`; run `pnpm sync:tui` with an `alran-code` checkout next to this repository, or set `ALRAN_CODE_ROOT=/path/to/alran-code` (the test also checks the snapshot against that checkout when it is there).
+`test/unit/commands.test.ts` fails if a public command of the TUI has no route here. It reads a snapshot of the TUI's commands, `test/fixtures/tui-commands.json`; run `pnpm sync:tui` with an `alran-code` (or `code`) checkout next to this repository, or set `ALRAN_CODE_ROOT=/path/to/alran-code`. When a checkout is there, the test also checks the snapshot against it; an `ALRAN_CODE_ROOT` that does not resolve fails the test instead of skipping.
 
 ## Slash commands
 
@@ -21,9 +21,11 @@ The agent is always the Alran Code runtime (`alran acp`). This page records how 
 | `/fork` | ACP | Forks into a new tab |
 | `/btw`, `/side` | ACP | Fork shown as a side tab, usable while the main turn runs |
 | `/parent` | Native | Closes the side tab and returns to its parent |
+| `/link` | TUI | Inter-session messaging — peers, messages, held approvals — opens in the real TUI |
 | `/goal` | ACP | Goal bar and full `/goal` syntax, including `budget=` |
 | `/plan` | ACP | Plan toggle; `on`, `off`, `status`, `view` |
 | `/review` | ACP | Sends the TUI's review prompt |
+| `/diff` | Native | Focuses the Changes view with every file change of the session |
 | `/init` | ACP | Runs the runtime `init` Skill |
 | `/ci` | TUI | Opens the interactive CI Fixer setup and management flow |
 | `/steer` | ACP | Enter during a turn, or `/steer <message>` |
@@ -46,6 +48,8 @@ The agent is always the Alran Code runtime (`alran acp`). This page records how 
 | `/changelog` | Native, TUI | Opens the packaged changelog, or the TUI panel |
 | `/quit`, `/exit` | Native | Closes the Session tab |
 | `/suggestions` | Not applicable | Alran does not generate prompt suggestions for ACP clients |
+| `/output-style` | TUI | The answer style appended to the system prompt opens in the real TUI |
+| `/ratelimit` | TUI | Retry behavior and interval for provider throttling (429) open in the real TUI |
 | `/rewind`, `/edit`, `/rename`, `/history`, `/add-dir`, `/feedback`, `/statusline`, `/theme` | TUI | ACP has no equivalent |
 
 Skills appear as slash commands, as in the TUI. Built-in names take priority over Skills with the same name.
