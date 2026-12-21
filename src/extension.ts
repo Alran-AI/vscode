@@ -15,6 +15,7 @@ import {
 import { AlranActions } from './host/actions';
 import { ChatHub } from './host/chatHub';
 import { registerChatParticipant, type AlranChatParticipant } from './host/chatParticipant';
+import { ContextKeys, readContextKeys } from './host/context-keys';
 import { registerCommands } from './host/commands';
 import { AlranCodeActions } from './host/context';
 import { VirtualDocuments } from './host/diff';
@@ -432,27 +433,10 @@ function createChangeWatcher(runtime: AlranRuntime): vscode.Disposable {
 }
 
 function registerContextKeys(runtime: AlranRuntime, account: AccountService): vscode.Disposable {
-  const update = () => {
-    const status = account.snapshot.status;
-    void vscode.commands.executeCommand('setContext', 'alran.signedIn', status?.signedIn === true);
-    void vscode.commands.executeCommand(
-      'setContext',
-      'alran.accountKnown',
-      status !== undefined || account.snapshot.error !== undefined,
-    );
-    const meta = runtime.manager.active?.meta;
-    void vscode.commands.executeCommand('setContext', 'alran.hasSession', meta !== undefined);
-    void vscode.commands.executeCommand(
-      'setContext',
-      'alran.running',
-      meta?.status === 'running' || meta?.status === 'awaiting-input' || meta?.status === 'cancelling',
-    );
-    void vscode.commands.executeCommand(
-      'setContext',
-      'alran.connected',
-      runtime.manager.connection.state === 'connected',
-    );
-  };
+  const keys = new ContextKeys((key, value) => {
+    void vscode.commands.executeCommand('setContext', key, value);
+  });
+  const update = () => keys.apply(readContextKeys(runtime, account));
   update();
   return vscode.Disposable.from(
     runtime.onDidChangeMeta(update),
