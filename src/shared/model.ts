@@ -58,15 +58,17 @@ export class SessionModel {
   }
 
   /**
-   * Discards the transcript before a history replay rebuilds it. Notices and
-   * permission decisions exist only on this client, so they are set aside and
-   * put back by `restoreClientItems`.
+   * Discards the transcript before a history replay rebuilds it. Notices,
+   * permission decisions and questionnaire items exist only on this client,
+   * so they are set aside and put back by `restoreClientItems`.
    */
   reset(): void {
     let usersBefore = 0;
     this.retained = this.items.flatMap((item) => {
       if (item.kind === 'user') usersBefore += 1;
-      return item.kind === 'notice' || item.kind === 'permission' ? [{ item, usersBefore }] : [];
+      return item.kind === 'notice' || item.kind === 'permission' || item.kind === 'question'
+        ? [{ item, usersBefore }]
+        : [];
     });
     this.items.length = 0;
     this.toolIndex.clear();

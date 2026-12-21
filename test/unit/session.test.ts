@@ -359,4 +359,14 @@ describe('malformed agent payloads', () => {
     expect(toDelegationViews({ members: 'not-an-array' } as never)).toEqual([]);
     expect(toDelegationViews(null as never)).toEqual([]);
   });
+
+  it('skips non-object delegation members instead of throwing', () => {
+    // A single malformed row must not kill the whole update path (a throw
+    // here propagates into the ACP handler and closes the connection).
+    const views = toDelegationViews({
+      members: [null, 42, 'nope', { sessionId: 'ok-1', status: 'running', task: 'Fine' }],
+    } as never);
+    expect(views).toHaveLength(1);
+    expect(views[0]).toMatchObject({ sessionId: 'ok-1', title: 'Fine' });
+  });
 });
