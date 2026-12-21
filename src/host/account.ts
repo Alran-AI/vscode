@@ -52,14 +52,21 @@ export interface AccountSnapshot {
 
 type SignInFlow = 'browser' | 'device';
 
+/** How a sign-in attempt ended: a plain cancel is not a failure. */
+type SignInOutcome = 'signed-in' | 'cancelled' | 'failed';
+
 /** The Ottili account: sign-in, company, project, models, credits, billing. */
 export class AccountService implements vscode.Disposable {
   private readonly changeEmitter = new vscode.EventEmitter<AccountSnapshot>();
   readonly onDidChange = this.changeEmitter.event;
   private current: AccountSnapshot = { loading: false };
-  private refreshing: Promise<void> | undefined;
+  private readonly refreshWaiters: Array<{
+    readonly options: { readonly usage?: boolean };
+    readonly resolve: () => void;
+  }> = [];
+  private refreshWorker: Promise<void> | undefined;
   private usageCheckedAt = 0;
-  private signingIn: Promise<boolean> | undefined;
+  private signingIn: Promise<SignInOutcome> | undefined;
   private readonly disposables: vscode.Disposable[] = [this.changeEmitter];
   /** Restarts the agent so it picks up new credentials. */
   onCredentialsChanged: () => Promise<void> = () => Promise.resolve();
@@ -110,12 +117,40 @@ export class AccountService implements vscode.Disposable {
     this.changeEmitter.fire(this.current);
   }
 
-  /** Re-reads the account. Usage and models cost Gateway calls, so they are opt-in. */
+  /**
+   * Re-reads the account. Usage and models cost Gateway calls, so they are opt-in.
+   *
+   * Requests that arrive while a refresh is running coalesce into at most one
+   * trailing refresh, and every caller's promise settles only after a refresh that
+   * started after the request. Callers that act on the fresh state — sign-out and
+   * sign-in — therefore never observe a snapshot captured before their change.
+   */
   refresh(options: { readonly usage?: boolean } = {}): Promise<void> {
-    this.refreshing ??= this.doRefresh(options).finally(() => {
-      this.refreshing = undefined;
+    const settled = new Promise<void>((resolve) => {
+      this.refreshWaiters.push({ options, resolve });
     });
-    return this.refreshing;
+    this.refreshWorker ??= this.runRefreshWorker();
+    return settled;
+  }
+
+  /** One refresh at a time; requests made during it run together as one trailing refresh. */
+  private async runRefreshWorker(): Promise<void> {
+    try {
+      while (this.refreshWaiters.length > 0) {
+        const waiters = this.refreshWaiters.splice(0);
+        const options = { usage: waiters.some((waiter) => waiter.options.usage === true) };
+        try {
+          await this.doRefresh(options);
+        } catch {
+          // doRefresh reports its own failures through the snapshot; a stray throw
+          // (for example from a change listener) must not stall the chain.
+        } finally {
+          for (const waiter of waiters) waiter.resolve();
+        }
+      }
+    } finally {
+      this.refreshWorker = undefined;
+    }
   }
 
   private async doRefresh(options: { readonly usage?: boolean }): Promise<void> {
@@ -189,13 +224,18 @@ export class AccountService implements vscode.Disposable {
 
   /** Signs in with the Ottili account. Resolves true when signed in afterwards. */
   signIn(options: { readonly flow?: SignInFlow; readonly force?: boolean } = {}): Promise<boolean> {
+    return this.signInOutcome(options).then((outcome) => outcome === 'signed-in');
+  }
+
+  /** Like {@link signIn}, but tells a plain cancel apart from a failed sign-in. */
+  signInOutcome(options: { readonly flow?: SignInFlow; readonly force?: boolean } = {}): Promise<SignInOutcome> {
     this.signingIn ??= this.doSignIn(options).finally(() => {
       this.signingIn = undefined;
     });
     return this.signingIn;
   }
 
-  private async doSignIn(options: { readonly flow?: SignInFlow; readonly force?: boolean }): Promise<boolean> {
+  private async doSignIn(options: { readonly flow?: SignInFlow; readonly force?: boolean }): Promise<SignInOutcome> {
     const flow = options.flow ?? this.defaultFlow();
     const context = await this.runtime.cliContext();
     this.runtime.output.info(`sign-in: starting the ${flow} flow`);
@@ -227,16 +267,16 @@ export class AccountService implements vscode.Disposable {
       );
       this.runtime.output.info(`sign-in: ${outcome.message}`);
       await this.refresh({ usage: true });
-      if (!this.signedIn) return false;
+      if (!this.signedIn) return 'failed';
       void vscode.window.showInformationMessage(
         `Signed in to Ottili as ${this.current.status?.name ?? 'your account'}.`,
       );
       await this.onCredentialsChanged();
-      return true;
+      return 'signed-in';
     } catch (error) {
-      if (error instanceof LoginCancelledError) return false;
+      if (error instanceof LoginCancelledError) return 'cancelled';
       await this.reportSignInFailure(error, flow);
-      return false;
+      return 'failed';
     }
   }
 
@@ -579,14 +619,19 @@ export class OttiliAuthenticationProvider implements vscode.AuthenticationProvid
   }
 
   async createSession(): Promise<vscode.AuthenticationSession> {
-    if (!(await this.service.signIn())) throw new Error('Sign-in was not completed.');
+    const outcome = await this.service.signInOutcome();
+    // A cancel is the person changing their mind, not a broken sign-in; report it as such.
+    if (outcome === 'cancelled') throw new Error('Sign-in was cancelled.');
+    if (outcome !== 'signed-in') throw new Error('Sign-in was not completed.');
     const session = this.toSession();
     if (!session) throw new Error('Sign-in was not completed.');
     return session;
   }
 
   async removeSession(): Promise<void> {
-    await this.service.signOut({ confirm: false });
+    // Resolve only when the session is really gone; otherwise callers (the Accounts
+    // menu, other extensions) would report a removal that never happened.
+    if (!(await this.service.signOut({ confirm: false }))) throw new Error('Sign-out failed.');
   }
 
   dispose(): void {
