@@ -124,8 +124,9 @@ export function activate(context: vscode.ExtensionContext): AlranExtensionApi {
       webviewOptions: { retainContextWhenHidden: true },
     }),
     // The pages next to the chat live in the chat webview. Changes, Sessions, Sub-Agents and
-    // Capabilities open through commands in the palette (see commands.ts). The account is not listed
-    // there on purpose, "Show Credit and Spending" is its entry; links and the status bar call this.
+    // Capabilities open through commands in the palette (see commands.ts). The account is not in
+    // the palette on purpose — it is declared and hidden with `when: false`; "Show Credit and
+    // Spending" is its entry; links and the status bar call this.
     vscode.commands.registerCommand('alran.account.focus', () => hub.showPage('account')),
     vscode.languages.registerCodeActionsProvider({ scheme: 'file' }, new AlranCodeActions(), {
       providedCodeActionKinds: AlranCodeActions.kinds,
