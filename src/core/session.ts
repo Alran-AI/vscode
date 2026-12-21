@@ -240,7 +240,8 @@ export class SessionController {
   }
 
   handleUpdate(update: acp.SessionUpdate): void {
-    if (this.capture && update.sessionUpdate === 'agent_message_chunk') {
+    // A replay rebuilds the transcript; its chunks must never be swallowed by a capture.
+    if (this.capture && !this.replaying && update.sessionUpdate === 'agent_message_chunk') {
       if (update.content.type === 'text') this.capture.text += update.content.text;
       return;
     }
@@ -380,7 +381,14 @@ export class SessionController {
   private async resync(): Promise<void> {
     if (this.promptActive || this.replaying) return;
     if (this.interactions.size > 0) {
-      // Reattaching would deny the pending permission; wait for the answer.
+      // Reattaching would deny the pending permission; wait for the answer. A user who
+      // walks away must not leave an eternal timer, so this wait counts toward the cap.
+      this.resyncAttempts += 1;
+      if (this.resyncAttempts >= RESYNC_MAX_ATTEMPTS) {
+        this.background = false;
+        this.refreshStatus();
+        return;
+      }
       this.scheduleResync(RESYNC_INITIAL_DELAY_MS);
       return;
     }
@@ -729,6 +737,9 @@ export class SessionController {
   async captureCommand(text: string): Promise<string> {
     if (this.promptActive) throw new Error('The agent is busy with this session.');
     this.promptActive = true;
+    // Chunks of a running replay belong to the transcript, not to this capture;
+    // wait for it to finish like runPrompt does.
+    while (this.replaying) await delay(25);
     this.capture = { text: '' };
     try {
       await this.services.agent().prompt(this.id, [{ type: 'text', text }]);
