@@ -412,7 +412,13 @@ export class AlranActions {
 
   /** Switches the active session to Ottili Werk, which welcome credit covers. */
   async useWerk(sessionId?: string): Promise<void> {
-    if (sessionId && this.runtime.manager.sessions.has(sessionId)) this.runtime.manager.setActive(sessionId);
+    // A failure-card button can hand us an id whose session is already gone; switching whatever
+    // is active now would be wrong, so say so instead of falling through.
+    if (sessionId && !this.runtime.manager.sessions.has(sessionId)) {
+      this.notify('This Session is no longer open.', 'warning');
+      return;
+    }
+    if (sessionId) this.runtime.manager.setActive(sessionId);
     const option = this.findConfig('model');
     const werk = option?.options.find((choice) => modelKeyFromConfigValue(choice.value) === 'alran/Alran-Werk');
     if (!werk) {
@@ -435,7 +441,8 @@ export class AlranActions {
     const session = this.active;
     if (!session || session.meta.modes.length < 2) return;
     const current = session.meta.pendingModeId ?? session.meta.currentModeId;
-    const next = session.meta.modes.find((mode) => mode.id !== current);
+    const index = session.meta.modes.findIndex((mode) => mode.id === current);
+    const next = session.meta.modes[(index + 1) % session.meta.modes.length];
     if (next) await session.setMode(next.id);
   }
 
@@ -626,7 +633,12 @@ export class AlranActions {
     const cwd = session?.meta.cwd;
     if (session) await manager.detachForTui(session.id);
     const terminal = await this.runInTerminal(args, cwd);
-    if (session) this.terminalReattach.set(terminal, session.id);
+    if (session) {
+      // One TUI per session: drop any older terminal still mapped to it, so closing the new
+      // terminal reattaches exactly once and closing an older one cannot steal the session.
+      for (const [stale, id] of this.terminalReattach) if (id === session.id) this.terminalReattach.delete(stale);
+      this.terminalReattach.set(terminal, session.id);
+    }
   }
 
   /**

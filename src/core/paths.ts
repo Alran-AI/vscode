@@ -18,7 +18,9 @@ async function resolveReal(candidate: string): Promise<string> {
 
 function isWithin(root: string, target: string): boolean {
   const relative = path.relative(root, target);
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+  // A name that merely starts with two dots ("..hidden") is not traversal; only `..` itself
+  // and `..${sep}` segments leave the root.
+  return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
 }
 
 /**
