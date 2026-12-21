@@ -196,6 +196,15 @@ export async function runJson<T>(
   }
 }
 
+/**
+ * `--json` shapes drift between CLI versions. The views iterate these arrays
+ * unconditionally, so a missing or wrong-typed field becomes an empty list
+ * instead of a crash.
+ */
+function asArray<T>(value: unknown): readonly T[] {
+  return Array.isArray(value) ? (value as readonly T[]) : [];
+}
+
 export interface ProviderInfo {
   readonly providerId: string;
   readonly name: string;
@@ -226,7 +235,10 @@ export interface AddProviderInput {
 const API_KEY_ENV = 'ALRAN_VSCODE_API_KEY';
 
 export const providers = {
-  list: (context: CliContext) => runJson<ProviderList>(context, ['provider', 'list']),
+  list: async (context: CliContext): Promise<ProviderList> => {
+    const list = await runJson<ProviderList>(context, ['provider', 'list']);
+    return { ...list, providers: asArray<ProviderInfo>(list?.providers) };
+  },
 
   add(context: CliContext, input: AddProviderInput): Promise<string> {
     const args = [
@@ -299,11 +311,18 @@ export const plugins = {
   /** Installed plugins, plus the catalog when reachable; offline falls back to installed. */
   async list(context: CliContext): Promise<PluginList & { readonly catalogError?: string }> {
     try {
-      return await runJson<PluginList>(context, ['plugin', 'list', '--available']);
+      const list = await runJson<PluginList>(context, ['plugin', 'list', '--available']);
+      return {
+        ...list,
+        installed: asArray<PluginInfo>(list?.installed),
+        available: asArray<PluginInfo>(list?.available),
+      };
     } catch (error) {
       const installed = await runJson<PluginList>(context, ['plugin', 'list']);
       return {
         ...installed,
+        installed: asArray<PluginInfo>(installed?.installed),
+        available: asArray<PluginInfo>(installed?.available),
         catalogError: error instanceof Error ? error.message : String(error),
       };
     }
@@ -326,6 +345,8 @@ export const telemetry = {
 
 export function pluginSelector(plugin: PluginInfo): string {
   const id = plugin.id ?? plugin.pluginId ?? plugin.name;
+  // A malformed entry degrades to an empty selector instead of throwing.
+  if (typeof id !== 'string') return '';
   const source = plugin.marketplaceName ?? plugin.marketplace ?? plugin.source;
   return id.includes('@') || !source ? id : `${id}@${source}`;
 }
