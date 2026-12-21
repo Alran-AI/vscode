@@ -15,7 +15,11 @@ export class SlashRouter {
 
   constructor(
     private readonly actions: AlranActions,
-    private readonly views: { readonly focusCapabilities: () => Promise<void>; readonly focusAgents: () => Promise<void> },
+    private readonly views: {
+      readonly focusCapabilities: () => Promise<void>;
+      readonly focusAgents: () => Promise<void>;
+      readonly focusChanges: () => Promise<void>;
+    },
     private readonly store: Pick<StoreBrowser, 'open'>,
   ) {
     const { actions: a } = this;
@@ -31,9 +35,11 @@ export class SlashRouter {
       btw: (args) => a.sideQuestion(args),
       side: (args) => a.sideQuestion(args),
       parent: () => a.returnToParent(),
+      link: tui('link'),
       goal: (args) => a.goal(args),
       plan: (args) => a.plan(args),
       review: () => a.review(),
+      diff: () => this.views.focusChanges(),
       ci: tui('ci'),
       retry: () => a.retry(),
       stop: () => a.cancel(),
@@ -77,6 +83,8 @@ export class SlashRouter {
         ),
       statusline: tui('statusline'),
       theme: tui('theme'),
+      'output-style': tui('output-style'),
+      ratelimit: tui('ratelimit'),
       hotkeys: async () => {
         await vscode.commands.executeCommand(
           'workbench.action.openGlobalKeybindings',

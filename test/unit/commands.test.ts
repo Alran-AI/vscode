@@ -56,7 +56,19 @@ describe('TUI parity', () => {
     expect(missing).toEqual([]);
   });
 
-  it.skipIf(!hasSibling())('the snapshot matches the configured Alran Code checkout', () => {
+  it('the snapshot matches the configured Alran Code checkout', (context) => {
+    // An explicitly configured ALRAN_CODE_ROOT that does not resolve is a
+    // misconfiguration and must fail loudly instead of silently skipping.
+    const configured = process.env.ALRAN_CODE_ROOT?.trim();
+    if (configured && !hasSibling()) {
+      expect.fail(`ALRAN_CODE_ROOT="${configured}" is not an Alran Code checkout`);
+    }
+    if (!hasSibling()) {
+      // No checkout next to this repository and none configured (as in CI): the
+      // snapshot is the only source, so there is nothing to compare against.
+      context.skip();
+      return;
+    }
     const snapshot = JSON.parse(read('test/fixtures/tui-commands.json')) as Record<string, unknown>;
     expect(snapshot).toEqual(readTuiCommands());
   });
