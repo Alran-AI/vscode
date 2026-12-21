@@ -44,6 +44,8 @@ function createSession(options: {
   });
   let finishPrompt: (value: { stopReason: string }) => void = () => undefined;
   const prompt = vi.fn(() => new Promise((resolve) => (finishPrompt = resolve)));
+  let finishSteer: () => void = () => undefined;
+  const steer = vi.fn(() => new Promise<void>((resolve) => (finishSteer = resolve)));
   const agent = {
     extensionMethods: new Set<string>(options.runtimeQueue ? queueMethods : []),
     extensionNotifications: new Set<string>(options.notifications ?? []),
@@ -55,6 +57,7 @@ function createSession(options: {
     steerQueued,
     loadSession,
     prompt,
+    steer,
   } as unknown as AlranAgent;
   const session = new SessionController('s1', '/work', {
     agent: () => agent,
@@ -82,7 +85,9 @@ function createSession(options: {
     updateQueued,
     deleteQueued,
     steerQueued,
+    steer,
     finish: () => finishPrompt({ stopReason: 'end_turn' }),
+    finishSteer: () => finishSteer(),
   };
 }
 
@@ -342,6 +347,67 @@ describe('output speed', () => {
     expect(context.session.meta.outputRate).toBeUndefined();
     context.finish();
     await second;
+  });
+});
+
+describe('local queue send-while-steering guards', () => {
+  it('does not delete a different queued item when the steer target was already drained', async () => {
+    const context = createSession();
+    await context.session.enqueue({ text: 'q1', attachments: [] });
+    await context.session.enqueue({ text: 'q2', attachments: [] });
+    const q1 = context.session.meta.queue[0]?.id ?? '';
+
+    const turn = context.session.submit({ text: 'first', attachments: [] });
+    const send = context.session.sendQueuedNow(q1);
+    // The turn ends while the steer await is still in flight: drainQueue takes
+    // q1 off the head of the queue and starts its own turn.
+    context.finish();
+    await turn;
+    context.finishSteer();
+    await send;
+
+    // q1 was steered into the finished turn, then drained and re-run; the
+    // stale-index splice would have deleted q2 instead of the gone q1.
+    expect(context.session.meta.queue.map((entry) => entry.text)).toEqual(['q2']);
+    expect(JSON.stringify(context.prompt.mock.calls)).toContain('q1');
+    context.session.dispose();
+  });
+
+  it('runs the item as the next turn when no turn is active', async () => {
+    const context = createSession();
+    await context.session.enqueue({ text: 'idle run', attachments: [] });
+    const id = context.session.meta.queue[0]?.id ?? '';
+
+    const send = context.session.sendQueuedNow(id);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(context.steer).not.toHaveBeenCalled();
+    expect(context.session.meta.queue).toEqual([]);
+    expect(JSON.stringify(context.prompt.mock.calls)).toContain('idle run');
+    context.finish();
+    await send;
+    context.session.dispose();
+  });
+
+  it('removes the steered item even when the queue head shifted underneath it', async () => {
+    const context = createSession();
+    await context.session.enqueue({ text: 'q0', attachments: [] });
+    await context.session.enqueue({ text: 'q1', attachments: [] });
+    const q1 = context.session.meta.queue[1]?.id ?? '';
+
+    const turn = context.session.submit({ text: 'first', attachments: [] });
+    const send = context.session.sendQueuedNow(q1);
+    // drainQueue takes q0 (the head), so q1 moves from index 1 to index 0 while
+    // the steer await is in flight. The old code spliced the stale index 1 and
+    // left a duplicate behind.
+    context.finish();
+    await turn;
+    context.finishSteer();
+    await send;
+
+    expect(context.session.meta.queue.map((entry) => entry.text)).toEqual([]);
+    expect(JSON.stringify(context.prompt.mock.calls)).toContain('q0');
+    context.session.dispose();
   });
 });
 
