@@ -223,8 +223,11 @@ export class PanelHost implements vscode.Disposable {
   private async load(page: PanelPage): Promise<PanelView> {
     const source = this.sources[page];
     this.clear(page);
-    const rows = await this.rows(page, source.tree, undefined, `${page}:`, 0);
-    this.toolbarInvocations.clear();
+    this.clearToolbar(page);
+    // Toolbar and empty-state buttons do not depend on the tree, so they are
+    // registered before the (potentially slow) rows load: the page's buttons
+    // work while it builds, and another page shown at the same time keeps its
+    // own buttons.
     const toolbar: PanelAction[] = [];
     for (const [command, icon, label] of TOOLBARS[page]) {
       if (page === 'account' && !this.toolbarApplies(command)) continue;
@@ -238,6 +241,7 @@ export class PanelHost implements vscode.Disposable {
       this.toolbarInvocations.set(id, { command, args: [] });
       emptyActions.push({ id, label, icon });
     }
+    const rows = await this.rows(page, source.tree, undefined, `${page}:`, 0);
     return {
       page,
       title: source.title,
@@ -257,6 +261,13 @@ export class PanelHost implements vscode.Disposable {
 
   private clear(page: PanelPage): void {
     for (const key of [...this.invocations.keys()]) if (key.startsWith(`${page}:`)) this.invocations.delete(key);
+  }
+
+  /** Drops only this page's toolbar and empty-state buttons; other pages keep theirs. */
+  private clearToolbar(page: PanelPage): void {
+    for (const key of [...this.toolbarInvocations.keys()]) {
+      if (key.startsWith(`${page}:tb:`) || key.startsWith(`${page}:empty:`)) this.toolbarInvocations.delete(key);
+    }
   }
 
   private async rows(
