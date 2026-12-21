@@ -54,4 +54,6 @@ export interface PanelView {
 export interface PanelBadges {
   readonly changes: number;
   readonly agents: number;
+  /** Sessions of this workspace, once they have been listed. */
+  readonly sessions?: number;
 }

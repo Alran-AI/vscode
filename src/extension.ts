@@ -70,6 +70,7 @@ export function activate(context: vscode.ExtensionContext): AlranExtensionApi {
   const runtime = new AlranRuntime(context);
   const documents = new VirtualDocuments();
   const hub = new ChatHub(runtime);
+  hub.keepDrafts(context.workspaceState);
   const account = new AccountService(runtime);
   const actions = new AlranActions(runtime, documents, account, {
     focusChat: () => hub.focus(),
@@ -120,6 +121,9 @@ export function activate(context: vscode.ExtensionContext): AlranExtensionApi {
     chat.disposable,
     vscode.window.registerTerminalProfileProvider('alran.terminalProfile', {
       provideTerminalProfile: async () => new vscode.TerminalProfile(await runtime.terminalOptions([])),
+    }),
+    vscode.window.registerWebviewPanelSerializer('alran.chatPanel', {
+      deserializeWebviewPanel: async (panel) => hub.adoptPanel(panel),
     }),
     vscode.window.registerWebviewViewProvider(ChatHub.viewId, hub, {
       webviewOptions: { retainContextWhenHidden: true },

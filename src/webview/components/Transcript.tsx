@@ -25,7 +25,7 @@ import {
   type WaveGroup,
   type TranscriptEntryModel,
 } from '../../shared/ui';
-import { composerEvents, post } from '../store';
+import { composerEvents, post, readScroll, saveScroll, useOpen } from '../store';
 import { DiffStatBadge, PatchView, TextDiffView } from './Diff';
 import { AlranMark } from './Mark';
 import { Markdown } from './Markdown';
@@ -136,7 +136,7 @@ function AssistantMessage({
 }
 
 function Thought({ item }: { readonly item: ThoughtItem }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useOpen(item.id);
   return (
     <div class="thought">
       <button class="row-button" onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -175,7 +175,7 @@ function inputPreview(item: ToolItem): string | undefined {
 }
 
 function ToolRow({ item, children }: { readonly item: ToolItem; readonly children: readonly ToolItem[] }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useOpen(item.id);
   const preview = inputPreview(item);
   const stat = useMemo(() => patchStat(item.patch), [item.patch]);
   // A failed call says why in one line, without opening it: the last line that looks like the
@@ -249,7 +249,7 @@ function ToolRow({ item, children }: { readonly item: ToolItem; readonly childre
  * fold into the summary: each keeps its own red line under the header.
  */
 function Wave({ group, children }: { readonly group: WaveGroup; readonly children: ReadonlyMap<string, readonly ToolItem[]> }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useOpen(group.id);
   const running = group.tools.some((tool) => tool.status === 'in_progress' || tool.status === 'pending');
   const failed = group.tools.some((tool) => tool.status === 'failed');
   const stat = waveDiffStat(group.tools);
@@ -603,15 +603,20 @@ const NO_CHILDREN: readonly ToolItem[] = [];
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 export function Transcript({
+  sessionKey,
   items,
   showThinking,
 }: {
+  /** The conversation shown: its scroll position is remembered per conversation. */
+  readonly sessionKey: string;
   readonly items: readonly TranscriptItem[];
   readonly showThinking: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const stuckToBottom = useRef(true);
-  const [atBottom, setAtBottom] = useState(true);
+  // Where this conversation was left, applied once there is something to scroll.
+  const saved = useRef(readScroll(sessionKey));
+  const stuckToBottom = useRef(saved.current?.stuck ?? true);
+  const [atBottom, setAtBottom] = useState(saved.current?.stuck ?? true);
 
   const { entries, children } = useMemo(() => {
     const byParent = new Map<string, ToolItem[]>();
@@ -629,7 +634,12 @@ export function Transcript({
 
   useEffect(() => {
     const element = scroller.current;
-    if (element && stuckToBottom.current) element.scrollTop = element.scrollHeight;
+    if (!element) return;
+    if (stuckToBottom.current) element.scrollTop = element.scrollHeight;
+    else if (saved.current && element.scrollHeight > element.clientHeight) {
+      element.scrollTop = saved.current.top;
+      saved.current = undefined;
+    }
   });
 
   const onScroll = () => {
@@ -637,6 +647,8 @@ export function Transcript({
     if (!element) return;
     const stuck = element.scrollHeight - element.scrollTop - element.clientHeight < 40;
     stuckToBottom.current = stuck;
+    saved.current = undefined;
+    saveScroll(sessionKey, { top: element.scrollTop, stuck });
     setAtBottom((previous) => (previous === stuck ? previous : stuck));
   };
 

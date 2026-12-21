@@ -30,10 +30,21 @@ export type HostMessage =
   | { readonly type: 'setDraft'; readonly text: string; readonly send?: boolean; readonly menu?: boolean }
   | { readonly type: 'focusComposer' }
   | { readonly type: 'account'; readonly account: AccountView }
+  /** The stored drafts, for a view that has just opened. */
+  | { readonly type: 'drafts'; readonly drafts: ReadonlyArray<readonly [string, SharedDraft]> }
+  /** A draft changed in another chat view. */
+  | { readonly type: 'draft'; readonly key: string; readonly draft: SharedDraft }
   | { readonly type: 'panel'; readonly view: PanelView }
   | { readonly type: 'badges'; readonly badges: PanelBadges }
   /** Switches the page this chat surface shows (a command asked for the account, the Store...). */
   | { readonly type: 'showPage'; readonly page: PanelPage | 'chat' };
+
+/** A half-written message of one conversation. */
+export interface SharedDraft {
+  readonly text: string;
+  readonly attachments: readonly ComposerAttachment[];
+  readonly includeActive: boolean | undefined;
+}
 
 export type QueueOperation =
   | { readonly op: 'delete'; readonly id: string }
@@ -62,6 +73,7 @@ export type WebviewMessage =
     }
   | { readonly type: 'cancel' }
   | { readonly type: 'retry' }
+  | { readonly type: 'draft'; readonly key: string; readonly draft: SharedDraft }
   | { readonly type: 'newSession' }
   | { readonly type: 'activateTab'; readonly id: string }
   | { readonly type: 'closeTab'; readonly id: string }

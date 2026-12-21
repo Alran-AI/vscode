@@ -88,6 +88,10 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
       hub.setDraft('/', false, true);
     },
     'alran.openInEditor': () => hub.openInEditor(),
+    'alran.openInNewWindow': async () => {
+      hub.openInEditor();
+      await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow');
+    },
     // The tabs of the chat, by name: the command palette, links and the status bar open them.
     'alran.changes.focus': () => hub.showPage('changes'),
     'alran.sessions.focus': () => hub.showPage('sessions'),

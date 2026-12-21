@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AgentExit, AgentHandlers, AlranAgent } from '../../src/acp/agent';
-import { SessionManager, type ManagerListener } from '../../src/core/manager';
-import type { ConnectionState } from '../../src/shared/types';
+import { outcomeOf, SessionManager, type ManagerListener } from '../../src/core/manager';
+import type { ConnectionState, TranscriptItem } from '../../src/shared/types';
 
 /** A stand-in `alran acp` process: starts and answers immediately. */
 function createFakeAgent(): AlranAgent {
@@ -286,5 +286,16 @@ describe('SessionManager tab emission', () => {
     for (let i = 1; i < calls.length; i += 1) {
       expect(JSON.stringify(calls[i])).not.toBe(JSON.stringify(calls[i - 1]));
     }
+  });
+});
+
+describe('how a session stands when nothing runs', () => {
+  const item = (kind: string, extra: object = {}) => ({ id: kind, kind, ...extra }) as unknown as TranscriptItem;
+
+  it('is empty, done or failed by the last thing in the conversation', () => {
+    expect(outcomeOf([])).toEqual({});
+    expect(outcomeOf([item('user'), item('assistant')])).toEqual({ outcome: 'done' });
+    expect(outcomeOf([item('user'), item('notice', { level: 'error' })])).toEqual({ outcome: 'failed' });
+    expect(outcomeOf([item('assistant'), item('notice', { level: 'info' })])).toEqual({ outcome: 'done' });
   });
 });

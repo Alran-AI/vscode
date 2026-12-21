@@ -8,6 +8,7 @@ import type { HostMessage, QueueOperation, GoalOperation, WebviewMessage } from 
 import type { ComposerAttachment, MentionCandidate, TranscriptItem } from '../shared/types';
 import type { FailureAction } from '../shared/errors';
 import type { PanelPage } from '../shared/panels';
+import { DraftBook, type DraftStorage } from '../core/drafts';
 import { locateFile } from '../core/paths';
 import { planTerminalText } from '../core/terminalText';
 import type { AccountService } from './account';
@@ -45,6 +46,13 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   pluginMentions: () => readonly MentionCandidate[] = () => [];
   private panelHost: PanelHost | undefined;
   private lastBadges = '';
+
+  private drafts: DraftBook | undefined;
+
+  /** Set once by activation; without it drafts stay in the view that typed them. */
+  keepDrafts(storage: DraftStorage): void {
+    this.drafts = new DraftBook(storage);
+  }
 
   constructor(private readonly runtime: AlranRuntime) {
     this.disposables.push(
@@ -89,7 +97,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   private sendBadges(): void {
     if (!this.panelHost) return;
     const badges = this.panelHost.badges();
-    const key = `${String(badges.changes)}/${String(badges.agents)}`;
+    const key = `${String(badges.changes)}/${String(badges.agents)}/${String(badges.sessions ?? '')}`;
     if (key === this.lastBadges) return;
     this.lastBadges = key;
     this.broadcast({ type: 'badges', badges });
@@ -125,12 +133,18 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   }
 
   openInEditor(): void {
-    const panel = vscode.window.createWebviewPanel(
-      'alran.chatPanel',
-      'Alran Code',
-      vscode.ViewColumn.Beside,
-      { ...this.webviewOptions(), retainContextWhenHidden: true, enableFindWidget: true },
+    this.adoptPanel(
+      vscode.window.createWebviewPanel('alran.chatPanel', 'Alran Code', vscode.ViewColumn.Beside, {
+        ...this.webviewOptions(),
+        retainContextWhenHidden: true,
+        enableFindWidget: true,
+      }),
     );
+  }
+
+  /** A chat tab, new or one the editor brings back after a window reload. */
+  adoptPanel(panel: vscode.WebviewPanel): void {
+    panel.webview.options = this.webviewOptions();
     panel.iconPath = vscode.Uri.joinPath(this.runtime.extensionUri, 'media', 'icon.png');
     const surface = this.attach(panel.webview, 'panel');
     this.panels.add(panel);
@@ -167,9 +181,11 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
       `style-src ${webview.cspSource}`,
       `font-src ${webview.cspSource}`,
       `script-src 'nonce-${nonce}'`,
+      "base-uri 'none'",
+      "form-action 'none'",
     ].join('; ');
     return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${/^[\w-]+$/u.test(vscode.env.language) ? vscode.env.language : 'en'}">
 <head>
 <meta charset="UTF-8" />
 <meta http-equiv="Content-Security-Policy" content="${csp}" />
@@ -258,6 +274,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     surface.ready = true;
     const { manager } = this.runtime;
     this.post(surface, { type: 'preferences', preferences: this.runtime.preferences() });
+    if (this.drafts) this.post(surface, { type: 'drafts', drafts: this.drafts.all() });
     this.post(surface, { type: 'connection', connection: manager.connection });
     this.post(surface, {
       type: 'tabs',
@@ -288,6 +305,12 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     const { actions } = this;
     const session = this.runtime.manager.active;
     switch (message.type) {
+      case 'draft':
+        this.drafts?.set(message.key, message.draft);
+        for (const other of this.surfaces) {
+          if (other !== surface && other.ready) this.post(other, { type: 'draft', key: message.key, draft: message.draft });
+        }
+        return;
       case 'ready':
         await this.handleReady(surface);
         break;

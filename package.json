@@ -53,7 +53,8 @@
   },
   "main": "./dist/extension.cjs",
   "activationEvents": [
-    "onStartupFinished"
+    "onStartupFinished",
+    "onWebviewPanel:alran.chatPanel"
   ],
   "contributes": {
     "viewsContainers": {
@@ -70,7 +71,7 @@
         {
           "type": "webview",
           "id": "alran.chat",
-          "name": "Chat",
+          "name": "Alran Code",
           "icon": "media/activitybar.svg",
           "contextualTitle": "Alran Code"
         }
@@ -94,6 +95,11 @@
         "title": "Open Chat in Editor",
         "category": "Alran",
         "icon": "$(empty-window)"
+      },
+      {
+        "command": "alran.openInNewWindow",
+        "title": "Open Chat in New Window",
+        "category": "Alran"
       },
       {
         "command": "alran.changes.focus",
@@ -736,43 +742,6 @@
         {
           "command": "alran.reconnectSession",
           "when": "false"
-        }
-      ],
-      "view/title": [
-        {
-          "command": "alran.newSession",
-          "when": "view == alran.chat",
-          "group": "navigation@1"
-        },
-        {
-          "command": "alran.resumeSession",
-          "when": "view == alran.chat",
-          "group": "navigation@2"
-        },
-        {
-          "command": "alran.openInEditor",
-          "when": "view == alran.chat",
-          "group": "navigation@3"
-        },
-        {
-          "command": "alran.openSettings",
-          "when": "view == alran.chat",
-          "group": "1_more"
-        },
-        {
-          "command": "alran.restartAgent",
-          "when": "view == alran.chat",
-          "group": "1_more"
-        },
-        {
-          "command": "alran.openTui",
-          "when": "view == alran.chat",
-          "group": "1_more"
-        },
-        {
-          "command": "alran.showLogs",
-          "when": "view == alran.chat",
-          "group": "1_more"
         }
       ],
       "editor/context": [

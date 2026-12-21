@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import * as vscode from 'vscode';
 
 import type { FileChange } from '../core/changes';
-import type { PanelAction, PanelPage, PanelRow, PanelView } from '../shared/panels';
+import type { PanelAction, PanelBadges, PanelPage, PanelRow, PanelView } from '../shared/panels';
 import { textStat } from '../shared/ui';
 import type { AccountService } from './account';
 import type { AlranRuntime } from './runtime';
@@ -46,6 +46,11 @@ async function changeStat(change: FileChange): Promise<PanelRow['stat']> {
   const before = change.before ?? '';
   if (before.length > MAX_STAT_BYTES || before.includes('\0') || after.includes('\0')) return undefined;
   return textStat(before, after);
+}
+
+/** The items among the rows: a group heading is not one, only what is inside it. */
+function countItems(rows: readonly PanelRow[]): number {
+  return rows.reduce((total, row) => total + (row.group ? countItems(row.children ?? []) : row.note ? 0 : 1), 0);
 }
 
 function groupRow(id: string, label: string, icon: string, children: PanelRow[]): PanelRow {
@@ -160,6 +165,7 @@ export class PanelHost implements vscode.Disposable {
   private readonly disposables: vscode.Disposable[] = [this.changeEmitter];
   /** Loads that are running or done for the page, so a burst of refreshes is one load. */
   private readonly building = new Map<PanelPage, Promise<PanelView>>();
+  private sessionCount: number | undefined;
 
   /** A page's data changed; the hub re-sends it when that page is open. */
   readonly onDidChange = this.changeEmitter.event;
@@ -193,15 +199,18 @@ export class PanelHost implements vscode.Disposable {
         this.sources[page].tree.onDidChangeTreeData(() => {
           this.building.delete(page);
           this.changeEmitter.fire(page);
+          // The Sessions count shows in the navigation without the page being open.
+          if (page === 'sessions') void this.build(page).then(() => this.changeEmitter.fire(page));
         }),
       );
     }
   }
 
   /** Counts for the navigation badges, without loading a page. */
-  badges(): { readonly changes: number; readonly agents: number } {
+  badges(): PanelBadges {
     const session = this.runtime.manager.active;
     return {
+      ...(this.sessionCount === undefined ? {} : { sessions: this.sessionCount }),
       changes: session?.changes.list().length ?? 0,
       agents: (session?.meta.delegation ?? []).filter(
         (member) => member.status === 'running' || member.status === 'queued',
@@ -242,6 +251,7 @@ export class PanelHost implements vscode.Disposable {
       emptyActions.push({ id, label, icon });
     }
     const rows = await this.rows(page, source.tree, undefined, `${page}:`, 0);
+    if (page === 'sessions') this.sessionCount = countItems(rows) || undefined;
     return {
       page,
       title: source.title,

@@ -54,6 +54,20 @@ const MAX_AUTOMATIC_RESTARTS = 3;
 const STABLE_AFTER_MS = 60_000;
 
 /** Owns the agent process and every open Session attached to it. */
+/** `failed` when the last thing said was an error, `done` when there is a conversation. */
+export function outcomeOf(items: readonly TranscriptItem[]): Pick<TabView, 'outcome'> {
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    const item = items[index];
+    if (!item) continue;
+    if (item.kind === 'notice') {
+      if (item.level === 'error') return { outcome: 'failed' };
+      continue;
+    }
+    return { outcome: 'done' };
+  }
+  return {};
+}
+
 export class SessionManager {
   readonly sessions = new Map<string, SessionController>();
   private agent: AlranAgent | undefined;
@@ -95,6 +109,7 @@ export class SessionManager {
       title: session.displayTitle,
       status: session.meta.status,
       ...(session.meta.isSide ? { isSide: true } : {}),
+      ...outcomeOf(session.model.items),
     }));
   }
 
