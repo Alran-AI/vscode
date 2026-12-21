@@ -65,6 +65,8 @@ export class SessionManager {
   private restartTimer: NodeJS.Timeout | undefined;
   private currentActiveId: string | undefined;
   private currentConnection: ConnectionState = { state: 'disconnected' };
+  /** Serialized form of the last emitted tab list, so unchanged lists are not re-emitted. */
+  private lastTabsKey: string | undefined;
 
   constructor(
     private readonly host: ManagerHost,
@@ -415,7 +417,17 @@ export class SessionManager {
   }
 
   private emitTabs(): void {
-    this.listener.tabs(this.tabs, this.currentActiveId);
+    const tabs = this.tabs;
+    const activeId = this.currentActiveId;
+    // A streaming session changes its meta (output speed, goal, delegation) several times per
+    // second, and every meta change used to re-emit the tab list even when it was identical.
+    // Consumers rebuild trees, re-broadcast to every webview and persist to workspace state, so
+    // re-emitting an unchanged list multiplied that work for nothing. Emit only when the list or
+    // the active tab actually changed.
+    const key = JSON.stringify({ tabs, activeId });
+    if (key === this.lastTabsKey) return;
+    this.lastTabsKey = key;
+    this.listener.tabs(tabs, activeId);
   }
 
   async dispose(): Promise<void> {

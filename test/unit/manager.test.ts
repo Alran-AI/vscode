@@ -213,3 +213,78 @@ describe('SessionManager restarts and shutdown', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe('SessionManager tab emission', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('emits the tab list when a session is opened', async () => {
+    const { manager, listener } = createManager();
+    await manager.newSession('/work');
+    expect(listener.tabs).toHaveBeenCalled();
+    const last = (listener.tabs as ReturnType<typeof vi.fn>).mock.calls.at(-1) as [
+      Array<{ id: string }>,
+      string | undefined,
+    ];
+    expect(last[0].map((tab) => tab.id)).toEqual(['session-1']);
+    expect(last[1]).toBe('session-1');
+  });
+
+  it('does not re-emit the tab list when a session changes meta the tabs do not show', async () => {
+    const { manager, listener } = createManager();
+    await manager.newSession('/work');
+    const tabsAfterOpen = (listener.tabs as ReturnType<typeof vi.fn>).mock.calls.length;
+    const metaCalls = (listener.meta as ReturnType<typeof vi.fn>).mock.calls.length;
+
+    // A goal update changes only the session meta, never the tab payload.
+    manager.sessions.get('session-1')?.handleGoal({ objective: 'Ship it', status: 'active' });
+    expect((listener.meta as ReturnType<typeof vi.fn>).mock.calls.length).toBe(metaCalls + 1);
+    expect((listener.tabs as ReturnType<typeof vi.fn>).mock.calls.length).toBe(tabsAfterOpen);
+
+    // A further meta-only update changes nothing either.
+    manager.sessions.get('session-1')?.handleGoal({ objective: 'Ship it', status: 'complete' });
+    expect((listener.meta as ReturnType<typeof vi.fn>).mock.calls.length).toBe(metaCalls + 2);
+    expect((listener.tabs as ReturnType<typeof vi.fn>).mock.calls.length).toBe(tabsAfterOpen);
+  });
+
+  it('re-emits when the tab payload changes: status, membership or the active tab', async () => {
+    const { manager, listener } = createManager();
+    await manager.newSession('/work');
+
+    // The status is part of the tab payload: detaching changes it.
+    manager.sessions.get('session-1')?.markDetached('The TUI took over.');
+    const lastCall = () =>
+      (listener.tabs as ReturnType<typeof vi.fn>).mock.calls.at(-1) as [
+        Array<{ status: string }>,
+        string | undefined,
+      ];
+    expect(lastCall()?.[0]?.[0]?.status).toBe('detached');
+
+    // Closing the last session leaves an empty list with no active tab.
+    await manager.closeSession('session-1');
+    expect(lastCall()?.[0]).toEqual([]);
+    expect(lastCall()?.[1]).toBeUndefined();
+
+    // Closing an already-closed session emits nothing more.
+    const before = (listener.tabs as ReturnType<typeof vi.fn>).mock.calls.length;
+    await manager.closeSession('session-1');
+    expect((listener.tabs as ReturnType<typeof vi.fn>).mock.calls.length).toBe(before);
+  });
+
+  it('never emits the tab list twice in a row with the same payload', async () => {
+    const { manager, listener } = createManager();
+    await manager.connect();
+    await manager.newSession('/work');
+    const session = manager.sessions.get('session-1');
+    session?.handleGoal({ objective: 'Ship it', status: 'active' });
+    session?.markDetached('The TUI took over.');
+    session?.handleGoal({ objective: 'Ship it', status: 'complete' });
+    await manager.closeSession('session-1');
+
+    const calls = (listener.tabs as ReturnType<typeof vi.fn>).mock.calls;
+    expect(calls.length).toBeGreaterThan(1);
+    for (let i = 1; i < calls.length; i += 1) {
+      expect(JSON.stringify(calls[i])).not.toBe(JSON.stringify(calls[i - 1]));
+    }
+  });
+});
