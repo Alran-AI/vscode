@@ -58,6 +58,8 @@ export class AlranRuntime implements vscode.Disposable {
 
   readonly manager: SessionManager;
   private loginShellPath: Promise<string | undefined> | undefined;
+  private resolvedCli: Promise<ResolvedCli> | undefined;
+  private configListener: vscode.Disposable | undefined;
   private restoring: Promise<void> | undefined;
 
   constructor(private readonly context: vscode.ExtensionContext) {
@@ -100,6 +102,15 @@ export class AlranRuntime implements vscode.Disposable {
       },
       listener,
     );
+    this.configListener = vscode.workspace.onDidChangeConfiguration((event) => {
+      if (
+        event.affectsConfiguration('alran.executablePath') ||
+        event.affectsConfiguration('alran.nodePath') ||
+        event.affectsConfiguration('alran.env')
+      ) {
+        this.resolvedCli = undefined;
+      }
+    });
   }
 
   get extensionVersion(): string {
@@ -134,7 +145,21 @@ export class AlranRuntime implements vscode.Disposable {
     return this.loginShellPath;
   }
 
+  /**
+   * The resolved CLI, memoized. Every CLI call runs through `cliContext()`, and a fresh search
+   * re-walks the whole PATH (and the login-shell PATH) each time; the answer only changes when a
+   * setting that feeds the search does, or after a failed search (the CLI may have just been
+   * installed), so the promise is cached and dropped on exactly those events.
+   */
   resolveCli(): Promise<ResolvedCli> {
+    this.resolvedCli ??= this.searchCli().catch((error: unknown) => {
+      this.resolvedCli = undefined;
+      throw error;
+    });
+    return this.resolvedCli;
+  }
+
+  private searchCli(): Promise<ResolvedCli> {
     return (async () =>
       resolveAlranCli({
         configuredPath: this.userSetting('executablePath', ''),
@@ -312,6 +337,7 @@ export class AlranRuntime implements vscode.Disposable {
 
   dispose(): void {
     void this.manager.dispose();
+    this.configListener?.dispose();
     this.output.dispose();
     this.connectionEmitter.dispose();
     this.tabsEmitter.dispose();
