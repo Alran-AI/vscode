@@ -174,7 +174,15 @@ function inputPreview(item: ToolItem): string | undefined {
   return JSON.stringify(item.input, null, 2);
 }
 
-function ToolRow({ item, children }: { readonly item: ToolItem; readonly children: readonly ToolItem[] }) {
+function ToolRow({
+  item,
+  children,
+  childrenOf,
+}: {
+  readonly item: ToolItem;
+  readonly children: readonly ToolItem[];
+  readonly childrenOf: ReadonlyMap<string, readonly ToolItem[]>;
+}) {
   const [open, setOpen] = useState(false);
   const preview = inputPreview(item);
   const stat = useMemo(() => patchStat(item.patch), [item.patch]);
@@ -221,7 +229,10 @@ function ToolRow({ item, children }: { readonly item: ToolItem; readonly childre
           {children.length > 0 ? (
             <div class="tool-children">
               {children.map((child) => (
-                <ToolRow key={child.id} item={child} children={[]} />
+                // Resolve grandchildren through the map: nested PTC calls are
+                // excluded from the top level, so a hardcoded empty list would
+                // make anything deeper than one level invisible.
+                <ToolRow key={child.id} item={child} children={childrenOf.get(child.id) ?? NO_CHILDREN} childrenOf={childrenOf} />
               ))}
             </div>
           ) : null}
@@ -273,7 +284,7 @@ function Wave({ group, children }: { readonly group: WaveGroup; readonly childre
       {open ? (
         <div class="tool-body">
           {group.tools.map((tool) => (
-            <ToolRow key={tool.id} item={tool} children={children.get(tool.id) ?? NO_CHILDREN} />
+            <ToolRow key={tool.id} item={tool} children={children.get(tool.id) ?? NO_CHILDREN} childrenOf={children} />
           ))}
         </div>
       ) : null}
@@ -350,10 +361,15 @@ function QuestionFieldView({
   field,
   values,
   onChange,
+  scope,
 }: {
   readonly field: QuestionField;
   readonly values: Record<string, string | string[]>;
   readonly onChange: (id: string, value: string | string[]) => void;
+  /** The owning item's id: radio groups are document-scoped by `name`, so two
+   * pending question cards with the same field ids would otherwise form one
+   * group and silently deselect each other's visible option. */
+  readonly scope: string;
 }) {
   const current = values[field.id];
   const selected = Array.isArray(current) ? current : current ? [current] : [];
@@ -376,7 +392,7 @@ function QuestionFieldView({
           <label key={option.value} class="question-option">
             <input
               type={field.type === 'multiple' ? 'checkbox' : 'radio'}
-              name={field.id}
+              name={`${scope}:${field.id}`}
               checked={selected.includes(option.value)}
               onChange={() => {
                 if (field.type === 'multiple') {
@@ -440,7 +456,7 @@ function QuestionCard({ item }: { readonly item: QuestionItem }) {
       ) : (
         <>
           {item.fields.map((field) => (
-            <QuestionFieldView key={field.id} field={field} values={values} onChange={set} />
+            <QuestionFieldView key={field.id} field={field} values={values} onChange={set} scope={item.id} />
           ))}
           <div class="card-actions">
             <button class="button primary" disabled={!canSubmit} onClick={submit}>
@@ -586,7 +602,7 @@ const TranscriptEntry = memo(function TranscriptEntry({
     case 'thought':
       return showThinking ? <Thought item={item} /> : null;
     case 'tool':
-      return <ToolRow item={item} children={childTools} />;
+      return <ToolRow item={item} children={childTools} childrenOf={childrenOf} />;
     case 'permission':
       return <PermissionCard item={item} />;
     case 'question':

@@ -195,6 +195,8 @@ function QueueList({ meta }: { readonly meta: SessionMeta }) {
               value={editing.text}
               onInput={(event) => setEditing({ id: item.id, text: (event.target as HTMLInputElement).value })}
               onKeyDown={(event) => {
+                // Enter that confirms an IME composition must not post the edit.
+                if (event.isComposing) return;
                 if (event.key === 'Enter') {
                   post({ type: 'queue', operation: { op: 'edit', id: item.id, text: editing.text } });
                   setEditing(null);
@@ -460,7 +462,7 @@ export function App() {
           <Welcome account={account} />
         )
       ) : (
-        <Transcript items={items} showThinking={preferences.showThinking} />
+        <Transcript key={activeId ?? 'none'} items={items} showThinking={preferences.showThinking} />
       )}
       {meta ? <QueueList meta={meta} /> : null}
       {meta ? <LiveAgentArea key={activeId ?? 'none'} meta={meta} items={items} /> : null}
