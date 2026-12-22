@@ -643,7 +643,6 @@
         "command": "alran.newSession",
         "key": "ctrl+alt+n",
         "mac": "cmd+alt+n",
-        "when": "alran.hasSession",
         "win": "ctrl+shift+alt+n"
       },
       {
