@@ -5,7 +5,7 @@ import { SECTIONS } from '../frame/SectionNav';
 import { t } from '../i18n';
 import { post } from '../store';
 import { DiffStatBadge } from './Diff';
-import { Icon } from './Transcript';
+import { Icon } from './Codicon';
 
 function iconName(icon: string | undefined, fallback: string): { name: string; spin: boolean } {
   const raw = icon ?? fallback;

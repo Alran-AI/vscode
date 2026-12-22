@@ -3,11 +3,12 @@ import { useState } from 'preact/hooks';
 import { describeStartupFailure } from '../shared/errors';
 import type { ConnectionState, GoalView, SessionMeta, TabView } from '../shared/types';
 import { Composer } from './components/Composer';
-import { LiveAgentArea } from './components/LiveArea';
 import { AlranMark } from './components/Mark';
+import { Conversation } from './conversation/Conversation';
 import { Start } from './conversation/Start';
+import { StatusLine } from './conversation/StatusLine';
 import { PagePanel } from './components/Pages';
-import { Icon, Transcript } from './components/Transcript';
+import { Icon } from './components/Codicon';
 import { SectionNav, type ChatActivity } from './frame/SectionNav';
 import { SessionTabs } from './frame/SessionTabs';
 import { openPage, post, useChatState } from './store';
@@ -218,10 +219,10 @@ export function App() {
               <Start account={account} {...(state.start ? { view: state.start } : {})} />
             )
           ) : (
-            <Transcript key={activeId ?? 'none'} sessionKey={activeId ?? 'none'} items={items} showThinking={preferences.showThinking} />
+            <Conversation key={activeId ?? 'none'} sessionKey={activeId ?? 'none'} items={items} showThinking={preferences.showThinking} />
           )}
           {meta ? <QueueList meta={meta} /> : null}
-          {meta ? <LiveAgentArea key={activeId ?? 'none'} meta={meta} items={items} /> : null}
+          {meta ? <StatusLine key={activeId ?? 'none'} meta={meta} items={items} /> : null}
         </>
       )}
       <Composer

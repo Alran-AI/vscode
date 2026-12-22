@@ -509,6 +509,37 @@ export function describeTool(item: Pick<ToolItem, 'name' | 'title' | 'input' | '
   }
 }
 
+/** A tool line in two parts: what was done, and on what (a path, pattern or command). */
+export interface ToolParts {
+  readonly verb: 'read' | 'write' | 'edit' | 'run' | 'search' | 'find' | 'skill' | 'other';
+  readonly target: string;
+}
+
+export function toolParts(item: Pick<ToolItem, 'name' | 'title' | 'input' | 'locations'>): ToolParts {
+  const input = isRecord(item.input) ? item.input : {};
+  const path = firstString(input.file_path, input.path, input.filePath, item.locations[0]);
+  const shortPath = path ? shortenPath(path) : '';
+  switch (item.name.toLowerCase()) {
+    case 'read':
+      return { verb: 'read', target: shortPath };
+    case 'write':
+      return { verb: 'write', target: shortPath };
+    case 'edit':
+    case 'multi_edit':
+      return { verb: 'edit', target: shortPath };
+    case 'bash':
+      return { verb: 'run', target: firstString(input.command, input.description) ?? '' };
+    case 'grep':
+      return { verb: 'search', target: firstString(input.pattern) ?? '' };
+    case 'glob':
+      return { verb: 'find', target: firstString(input.pattern) ?? '' };
+    case 'skill':
+      return { verb: 'skill', target: firstString(input.name, input.skill) ?? '' };
+    default:
+      return { verb: 'other', target: describeTool(item) };
+  }
+}
+
 export function shortenPath(path: string, segments = 2): string {
   const parts = path.split(/[\\/]/u).filter(Boolean);
   return parts.length <= segments ? path : `…/${parts.slice(-segments).join('/')}`;

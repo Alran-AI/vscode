@@ -93,6 +93,21 @@ export const STATES = {
     { type: 'snapshot', snapshot: { meta: meta({ usage: { used: 176_000, size: 200_000 } }), items: conversation } },
     { type: 'badges', badges: { sessions: 12, changes: 4, agents: 1 } },
   ],
+  failed: [
+    ...base,
+    tabs('idle', 'failed'),
+    {
+      type: 'snapshot',
+      snapshot: {
+        meta: meta(),
+        items: [
+          conversation[0],
+          { kind: 'notice', id: 'n1', level: 'error', text: '402 insufficient credit', failure: { kind: 'credits', title: 'No credit left', detail: 'Add credit, or use your own provider.', actions: ['add-credits', 'retry', 'show-logs'] }, timestamp: now },
+          { kind: 'question', id: 'q1', message: 'Which parser should the tests cover?', fields: [{ id: 'choice', title: 'Parser', type: 'single', required: true, otherFieldId: 'other', options: [{ value: 'a', label: 'The line parser' }, { value: 'b', label: 'The argument parser', description: 'used by the command line' }] }], timestamp: now },
+        ],
+      },
+    },
+  ],
   signIn: [
     { type: 'preferences', preferences },
     { type: 'connection', connection: { state: 'auth-required' } },
