@@ -1,9 +1,10 @@
 import { memo } from 'preact/compat';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import type { ToolItem, TranscriptItem } from '../../shared/types';
 import { groupToolWaves, type TranscriptEntryModel } from '../../shared/ui';
 import { t } from '../i18n';
+import type { ScrollPosition } from '../persist';
 import { readScroll, saveScroll } from '../store';
 import { Icon } from '../ui/icons';
 import { Notice, PermissionCard, PlanCard, QuestionCard } from './Cards';
@@ -43,6 +44,18 @@ const Entry = memo(function Entry({
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
+/** The first row that reaches below the top of the view. */
+function topRow(rows: HTMLCollection, top: number): HTMLElement | undefined {
+  let low = 0;
+  let high = rows.length - 1;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (rows[middle]!.getBoundingClientRect().bottom > top) high = middle;
+    else low = middle + 1;
+  }
+  return rows[low] as HTMLElement | undefined;
+}
+
 /** The conversation. It follows new output until the person scrolls up. */
 export function Conversation({
   sessionKey,
@@ -55,51 +68,74 @@ export function Conversation({
   readonly showThinking: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
-  // Where this conversation was left, applied once there is something to scroll.
-  const saved = useRef(readScroll(sessionKey));
-  const stuck = useRef(saved.current?.stuck ?? true);
-  const [atBottom, setAtBottom] = useState(saved.current?.stuck ?? true);
+  const list = useRef<HTMLDivElement>(null);
+  const position = useRef<ScrollPosition>(readScroll(sessionKey) ?? { offset: 0, stuck: true });
+  const lastTop = useRef(0);
+  const [atBottom, setAtBottom] = useState(position.current.stuck);
 
   const { entries, childrenOf } = useMemo(() => {
     const byParent = new Map<string, ToolItem[]>();
     for (const item of items) {
       if (item.kind === 'tool' && item.parentId) {
-        const list = byParent.get(item.parentId) ?? [];
-        list.push(item);
-        byParent.set(item.parentId, list);
+        const siblings = byParent.get(item.parentId) ?? [];
+        siblings.push(item);
+        byParent.set(item.parentId, siblings);
       }
     }
     const ids = new Set(items.map((item) => item.id));
     const topLevel = items.filter((item) => !(item.kind === 'tool' && item.parentId && ids.has(item.parentId)));
-    return { entries: groupToolWaves(topLevel, { skipThoughts: !showThinking }), childrenOf: byParent };
+    const grouped = groupToolWaves(topLevel, { skipThoughts: !showThinking });
+    return { entries: grouped.filter((item) => showThinking || item.kind !== 'thought'), childrenOf: byParent };
   }, [items, showThinking]);
 
-  // Keyed on the content: a render for any other reason must not cancel a smooth jump.
-  useEffect(() => {
+  /** Puts the view where it belongs: at the end, or with the same entry at the same place. */
+  const hold = () => {
     const element = scroller.current;
     if (!element) return;
-    if (stuck.current) element.scrollTop = element.scrollHeight;
-    else if (saved.current && element.scrollHeight > element.clientHeight) {
-      element.scrollTop = saved.current.top;
-      saved.current = undefined;
+    const { stuck, anchor, offset } = position.current;
+    if (stuck) element.scrollTop = element.scrollHeight;
+    else if (anchor) {
+      const row = list.current?.querySelector(`[data-id="${CSS.escape(anchor)}"]`);
+      if (row) element.scrollTop += row.getBoundingClientRect().top - element.getBoundingClientRect().top - offset;
     }
-  }, [items]);
+    lastTop.current = element.scrollTop;
+  };
+
+  useLayoutEffect(hold, [entries]);
+  // Heights also change without new entries: text still being rendered, an opened detail, a taller message box.
+  useEffect(() => {
+    const observer = new ResizeObserver(() => {
+      if (position.current.stuck) hold();
+    });
+    if (scroller.current) observer.observe(scroller.current);
+    if (list.current) observer.observe(list.current);
+    return () => observer.disconnect();
+  }, []);
 
   const onScroll = () => {
     const element = scroller.current;
-    if (!element) return;
+    if (!element || !list.current) return;
     const atEnd = element.scrollHeight - element.scrollTop - element.clientHeight < 40;
-    stuck.current = atEnd;
-    saved.current = undefined;
-    saveScroll(sessionKey, { top: element.scrollTop, stuck: atEnd });
-    setAtBottom(atEnd);
+    // Only a move upwards leaves the end: content growing underneath does not.
+    const stuck = atEnd || (position.current.stuck && element.scrollTop >= lastTop.current);
+    lastTop.current = element.scrollTop;
+    const top = element.getBoundingClientRect().top;
+    const row = topRow(list.current.children, top);
+    position.current = {
+      stuck,
+      ...(row?.dataset.id ? { anchor: row.dataset.id } : {}),
+      offset: row ? row.getBoundingClientRect().top - top : 0,
+    };
+    saveScroll(sessionKey, position.current);
+    setAtBottom(stuck);
   };
 
   const jumpToLatest = () => {
     const element = scroller.current;
     if (!element) return;
-    stuck.current = true;
+    position.current = { offset: 0, stuck: true };
     element.scrollTo({ top: element.scrollHeight, behavior: window.matchMedia(REDUCED_MOTION).matches ? 'auto' : 'smooth' });
+    setAtBottom(true);
   };
 
   const waiting = items.some((item) => (item.kind === 'permission' || item.kind === 'question') && !item.resolution);
@@ -108,9 +144,11 @@ export function Conversation({
   return (
     <div class="a-conversation">
       <div class="a-scroll" ref={scroller} onScroll={onScroll} role="log" aria-live="polite" aria-busy={streaming} aria-label={t('conversation.label')}>
-        <div class="a-entries">
+        <div class="a-entries" ref={list}>
           {entries.map((item) => (
-            <Entry key={item.id} item={item} childrenOf={childrenOf} showThinking={showThinking} />
+            <div key={item.id} class={`a-row ${item.kind}`} data-id={item.id}>
+              <Entry item={item} childrenOf={childrenOf} showThinking={showThinking} />
+            </div>
           ))}
         </div>
       </div>

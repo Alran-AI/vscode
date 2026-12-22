@@ -313,6 +313,8 @@ export function Composer({
   }, [selected, menu]);
 
   const onKeyDown = (event: KeyboardEvent) => {
+    // Enter that confirms an input method's candidate is not a send.
+    if (event.isComposing) return;
     if (menuOpen) {
       if (event.key === 'ArrowDown') {
         event.preventDefault();

@@ -323,6 +323,11 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
         if (offered?.id === message.id) await actions.openSession(offered.id, offered.cwd, offered.title);
         return;
       }
+      case 'editor':
+        await vscode.commands.executeCommand(
+          message.view === 'open-folder' ? 'workbench.action.files.openFolder' : 'workbench.view.scm',
+        );
+        return;
       case 'ready':
         await this.handleReady(surface);
         break;

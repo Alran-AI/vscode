@@ -11,7 +11,7 @@ function state(overrides: Partial<ViewState> = {}): ViewState {
     meta: { sessionId: 's1' } as unknown as SessionMeta,
     items: [{ id: 'u1', kind: 'user', content: [{ type: 'text', text: 'hello' }] } as unknown as TranscriptItem],
     drafts: new Map([['s1', { text: 'half written', attachments: [], includeActive: false }]]),
-    scroll: new Map([['s1', { top: 240, stuck: false }]]),
+    scroll: new Map([['s1', { anchor: 'u1', offset: -12, stuck: false }]]),
     open: new Set(['tool-3']),
     ...overrides,
   };
@@ -27,7 +27,7 @@ describe('view state across a reload', () => {
     expect(restored?.activeId).toBe('s1');
     expect(restored?.items).toHaveLength(1);
     expect(restored?.drafts.get('s1')?.text).toBe('half written');
-    expect(restored?.scroll.get('s1')).toEqual({ top: 240, stuck: false });
+    expect(restored?.scroll.get('s1')).toEqual({ anchor: 'u1', offset: -12, stuck: false });
     expect(restored?.open.has('tool-3')).toBe(true);
   });
 
@@ -36,12 +36,14 @@ describe('view state across a reload', () => {
       id: `t${String(index)}`,
       kind: 'tool',
       output: 'x'.repeat(10_000),
-      input: { secretly: 'large' },
+      input: { command: 'npm test', content: 'z'.repeat(10_000) },
       blocks: [{ type: 'text', text: 'y'.repeat(10_000) }],
     })) as unknown as TranscriptItem[];
     const restored = roundTrip(state({ items }));
     expect(restored?.items).toHaveLength(120);
     expect(restored?.items.at(-1)?.id).toBe('t499');
+    // What names a tool line survives; the large part of its input does not.
+    expect(restored?.items.at(-1)).toMatchObject({ input: { command: 'npm test' } });
     expect(JSON.stringify(restored?.items).length).toBeLessThan(600_000);
   });
 

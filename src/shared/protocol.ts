@@ -79,6 +79,8 @@ export type WebviewMessage =
   | { readonly type: 'startNeeded' }
   /** Reopens the Session the start screen offered. */
   | { readonly type: 'resume'; readonly id: string }
+  /** The editor's own views, named one by one: the page may not run arbitrary commands. */
+  | { readonly type: 'editor'; readonly view: 'open-folder' | 'source-control' }
   | { readonly type: 'draft'; readonly key: string; readonly draft: SharedDraft }
   | { readonly type: 'newSession' }
   | { readonly type: 'activateTab'; readonly id: string }

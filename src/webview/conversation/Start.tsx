@@ -92,7 +92,7 @@ export function Start({ account, view }: { readonly account: AccountView; readon
                 <Icon name="history" /> {t('start.resume')}
               </button>
               {view.facts.hasChanges ? (
-                <button class="a-button" onClick={() => openPage('changes')}>
+                <button class="a-button" onClick={() => post({ type: 'editor', view: 'source-control' })}>
                   <Icon name="changes" /> {t('start.review')}
                 </button>
               ) : null}
@@ -102,7 +102,7 @@ export function Start({ account, view }: { readonly account: AccountView; readon
       ) : null}
       {view && !view.facts.hasFolder ? (
         <div class="a-starters">
-          <button class="a-starter" onClick={() => post({ type: 'command', command: 'workbench.action.files.openFolder' })}>
+          <button class="a-starter" onClick={() => post({ type: 'editor', view: 'open-folder' })}>
             <span class="a-starter-icon"><Icon name="file" size={15} /></span>
             <span class="a-starter-text">
               <span class="a-starter-title">{t('start.openFolder')}</span>

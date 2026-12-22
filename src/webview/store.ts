@@ -233,6 +233,10 @@ function starting(): boolean {
   return state.connection.state === 'disconnected' || state.connection.state === 'connecting';
 }
 
+export function currentPreferences(): ChatPreferences {
+  return state.preferences;
+}
+
 export function currentPage(): PanelPage | 'chat' {
   return state.page;
 }

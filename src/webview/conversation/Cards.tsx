@@ -8,7 +8,7 @@ import type { NoticeItem, PermissionItem, PermissionOption, PlanItem, QuestionFi
 import { TextDiffView } from '../components/Diff';
 import { Markdown } from '../components/Markdown';
 import { t } from '../i18n';
-import { post } from '../store';
+import { currentPreferences, post } from '../store';
 import { Icon, type IconName } from '../ui/icons';
 import { Marker } from '../ui/Marker';
 
@@ -56,7 +56,9 @@ export function PermissionCard({ item }: { readonly item: PermissionItem }) {
     if (!reject) return;
     answer(reject.id);
     const text = note?.trim();
-    if (text) post({ type: 'send', text, attachments: [], includeActiveFile: false });
+    // Into the running turn, whatever Enter does while Alran works.
+    const alternate = currentPreferences().enterWhileRunning !== 'steer';
+    if (text) post({ type: 'send', text, attachments: [], includeActiveFile: false, ...(alternate ? { alternate } : {}) });
   };
   if (!pending) {
     return (

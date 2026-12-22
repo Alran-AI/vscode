@@ -16,6 +16,8 @@ interface GitRepository {
   readonly state: {
     readonly workingTreeChanges: readonly unknown[];
     readonly indexChanges: readonly unknown[];
+    /** Listed apart by newer editors. */
+    readonly untrackedChanges?: readonly unknown[];
   };
 }
 
@@ -44,7 +46,9 @@ function uncommittedChanges(): boolean | undefined {
   if (!git?.isActive) return undefined;
   const { repositories } = git.exports.getAPI(1);
   if (repositories.length === 0) return undefined;
-  return repositories.some(({ state }) => state.workingTreeChanges.length + state.indexChanges.length > 0);
+  return repositories.some(
+    ({ state }) => state.workingTreeChanges.length + state.indexChanges.length + (state.untrackedChanges?.length ?? 0) > 0,
+  );
 }
 
 /** The newest titled Session of this workspace that no tab shows. */

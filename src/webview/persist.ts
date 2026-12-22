@@ -9,8 +9,14 @@ import type { SessionMeta, TabView, TranscriptItem } from '../shared/types';
 
 export type Draft = SharedDraft;
 
+/**
+ * A place in a conversation by the entry at the top of the view, not by pixels: the entries above
+ * it may not be there yet, or be of another height.
+ */
 export interface ScrollPosition {
-  readonly top: number;
+  readonly anchor?: string;
+  /** Where that entry's top sits, in pixels from the top of the view. */
+  readonly offset: number;
   /** The view follows the newest entry. */
   readonly stuck: boolean;
 }
@@ -47,6 +53,17 @@ function clip(text: string): string {
   return text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}…` : text;
 }
 
+const MAX_INPUT_TEXT = 500;
+
+function shortTexts(input: unknown): Record<string, string> | undefined {
+  if (typeof input !== 'object' || input === null) return undefined;
+  return Object.fromEntries(
+    Object.entries(input).flatMap(([name, value]) =>
+      typeof value === 'string' && value.length <= MAX_INPUT_TEXT ? [[name, value]] : [],
+    ),
+  );
+}
+
 /** Without images and with long outputs cut: the editor stores this with the workspace. */
 function slim(item: TranscriptItem): TranscriptItem {
   switch (item.kind) {
@@ -56,9 +73,12 @@ function slim(item: TranscriptItem): TranscriptItem {
     case 'thought':
       return { ...item, text: clip(item.text), streaming: false };
     case 'tool': {
-      const { input: _input, patch: _patch, ...rest } = item;
-      return { ...rest, blocks: [], ...(item.output ? { output: clip(item.output) } : {}) };
+      const { input, patch: _patch, ...rest } = item;
+      // The input's short texts name the line (path, command, pattern); the rest can wait.
+      return { ...rest, input: shortTexts(input), blocks: [], ...(item.output ? { output: clip(item.output) } : {}) };
     }
+    case 'permission':
+      return { ...item, input: shortTexts(item.input) };
     default:
       return item;
   }

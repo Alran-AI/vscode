@@ -58,6 +58,7 @@ function QueueList({ meta }: { readonly meta: SessionMeta }) {
               value={editing.text}
               onInput={(event) => setEditing({ id: item.id, text: (event.target as HTMLInputElement).value })}
               onKeyDown={(event) => {
+                if (event.isComposing) return;
                 if (event.key === 'Enter') {
                   post({ type: 'queue', operation: { op: 'edit', id: item.id, text: editing.text } });
                   setEditing(null);
@@ -216,7 +217,7 @@ export function App() {
             status === 'loading' ? (
               <div class="empty" aria-busy="true"><Icon name="loading" spin /> Loading the session…</div>
             ) : (
-              <Start account={account} {...(state.start ? { view: state.start } : {})} />
+              <Start key={activeId ?? 'none'} account={account} {...(state.start ? { view: state.start } : {})} />
             )
           ) : (
             <Conversation key={activeId ?? 'none'} sessionKey={activeId ?? 'none'} items={items} showThinking={preferences.showThinking} />
