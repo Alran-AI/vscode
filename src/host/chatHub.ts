@@ -158,7 +158,8 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   }
 
   private renderHtml(webview: vscode.Webview, kind: 'sidebar' | 'panel'): string {
-    const nonce = randomBytes(16).toString('base64');
+    // base64url: unambiguous CSP nonce token (no `+`, `/`, or `=` padding).
+    const nonce = randomBytes(16).toString('base64url');
     const asset = (file: string) =>
       webview.asWebviewUri(vscode.Uri.joinPath(this.runtime.extensionUri, 'dist', 'webview', file));
     const csp = [

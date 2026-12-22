@@ -104,8 +104,11 @@ button:disabled {
   flex: 1;
 }
 
+/* No font-size here: the bundled codicon.css rule
+   `.codicon[class*='codicon-'] { font: normal normal normal 16px/1 codicon; }`
+   has higher specificity and always wins, so a `.codicon` font-size would be
+   dead code that misleads the next reader. Icons render at the codicon size. */
 .codicon {
-  font-size: 14px;
   vertical-align: text-bottom;
 }
 
