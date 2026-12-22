@@ -477,13 +477,19 @@ function checkCliInstalled(
   runtime: AlranRuntime,
   actions: AlranActions,
 ): vscode.Disposable[] {
+  // resolveCli() can take a while. If a connection succeeds during that await,
+  // this check's result is stale: applying it would resurrect the "CLI missing"
+  // context (and the install warning) over a working connection.
+  let connectedDuringCheck = false;
   const check = async (): Promise<void> => {
+    connectedDuringCheck = false;
     let missing = false;
     try {
       await runtime.resolveCli();
     } catch (error) {
       missing = error instanceof AlranCliNotFoundError;
     }
+    if (connectedDuringCheck) return;
     void vscode.commands.executeCommand('setContext', 'alran.cliMissing', missing);
     if (!missing || context.globalState.get<boolean>(HIDE_MISSING_CLI_KEY)) return;
     const install = 'Install Alran CLI';
@@ -507,7 +513,9 @@ function checkCliInstalled(
       }
     }),
     runtime.onDidChangeConnection((state) => {
-      if (state.state === 'connected') void vscode.commands.executeCommand('setContext', 'alran.cliMissing', false);
+      if (state.state !== 'connected') return;
+      connectedDuringCheck = true;
+      void vscode.commands.executeCommand('setContext', 'alran.cliMissing', false);
     }),
   ];
 }
