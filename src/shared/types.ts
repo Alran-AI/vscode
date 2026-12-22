@@ -262,6 +262,8 @@ export interface TabView {
   readonly title: string;
   readonly status: SessionStatus;
   readonly isSide?: boolean;
+  /** How the conversation stands when nothing is running: nothing yet, answered, or ended in an error. */
+  readonly outcome?: 'done' | 'failed';
 }
 
 export type ComposerAttachment =

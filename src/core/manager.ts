@@ -54,6 +54,20 @@ const MAX_AUTOMATIC_RESTARTS = 3;
 const STABLE_AFTER_MS = 60_000;
 
 /** Owns the agent process and every open Session attached to it. */
+/** `failed` when the last thing said was an error, `done` when there is a conversation. */
+export function outcomeOf(items: readonly TranscriptItem[]): Pick<TabView, 'outcome'> {
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    const item = items[index];
+    if (!item) continue;
+    if (item.kind === 'notice') {
+      if (item.level === 'error') return { outcome: 'failed' };
+      continue;
+    }
+    return { outcome: 'done' };
+  }
+  return {};
+}
+
 export class SessionManager {
   readonly sessions = new Map<string, SessionController>();
   private agent: AlranAgent | undefined;
@@ -95,6 +109,7 @@ export class SessionManager {
       title: session.displayTitle,
       status: session.meta.status,
       ...(session.meta.isSide ? { isSide: true } : {}),
+      ...outcomeOf(session.model.items),
     }));
   }
 
@@ -230,6 +245,27 @@ export class SessionManager {
       throw error;
     }
     return session;
+  }
+
+  /**
+   * Reopens saved tabs in their order. The saved active one comes to the front, but never over a
+   * chat the person opened or picked while this was still running: the window already looks ready.
+   */
+  async restoreSessions(
+    tabs: readonly { readonly id: string; readonly cwd: string; readonly title?: string }[],
+    activeId: string | undefined,
+    skipped: (id: string, error: unknown) => void,
+  ): Promise<void> {
+    for (const tab of tabs) {
+      try {
+        const activate = tab.id === activeId && this.currentActiveId === undefined;
+        await this.openSession(tab.id, tab.cwd, tab.title, { activate });
+      } catch (error) {
+        if (error instanceof AuthRequiredError) throw error;
+        skipped(tab.id, error);
+      }
+    }
+    if (this.currentActiveId === undefined) this.setActive(this.sessions.keys().next().value);
   }
 
   /** Forks a Session. `side` marks a temporary `/btw` side conversation. */

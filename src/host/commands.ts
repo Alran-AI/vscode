@@ -15,6 +15,7 @@ import {
   textAttachment,
 } from './context';
 import { openChangeDiff } from './diff';
+import { undoAllChanges, undoChange } from './undo';
 import type { AlranRuntime } from './runtime';
 import type { StoreBrowser } from './store';
 import type { AgentsTree, CapabilitiesTree, CapabilityNode, ChangeNode, ChangesTree, SessionNode, SessionsTree } from './trees';
@@ -88,6 +89,10 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
       hub.setDraft('/', false, true);
     },
     'alran.openInEditor': () => hub.openInEditor(),
+    'alran.openInNewWindow': async () => {
+      hub.openInEditor();
+      await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow');
+    },
     // The tabs of the chat, by name: the command palette, links and the status bar open them.
     'alran.changes.focus': () => hub.showPage('changes'),
     'alran.sessions.focus': () => hub.showPage('sessions'),
@@ -205,29 +210,13 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
     'alran.revertChange': async (node: ChangeNode) => {
       const session = runtime.manager.active;
       if (!session) return;
-      const name = vscode.workspace.asRelativePath(node.change.path);
-      const message =
-        node.change.before === null
-          ? `Delete ${name}? Alran created this file.`
-          : `Restore ${name} to its content before this session changed it?`;
-      const confirm = 'Revert';
-      if ((await vscode.window.showWarningMessage(message, { modal: true }, confirm)) !== confirm) return;
-      await session.changes.revert(node.change.path);
+      await undoChange(actions.documents, session, node.change);
       changes.refresh();
     },
     'alran.revertAllChanges': async () => {
       const session = runtime.manager.active;
       if (!session) return;
-      const revertible = session.changes.list().filter((change) => change.before !== undefined);
-      if (revertible.length === 0) return;
-      const confirm = 'Revert All';
-      const choice = await vscode.window.showWarningMessage(
-        `Revert ${String(revertible.length)} file(s) to their content before this session changed them?`,
-        { modal: true },
-        confirm,
-      );
-      if (choice !== confirm) return;
-      for (const change of revertible) await session.changes.revert(change.path);
+      await undoAllChanges(session);
       changes.refresh();
     },
     'alran.clearChanges': () => {

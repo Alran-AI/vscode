@@ -4,10 +4,12 @@ import path from 'node:path';
 import * as vscode from 'vscode';
 
 import { parseSlash } from '../shared/commands';
+import { contentSecurityPolicy } from '../shared/csp';
 import type { HostMessage, QueueOperation, GoalOperation, WebviewMessage } from '../shared/protocol';
 import type { ComposerAttachment, MentionCandidate, TranscriptItem } from '../shared/types';
 import type { FailureAction } from '../shared/errors';
 import type { PanelPage } from '../shared/panels';
+import { DraftBook, type DraftStorage } from '../core/drafts';
 import { locateFile } from '../core/paths';
 import { planTerminalText } from '../core/terminalText';
 import type { AccountService } from './account';
@@ -17,6 +19,7 @@ import { openPermissionPreview, openToolDiff } from './diff';
 import type { PanelHost } from './panels';
 import type { AlranRuntime } from './runtime';
 import type { SlashRouter } from './slash';
+import { buildStartView, type EarlierSession } from './startView';
 
 const ITEM_FLUSH_MS = 33;
 
@@ -45,6 +48,15 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   pluginMentions: () => readonly MentionCandidate[] = () => [];
   private panelHost: PanelHost | undefined;
   private lastBadges = '';
+
+  private drafts: DraftBook | undefined;
+  /** The Session the start screen last offered to resume. */
+  private offered: EarlierSession | undefined;
+
+  /** Set once by activation; without it drafts stay in the view that typed them. */
+  keepDrafts(storage: DraftStorage): void {
+    this.drafts = new DraftBook(storage);
+  }
 
   constructor(private readonly runtime: AlranRuntime) {
     this.disposables.push(
@@ -89,7 +101,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   private sendBadges(): void {
     if (!this.panelHost) return;
     const badges = this.panelHost.badges();
-    const key = `${String(badges.changes)}/${String(badges.agents)}`;
+    const key = `${String(badges.changes)}/${String(badges.agents)}/${String(badges.sessions ?? '')}`;
     if (key === this.lastBadges) return;
     this.lastBadges = key;
     this.broadcast({ type: 'badges', badges });
@@ -125,12 +137,18 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   }
 
   openInEditor(): void {
-    const panel = vscode.window.createWebviewPanel(
-      'alran.chatPanel',
-      'Alran Code',
-      vscode.ViewColumn.Beside,
-      { ...this.webviewOptions(), retainContextWhenHidden: true, enableFindWidget: true },
+    this.adoptPanel(
+      vscode.window.createWebviewPanel('alran.chatPanel', 'Alran Code', vscode.ViewColumn.Beside, {
+        ...this.webviewOptions(),
+        retainContextWhenHidden: true,
+        enableFindWidget: true,
+      }),
     );
+  }
+
+  /** A chat tab, new or one the editor brings back after a window reload. */
+  adoptPanel(panel: vscode.WebviewPanel): void {
+    panel.webview.options = this.webviewOptions();
     panel.iconPath = vscode.Uri.joinPath(this.runtime.extensionUri, 'media', 'icon.png');
     const surface = this.attach(panel.webview, 'panel');
     this.panels.add(panel);
@@ -161,15 +179,9 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     const nonce = randomBytes(16).toString('base64');
     const asset = (file: string) =>
       webview.asWebviewUri(vscode.Uri.joinPath(this.runtime.extensionUri, 'dist', 'webview', file));
-    const csp = [
-      "default-src 'none'",
-      `img-src ${webview.cspSource} data:`,
-      `style-src ${webview.cspSource}`,
-      `font-src ${webview.cspSource}`,
-      `script-src 'nonce-${nonce}'`,
-    ].join('; ');
+    const csp = contentSecurityPolicy(webview.cspSource, nonce);
     return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${/^[\w-]+$/u.test(vscode.env.language) ? vscode.env.language : 'en'}">
 <head>
 <meta charset="UTF-8" />
 <meta http-equiv="Content-Security-Policy" content="${csp}" />
@@ -258,6 +270,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     surface.ready = true;
     const { manager } = this.runtime;
     this.post(surface, { type: 'preferences', preferences: this.runtime.preferences() });
+    if (this.drafts) this.post(surface, { type: 'drafts', drafts: this.drafts.all() });
     this.post(surface, { type: 'connection', connection: manager.connection });
     this.post(surface, {
       type: 'tabs',
@@ -273,7 +286,15 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     if (this.runtime.configuration.get('autoConnect', true)) {
       // Startup failures are shown by the connection card in the webview.
       await this.runtime.startFirstSession();
+      // The earlier sessions are only known once the agent runs.
+      await this.sendStart(surface);
     }
+  }
+
+  private async sendStart(surface: ChatSurface): Promise<void> {
+    const { view, last } = await buildStartView(this.runtime);
+    this.offered = last;
+    this.post(surface, { type: 'start', view });
   }
 
   private async handle(surface: ChatSurface, message: WebviewMessage): Promise<void> {
@@ -288,6 +309,25 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     const { actions } = this;
     const session = this.runtime.manager.active;
     switch (message.type) {
+      case 'draft':
+        this.drafts?.set(message.key, message.draft);
+        for (const other of this.surfaces) {
+          if (other !== surface && other.ready) this.post(other, { type: 'draft', key: message.key, draft: message.draft });
+        }
+        return;
+      case 'startNeeded':
+        await this.sendStart(surface);
+        return;
+      case 'resume': {
+        const offered = this.offered;
+        if (offered?.id === message.id) await actions.openSession(offered.id, offered.cwd, offered.title);
+        return;
+      }
+      case 'editor':
+        await vscode.commands.executeCommand(
+          message.view === 'open-folder' ? 'workbench.action.files.openFolder' : 'workbench.view.scm',
+        );
+        return;
       case 'ready':
         await this.handleReady(surface);
         break;

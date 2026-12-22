@@ -304,20 +304,14 @@ export class AlranRuntime implements vscode.Disposable {
   private async doRestoreTabs(): Promise<void> {
     const saved = this.context.workspaceState.get<PersistedTabs>(OPEN_SESSIONS_KEY);
     if (!saved?.tabs.length) return;
-    for (const tab of saved.tabs) {
-      try {
-        await this.manager.openSession(tab.id, tab.cwd, tab.title);
-      } catch (error) {
-        if (error instanceof AuthRequiredError) {
-          // Retry the whole restore after the user signs in.
-          this.restoring = undefined;
-          throw error;
-        }
-        this.output.warn(`could not reopen session ${tab.id}: ${String(error)}`);
-      }
-    }
-    if (saved.activeId && this.manager.sessions.has(saved.activeId)) {
-      this.manager.setActive(saved.activeId);
+    try {
+      await this.manager.restoreSessions(saved.tabs, saved.activeId, (id, error) =>
+        this.output.warn(`could not reopen session ${id}: ${String(error)}`),
+      );
+    } catch (error) {
+      // Retry the whole restore after the user signs in.
+      this.restoring = undefined;
+      throw error;
     }
   }
 

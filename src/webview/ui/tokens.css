@@ -1,0 +1,328 @@
+/*
+ * The tokens of docs/extension/DESIGN.md. Colours come from the editor's theme; the only colours of
+ * our own are the brand purple and, as a fallback, the status colours of the boards.
+ */
+body {
+  --a-bg: var(--vscode-sideBar-background, var(--vscode-editor-background, #ffffff));
+  --a-fg: var(--vscode-foreground, #0f1017);
+  --a-muted: var(--vscode-descriptionForeground, #6b6c7e);
+  --a-line: color-mix(in srgb, var(--a-fg) 13%, var(--a-bg));
+  --a-fill: color-mix(in srgb, var(--a-fg) 6%, var(--a-bg));
+  --a-fill-strong: color-mix(in srgb, var(--a-fg) 10%, var(--a-bg));
+  --a-hover: var(--vscode-list-hoverBackground, color-mix(in srgb, var(--a-fg) 4%, var(--a-bg)));
+  --a-code: var(--vscode-textCodeBlock-background, color-mix(in srgb, var(--a-fg) 5%, var(--a-bg)));
+  --a-field: var(--vscode-input-background, var(--a-bg));
+
+  --a-accent: #6d3fd0;
+  --a-accent-strong: #5e33bd;
+  --a-on-accent: #ffffff;
+  --a-accent-text: #6d3fd0;
+  --a-focus: var(--a-accent);
+  --a-tint: color-mix(in srgb, var(--a-accent) 12%, var(--a-bg));
+  --a-tint-ring: color-mix(in srgb, var(--a-accent) 26%, var(--a-bg));
+
+  --a-ok: var(--vscode-testing-iconPassed, #1a9e5c);
+  --a-warn: var(--vscode-editorWarning-foreground, #d98a00);
+  --a-err: var(--vscode-errorForeground, #d13b3b);
+  --a-idle: #9a9bab;
+  --a-added: var(--vscode-diffEditor-insertedLineBackground, rgba(26, 158, 92, 0.18));
+  --a-removed: var(--vscode-diffEditor-removedLineBackground, rgba(209, 59, 59, 0.18));
+
+  /* Code colours for themes that do not give them. */
+  --a-code-keyword: #0000ff;
+  --a-code-string: #a31515;
+  --a-code-number: #098658;
+  --a-code-function: #795e26;
+  --a-code-type: #267f99;
+  --a-code-variable: #001080;
+
+  --a-mono: var(--vscode-editor-font-family, ui-monospace, monospace);
+  --a-size: var(--vscode-font-size, 13px);
+  --a-text-xs: calc(var(--a-size) * 0.846);
+  --a-text-s: calc(var(--a-size) * 0.885);
+  --a-text-m: calc(var(--a-size) * 0.962);
+  --a-text-l: calc(var(--a-size) * 1.038);
+  --a-text-title: calc(var(--a-size) * 1.154);
+  --a-text-hero: calc(var(--a-size) * 1.462);
+
+  --a-r-chip: 6px;
+  --a-r-small: 7px;
+  --a-r: 8px;
+  --a-r-card: 10px;
+  --a-r-notice: 12px;
+  --a-r-composer: 14px;
+
+  --a-control: 28px;
+  --a-control-s: 24px;
+}
+
+body.vscode-dark,
+body.vscode-high-contrast {
+  --a-code-keyword: #569cd6;
+  --a-code-string: #ce9178;
+  --a-code-number: #b5cea8;
+  --a-code-function: #dcdcaa;
+  --a-code-type: #4ec9b0;
+  --a-code-variable: #9cdcfe;
+}
+
+body.vscode-dark {
+  --a-accent-text: #b79cff;
+  --a-focus: #b79cff;
+  --a-idle: #6f7080;
+}
+
+/* High contrast: lines replace tints, the theme's contrast colours carry focus and selection. */
+body.vscode-high-contrast,
+body.vscode-high-contrast-light {
+  --a-line: var(--vscode-contrastBorder, var(--a-fg));
+  --a-fill: transparent;
+  --a-fill-strong: transparent;
+  --a-tint: transparent;
+  --a-tint-ring: var(--vscode-contrastActiveBorder, var(--a-fg));
+  --a-muted: var(--a-fg);
+  --a-idle: var(--a-fg);
+  --a-focus: var(--vscode-contrastActiveBorder, var(--vscode-focusBorder, var(--a-fg)));
+  --a-accent: var(--vscode-button-background, #000000);
+  --a-accent-strong: var(--vscode-button-hoverBackground, var(--a-accent));
+  --a-on-accent: var(--vscode-button-foreground, #ffffff);
+  --a-accent-text: var(--vscode-textLink-foreground, var(--a-fg));
+}
+
+/* An editor tab sits on the editor's background, not the side bar's. */
+body[data-surface='panel'] {
+  --a-bg: var(--vscode-editor-background, #ffffff);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--vscode-font-family);
+  font-size: var(--a-size);
+  color: var(--a-fg);
+  background: var(--a-bg);
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--a-focus);
+  outline-offset: 1px;
+}
+
+.a-icon {
+  flex: none;
+}
+
+/* Markers */
+
+.a-marker {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: var(--a-idle);
+}
+
+.a-marker.size-8 {
+  width: 8px;
+  height: 8px;
+}
+
+.a-marker.done {
+  background: var(--a-ok);
+}
+
+.a-marker.failed {
+  background: var(--a-err);
+}
+
+.a-marker.attention {
+  background: var(--a-warn);
+}
+
+.a-marker.detached {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--a-idle);
+}
+
+.a-grid {
+  display: inline-grid;
+  flex: none;
+  grid-template-columns: 3px 3px;
+  gap: 2px;
+}
+
+.a-grid.size-8 {
+  grid-template-columns: 4px 4px;
+}
+
+.a-grid i {
+  width: 3px;
+  height: 3px;
+  background: var(--a-accent-text);
+}
+
+.a-grid.size-8 i {
+  width: 4px;
+  height: 4px;
+}
+
+/* Three lit pixels and a hollow one, stepping round the square. */
+.a-grid i {
+  animation: a-step 1.2s steps(1) infinite;
+}
+
+.a-grid i:nth-child(1) { animation-delay: 0s; }
+.a-grid i:nth-child(2) { animation-delay: -0.9s; }
+.a-grid i:nth-child(4) { animation-delay: -0.6s; }
+.a-grid i:nth-child(3) { animation-delay: -0.3s; }
+
+@keyframes a-step {
+  0% { opacity: 1; box-shadow: none; }
+  25% { opacity: 0.3; }
+  50% { opacity: 0.6; }
+  75% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a-grid i {
+    animation: none;
+  }
+
+  .a-grid i:nth-child(2) { opacity: 0.6; }
+  .a-grid i:nth-child(3) { opacity: 0.3; }
+  .a-grid i:nth-child(4) { opacity: 0.3; }
+}
+
+/* Controls */
+
+.a-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--a-control);
+  padding: 0 11px;
+  border-radius: var(--a-r);
+  font-size: var(--a-text-m);
+  font-weight: 500;
+  background: var(--a-fill);
+  color: var(--a-fg);
+  white-space: nowrap;
+}
+
+.a-button:hover:not(:disabled) {
+  background: var(--a-fill-strong);
+}
+
+.a-button.primary {
+  background: var(--a-accent);
+  color: var(--a-on-accent);
+}
+
+.a-button.primary:hover:not(:disabled) {
+  background: var(--a-accent-strong);
+}
+
+.a-button.danger {
+  background: transparent;
+  color: var(--a-err);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a-err) 30%, transparent);
+}
+
+.a-button.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--a-err) 8%, transparent);
+}
+
+body.vscode-high-contrast .a-button,
+body.vscode-high-contrast-light .a-button {
+  border: 1px solid var(--a-line);
+}
+
+body.vscode-high-contrast .a-button.primary,
+body.vscode-high-contrast-light .a-button.primary {
+  background: var(--a-accent);
+  border-color: var(--a-tint-ring);
+}
+
+.a-link {
+  color: var(--a-accent-text);
+  font-size: var(--a-text-m);
+}
+
+.a-link:hover {
+  text-decoration: underline;
+}
+
+.a-iconbutton {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--a-control);
+  height: var(--a-control);
+  border-radius: var(--a-r);
+  color: var(--a-muted);
+}
+
+.a-iconbutton:hover:not(:disabled) {
+  background: var(--a-fill);
+  color: var(--a-fg);
+}
+
+.a-iconbutton:active:not(:disabled) {
+  background: var(--a-fill-strong);
+}
+
+.a-count {
+  font-family: var(--a-mono);
+  font-size: calc(var(--a-size) * 0.808);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: var(--a-r-chip);
+  background: var(--a-fill);
+  color: var(--a-muted);
+}
+
+.a-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px 0;
+  font-size: var(--a-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--a-muted);
+}
+
+.a-section > :last-child:not(:first-child) {
+  margin-left: auto;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}

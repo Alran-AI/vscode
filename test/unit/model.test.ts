@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cleanUserText, describeTool, parseToolOutput, SessionModel, stripSystemReminders } from '../../src/shared/model';
+import { cleanUserText, decisionOf, describeTool, parseToolOutput, SessionModel, stripSystemReminders, toolParts } from '../../src/shared/model';
 import type { SessionMeta, ToolItem } from '../../src/shared/types';
 
 function createModel(): SessionModel {
@@ -154,5 +154,36 @@ describe('tool helpers', () => {
   it('parses created files from a write result', () => {
     expect(parseToolOutput({ content: [], details: { created: true } }).created).toBe(true);
     expect(parseToolOutput('plain')).toEqual({ text: 'plain' });
+  });
+});
+
+describe('tool lines', () => {
+  const base = { title: '', locations: [] as string[] };
+
+  it('separates what was done from what it was done on', () => {
+    expect(toolParts({ ...base, name: 'edit', input: { file_path: '/a/b/c/d/e.ts' } })).toEqual({ verb: 'edit', target: '…/d/e.ts' });
+    expect(toolParts({ ...base, name: 'bash', input: { command: 'npm test', description: 'Run the tests' } })).toEqual({
+      verb: 'run',
+      target: 'npm test',
+    });
+    expect(toolParts({ ...base, name: 'glob', input: { pattern: '**/*.ts' } })).toEqual({ verb: 'find', target: '**/*.ts' });
+    expect(toolParts({ ...base, name: 'mcp_thing', title: 'Look up docs', input: {} })).toEqual({ verb: 'other', target: 'Look up docs' });
+  });
+});
+
+describe('how a request was settled', () => {
+  const options = [
+    { name: 'Allow', kind: 'allow_once' },
+    { name: 'Always', kind: 'allow_always' },
+    { name: 'Deny', kind: 'reject_once' },
+  ];
+
+  it('is read from the chosen option or from why none was chosen', () => {
+    expect(decisionOf({ resolution: 'Allow', options })).toBe('allowed');
+    expect(decisionOf({ resolution: 'Always', options })).toBe('always');
+    expect(decisionOf({ resolution: 'Deny', options })).toBe('rejected');
+    expect(decisionOf({ resolution: 'Answered' })).toBe('answered');
+    expect(decisionOf({ resolution: 'Session closed', options })).toBe('ended');
+    expect(decisionOf({ resolution: 'something new', options })).toBeUndefined();
   });
 });

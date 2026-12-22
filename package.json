@@ -53,7 +53,8 @@
   },
   "main": "./dist/extension.cjs",
   "activationEvents": [
-    "onStartupFinished"
+    "onStartupFinished",
+    "onWebviewPanel:alran.chatPanel"
   ],
   "contributes": {
     "viewsContainers": {
@@ -70,7 +71,7 @@
         {
           "type": "webview",
           "id": "alran.chat",
-          "name": "Chat",
+          "name": "Alran Code",
           "icon": "media/activitybar.svg",
           "contextualTitle": "Alran Code"
         }
@@ -94,6 +95,11 @@
         "title": "Open Chat in Editor",
         "category": "Alran",
         "icon": "$(empty-window)"
+      },
+      {
+        "command": "alran.openInNewWindow",
+        "title": "Open Chat in New Window",
+        "category": "Alran"
       },
       {
         "command": "alran.changes.focus",
@@ -738,43 +744,6 @@
           "when": "false"
         }
       ],
-      "view/title": [
-        {
-          "command": "alran.newSession",
-          "when": "view == alran.chat",
-          "group": "navigation@1"
-        },
-        {
-          "command": "alran.resumeSession",
-          "when": "view == alran.chat",
-          "group": "navigation@2"
-        },
-        {
-          "command": "alran.openInEditor",
-          "when": "view == alran.chat",
-          "group": "navigation@3"
-        },
-        {
-          "command": "alran.openSettings",
-          "when": "view == alran.chat",
-          "group": "1_more"
-        },
-        {
-          "command": "alran.restartAgent",
-          "when": "view == alran.chat",
-          "group": "1_more"
-        },
-        {
-          "command": "alran.openTui",
-          "when": "view == alran.chat",
-          "group": "1_more"
-        },
-        {
-          "command": "alran.showLogs",
-          "when": "view == alran.chat",
-          "group": "1_more"
-        }
-      ],
       "editor/context": [
         {
           "command": "alran.addSelection",
@@ -1080,7 +1049,9 @@
     "ci:typecheck": "pnpm run typecheck",
     "ci:test": "pnpm run test:unit",
     "ci:build": "pnpm run build",
-    "ci:check": "pnpm run --if-present ci:lint && pnpm run --if-present ci:typecheck && pnpm run --if-present ci:test && pnpm run --if-present ci:build"
+    "ci:check": "pnpm run --if-present ci:lint && pnpm run --if-present ci:typecheck && pnpm run --if-present ci:test && pnpm run --if-present ci:build",
+    "test:walkthrough": "node esbuild.mjs && node test/ui/walkthrough.mjs",
+    "test:gallery": "node esbuild.mjs && node test/ui/gallery/shoot.mjs"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "1.3.0",
@@ -1097,6 +1068,7 @@
     "@vscode/vsce": "4.1.0",
     "esbuild": "0.28.2",
     "jsdom": "^31.3.0",
+    "playwright-core": "1.63.0",
     "typescript": "5.9.3",
     "vitest": "4.1.11"
   },

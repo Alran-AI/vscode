@@ -509,6 +509,61 @@ export function describeTool(item: Pick<ToolItem, 'name' | 'title' | 'input' | '
   }
 }
 
+/** A tool line in two parts: what was done, and on what (a path, pattern or command). */
+export interface ToolParts {
+  readonly verb: 'read' | 'write' | 'edit' | 'run' | 'search' | 'find' | 'skill' | 'other';
+  readonly target: string;
+}
+
+export function toolParts(item: Pick<ToolItem, 'name' | 'title' | 'input' | 'locations'>): ToolParts {
+  const input = isRecord(item.input) ? item.input : {};
+  const path = firstString(input.file_path, input.path, input.filePath, item.locations[0]);
+  const shortPath = path ? shortenPath(path) : '';
+  switch (item.name.toLowerCase()) {
+    case 'read':
+      return { verb: 'read', target: shortPath };
+    case 'write':
+      return { verb: 'write', target: shortPath };
+    case 'edit':
+    case 'multi_edit':
+      return { verb: 'edit', target: shortPath };
+    case 'bash':
+      return { verb: 'run', target: firstString(input.command, input.description) ?? '' };
+    case 'grep':
+      return { verb: 'search', target: firstString(input.pattern) ?? '' };
+    case 'glob':
+      return { verb: 'find', target: firstString(input.pattern) ?? '' };
+    case 'skill':
+      return { verb: 'skill', target: firstString(input.name, input.skill) ?? '' };
+    default:
+      return { verb: 'other', target: describeTool(item) };
+  }
+}
+
+/**
+ * How a request was settled, from what was recorded: the name of the chosen option, or why none was
+ * chosen. `undefined` when it is something else, which is then shown as it is.
+ */
+export function decisionOf(item: {
+  readonly resolution?: string;
+  readonly options?: readonly { readonly name: string; readonly kind: string }[];
+}): 'allowed' | 'always' | 'rejected' | 'answered' | 'dismissed' | 'ended' | undefined {
+  const chosen = item.options?.find((option) => option.name === item.resolution);
+  if (chosen) return chosen.kind === 'allow_once' ? 'allowed' : chosen.kind === 'allow_always' ? 'always' : 'rejected';
+  switch (item.resolution) {
+    case 'Answered':
+      return 'answered';
+    case 'Dismissed':
+      return 'dismissed';
+    case 'No longer needed':
+    case 'Agent stopped':
+    case 'Session closed':
+      return 'ended';
+    default:
+      return undefined;
+  }
+}
+
 export function shortenPath(path: string, segments = 2): string {
   const parts = path.split(/[\\/]/u).filter(Boolean);
   return parts.length <= segments ? path : `…/${parts.slice(-segments).join('/')}`;

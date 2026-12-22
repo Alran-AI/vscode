@@ -1,88 +1,11 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 
 import type { PanelAction, PanelPage, PanelRow, PanelView } from '../../shared/panels';
+import { SECTIONS } from '../frame/SectionNav';
+import { t } from '../i18n';
 import { post } from '../store';
 import { DiffStatBadge } from './Diff';
-import { Icon } from './Transcript';
-
-/** What the Chat tab shows about the conversations: nothing, working, or waiting for the person. */
-export type ChatActivity = 'idle' | 'working' | 'waiting';
-
-interface NavEntry {
-  readonly page: PanelPage | 'chat';
-  readonly label: string;
-  readonly icon: string;
-}
-
-const NAV: readonly NavEntry[] = [
-  { page: 'chat', label: 'Chat', icon: 'comment-discussion' },
-  { page: 'sessions', label: 'Sessions', icon: 'history' },
-  { page: 'changes', label: 'Changes', icon: 'diff' },
-  { page: 'agents', label: 'Agents', icon: 'organization' },
-  { page: 'capabilities', label: 'Capabilities', icon: 'extensions' },
-  { page: 'account', label: 'Account', icon: 'account' },
-];
-
-/** The way between the chat and the pages next to it. Icons only when the bar is narrow. */
-export function PageNav({
-  page,
-  badges,
-  activity = 'idle',
-  onOpen,
-}: {
-  readonly page: PanelPage | 'chat';
-  readonly badges: { readonly changes: number; readonly agents: number };
-  readonly activity?: ChatActivity;
-  readonly onOpen: (page: PanelPage | 'chat') => void;
-}) {
-  const bar = useRef<HTMLElement>(null);
-  // Arrow keys move between the tabs, Home and End jump to the ends; only the open tab is in the tab order.
-  const onKeyDown = (event: KeyboardEvent) => {
-    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
-    if (!keys.includes(event.key)) return;
-    const current = NAV.findIndex((entry) => entry.page === page);
-    const next =
-      event.key === 'Home'
-        ? 0
-        : event.key === 'End'
-          ? NAV.length - 1
-          : (current + (event.key === 'ArrowRight' ? 1 : -1) + NAV.length) % NAV.length;
-    const target = NAV[next];
-    if (!target) return;
-    event.preventDefault();
-    onOpen(target.page);
-    // Every tab is always in the bar, so focus can move at once; it follows the page that opened.
-    bar.current?.querySelector<HTMLElement>(`[data-page="${target.page}"]`)?.focus();
-  };
-  return (
-    <nav class="page-nav" role="tablist" aria-label="Alran Code" ref={bar} onKeyDown={onKeyDown}>
-      {NAV.map((entry) => {
-        const count = entry.page === 'changes' ? badges.changes : entry.page === 'agents' ? badges.agents : 0;
-        const status = entry.page === 'chat' ? activity : 'idle';
-        const hint =
-          status === 'waiting' ? `${entry.label}: Alran is waiting for you` : status === 'working' ? `${entry.label}: Alran is working` : entry.label;
-        return (
-          <button
-            key={entry.page}
-            data-page={entry.page}
-            class={`nav-button${entry.page === page ? ' active' : ''}`}
-            role="tab"
-            aria-selected={entry.page === page}
-            tabIndex={entry.page === page ? 0 : -1}
-            title={hint}
-            aria-label={hint}
-            onClick={() => onOpen(entry.page)}
-          >
-            <Icon name={entry.icon} />
-            <span class="nav-label">{entry.label}</span>
-            {status !== 'idle' ? <span class={`nav-dot ${status}`} aria-hidden="true" /> : null}
-            {count > 0 ? <span class="nav-badge">{count > 99 ? '99+' : count}</span> : null}
-          </button>
-        );
-      })}
-    </nav>
-  );
-}
+import { Icon } from './Codicon';
 
 function iconName(icon: string | undefined, fallback: string): { name: string; spin: boolean } {
   const raw = icon ?? fallback;
@@ -264,7 +187,7 @@ function Skeleton() {
 
 /** One page next to the chat: a header with its buttons, and its rows. */
 export function PagePanel({ page, view }: { readonly page: PanelPage; readonly view: PanelView | undefined }) {
-  const title = NAV.find((entry) => entry.page === page)?.label ?? page;
+  const title = t(SECTIONS.find((entry) => entry.page === page)?.label ?? 'nav.chat');
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
   const total = useMemo(() => (view ? countRows(view.rows) : 0), [view]);
