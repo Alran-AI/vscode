@@ -10,6 +10,8 @@ A new interface in the chat view. The engine behind it is unchanged.
 - What you were looking at survives a window reload: page, conversation, half-written message, scroll position and opened details. Half-written messages show in the sidebar and in editor tabs alike.
 - **Undo keeps your own edits.** Undoing Alran's changes to a file no longer overwrites what you changed afterwards; where both changed the same lines, you are asked first.
 - The interface speaks German when the editor does (the parts rebuilt so far).
+- Sign-in, installation and startup problems, the queue and the Goal bar are rebuilt in the same style.
+- A chat opened right after a reload stays in front while earlier sessions are still being reopened.
 
 ### Added
 
