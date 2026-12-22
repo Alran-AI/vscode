@@ -156,6 +156,7 @@ function Row({
             class="row-twisty"
             aria-label={open ? 'Collapse' : 'Expand'}
             aria-expanded={open}
+            disabled={forceOpen}
             onClick={() => setOpen(!open)}
           >
             <Icon name={open ? 'chevron-down' : 'chevron-right'} />
@@ -229,7 +230,12 @@ function onRowKeys(event: KeyboardEvent): void {
   if (!target.closest('.row-main, .row-twisty')) return;
   const container = event.currentTarget as HTMLElement;
   const stops = [...container.querySelectorAll<HTMLElement>('.row-main:not(:disabled)')];
-  const index = stops.indexOf(target.closest<HTMLElement>('.row-main') ?? target);
+  // The twisty is its own tab stop, so focus can sit outside a `.row-main`;
+  // resolve the owning row instead of indexing with the twisty itself, which
+  // would miss (index -1) and send ArrowDown/ArrowUp back to the first row.
+  const row = target.closest<HTMLElement>('.page-row');
+  const main = row?.querySelector<HTMLElement>('.row-main') ?? null;
+  const index = stops.indexOf(target.closest<HTMLElement>('.row-main') ?? main ?? target);
   const focus = (position: number) => {
     event.preventDefault();
     stops[Math.max(0, Math.min(stops.length - 1, position))]?.focus();

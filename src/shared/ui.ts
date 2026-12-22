@@ -160,15 +160,25 @@ const WAVE_PART_OTHER: WavePartPresentation = { done: 'Ran', running: 'Running',
 /**
  * The wave's single muted summary: one part per kind of work, in first-appearance order
  * (`Read 2 files · Ran 1 command`). A kind that is still running uses its running verb. Failed
- * calls never fold into the summary; each gets its own red line.
+ * calls never fold into the summary; each gets its own red line. When every call failed there
+ * is nothing to fold, and the header would render with no text at all, so it falls back to a
+ * failure count instead of an empty label.
  */
 export function describeWave(tools: readonly ToolItem[]): string {
   const parts = new Map<string, ToolItem[]>();
+  let failed = 0;
   for (const tool of tools) {
-    if (tool.status === 'failed') continue;
+    if (tool.status === 'failed') {
+      failed += 1;
+      continue;
+    }
     const part = parts.get(tool.toolKind);
     if (part) part.push(tool);
     else parts.set(tool.toolKind, [tool]);
+  }
+  if (parts.size === 0) {
+    if (failed === 0) return '';
+    return `Failed ${String(failed)} ${failed === 1 ? 'call' : 'calls'}`;
   }
   return [...parts.entries()]
     .map(([kind, partTools]) => {

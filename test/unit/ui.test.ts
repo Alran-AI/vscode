@@ -156,6 +156,14 @@ describe('describeWave', () => {
       'Running 1 command',
     );
   });
+
+  it('falls back to a failure count when every call failed, so the header is not blank', () => {
+    expect(describeWave([tool('a', 'execute', { status: 'failed' })])).toBe('Failed 1 call');
+    expect(describeWave([tool('a', 'execute', { status: 'failed' }), tool('b', 'read', { status: 'failed' })])).toBe(
+      'Failed 2 calls',
+    );
+    expect(describeWave([])).toBe('');
+  });
 });
 
 describe('waveDiffStat', () => {
