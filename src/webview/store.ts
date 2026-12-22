@@ -1,3 +1,4 @@
+import type { ChangesView } from '../shared/changesView';
 import { useEffect, useState } from 'preact/hooks';
 
 import type { StartView } from '../shared/start';
@@ -49,6 +50,8 @@ export interface ChatState {
   /** The data of the open page; a page that has not arrived yet shows as loading. */
   panel?: PanelView;
   badges: PanelBadges;
+  /** What the Changes page shows, once it was asked for. */
+  changes?: ChangesView;
   /**
    * What is shown was remembered from before a reload and the host has not sent the conversation
    * yet. An empty answer from a host that is still starting does not wipe it.
@@ -357,6 +360,9 @@ export function handleHostMessage(message: HostMessage): void {
     case 'panel':
       // A late answer for a page the person already left is dropped.
       if (message.view.page === state.page) update({ panel: message.view });
+      break;
+    case 'changes':
+      update({ changes: message.view });
       break;
     case 'badges':
       update({ badges: message.badges });

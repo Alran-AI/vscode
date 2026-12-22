@@ -434,9 +434,11 @@ export function Composer({
     ? t('composer.connect')
     : busy
       ? t(busyAction === 'steer' ? 'composer.steer' : 'composer.queue')
-      : preferences.sendShortcut === 'ctrlEnter'
-        ? t('composer.askShortcut', { key: `${modifier}+Enter` })
-        : t('composer.ask');
+      : currentPage() === 'changes'
+        ? t('composer.askChanges')
+        : preferences.sendShortcut === 'ctrlEnter'
+          ? t('composer.askShortcut', { key: `${modifier}+Enter` })
+          : t('composer.ask');
   const sendLabel = busy ? t(busyAction === 'steer' ? 'composer.sendSteer' : 'composer.sendQueue') : t('composer.send');
   const contextTitle = usage
     ? t('composer.context', { used: usage.used.toLocaleString(), size: usage.size.toLocaleString() })

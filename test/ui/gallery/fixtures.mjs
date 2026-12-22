@@ -138,6 +138,30 @@ export const STATES = {
     { type: 'tabs', tabs: [] },
     { type: 'snapshot', snapshot: null },
   ],
+  changes: [
+    ...base,
+    tabs('idle', 'done'),
+    { type: 'snapshot', snapshot: { meta: meta(), items: conversation } },
+    { type: 'badges', badges: { sessions: 12, changes: 3, agents: 0 } },
+    { type: 'showPage', page: 'changes' },
+    {
+      type: 'changes',
+      view: {
+        branch: 'fix/parser-off-by-one',
+        files: [
+          {
+            path: '/work/demo/src/parser.ts', name: 'parser.ts', folder: 'src/', kind: 'modified', stat: { added: 3, removed: 2 }, canUndo: true, byBlock: true, hidden: 0,
+            blocks: [
+              { id: 'b1', lines: [{ type: 'context', text: 'export function parse(rows: string[]) {' }, { type: 'remove', text: '  for (let i = 1; i < rows.length; i += 1) {' }, { type: 'add', text: '  for (let i = 0; i < rows.length; i += 1) {' }, { type: 'context', text: '    out.push(split(rows[i]));' }] },
+              { id: 'b2', lines: [{ type: 'context', text: '  }' }, { type: 'remove', text: '  return out;' }, { type: 'add', text: '  return out.filter(Boolean);' }, { type: 'add', text: '  // Empty rows carry nothing.' }, { type: 'context', text: '}' }] },
+            ],
+          },
+          { path: '/work/demo/test/unit/parser-invariant.test.ts', name: 'parser-invariant.test.ts', folder: 'test/unit/', kind: 'added', stat: { added: 62, removed: 0 }, canUndo: true, byBlock: false, hidden: 0, blocks: [] },
+          { path: '/work/demo/vitest-suites.json', name: 'vitest-suites.json', folder: '', kind: 'modified', canUndo: false, byBlock: false, hidden: 0, blocks: [] },
+        ],
+      },
+    },
+  ],
   signIn: [
     { type: 'preferences', preferences },
     { type: 'connection', connection: { state: 'auth-required' } },

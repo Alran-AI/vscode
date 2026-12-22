@@ -1,10 +1,7 @@
-import { readFile, stat } from 'node:fs/promises';
 
 import * as vscode from 'vscode';
 
-import type { FileChange } from '../core/changes';
 import type { PanelAction, PanelBadges, PanelPage, PanelRow, PanelView } from '../shared/panels';
-import { textStat } from '../shared/ui';
 import type { AccountService } from './account';
 import type { AlranRuntime } from './runtime';
 import type { AccountTree, AgentsTree, CapabilitiesTree, ChangesTree, SessionsTree } from './trees';
@@ -31,22 +28,6 @@ interface Source {
 const MAX_DEPTH = 3;
 
 /** A file bigger than this is not read to count lines. */
-const MAX_STAT_BYTES = 512 * 1024;
-
-/** Lines added and removed in a file a session changed, from what it was before to what it is now. */
-async function changeStat(change: FileChange): Promise<PanelRow['stat']> {
-  if (change.before === undefined) return undefined;
-  let after = '';
-  try {
-    if ((await stat(change.path)).size > MAX_STAT_BYTES) return undefined;
-    after = await readFile(change.path, 'utf8');
-  } catch {
-    // The file is gone: everything that was in it was removed.
-  }
-  const before = change.before ?? '';
-  if (before.length > MAX_STAT_BYTES || before.includes('\0') || after.includes('\0')) return undefined;
-  return textStat(before, after);
-}
 
 /** The items among the rows: a group heading is not one, only what is inside it. */
 function countItems(rows: readonly PanelRow[]): number {
@@ -64,7 +45,6 @@ const ROW_ACTIONS: Readonly<Record<string, readonly (readonly [string, string, s
     ['alran.forkSession', 'repo-forked', 'Fork this session'],
     ['alran.closeSession', 'close', 'Close this session tab'],
   ],
-  change: [['alran.revertChange', 'discard', 'Undo this file']],
   'plugin.available': [['alran.pluginInstall', 'cloud-download', 'Install']],
   'plugin.enabled': [
     ['alran.pluginDisable', 'circle-slash', 'Disable'],
@@ -343,7 +323,6 @@ export class PanelHost implements vscode.Disposable {
     const description = typeof item.description === 'string' ? item.description : undefined;
     const tooltip = typeof item.tooltip === 'string' ? item.tooltip : item.tooltip?.value;
     const note = !clickable && actions.length === 0 && icon === 'info' && !collapsible;
-    const lines = page === 'changes' && isChangeNode(node) ? await changeStat(node.change) : undefined;
     return {
       id,
       label,
@@ -355,7 +334,6 @@ export class PanelHost implements vscode.Disposable {
       ...(children ? { children } : {}),
       ...(group ? { group: true } : {}),
       ...(note ? { note: true } : {}),
-      ...(lines ? { stat: lines } : {}),
     };
   }
 
@@ -382,7 +360,6 @@ function argsFor(command: string, node: unknown): readonly unknown[] {
   switch (command) {
     case 'alran.forkSession':
     case 'alran.closeSession':
-    case 'alran.revertChange':
     case 'alran.pluginInstall':
     case 'alran.pluginUninstall':
     case 'alran.pluginEnable':
@@ -393,10 +370,6 @@ function argsFor(command: string, node: unknown): readonly unknown[] {
     default:
       return [];
   }
-}
-
-function isChangeNode(node: unknown): node is { readonly kind: 'change'; readonly change: FileChange } {
-  return typeof node === 'object' && node !== null && (node as { kind?: unknown }).kind === 'change';
 }
 
 function labelOf(item: vscode.TreeItem): string {

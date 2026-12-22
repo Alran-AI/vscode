@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { ChangeTracker, isInterestingPath, proposedEdit } from '../../src/core/changes';
+import { changeBlocks } from '../../src/shared/patch';
 import type { ToolItem } from '../../src/shared/types';
 
 describe('ChangeTracker', () => {
@@ -160,5 +161,109 @@ describe('ChangeTracker', () => {
     expect(isInterestingPath('/w/src/a.ts')).toBe(true);
     expect(isInterestingPath('/w/node_modules/a.js')).toBe(false);
     expect(isInterestingPath('C:\\w\\.git\\HEAD')).toBe(false);
+  });
+});
+
+describe('keeping and undoing single blocks', () => {
+  let root: string;
+  let file: string;
+  let tracker: ChangeTracker;
+  const lines = (...values: string[]) => `${values.join('\n')}\n`;
+  const BEFORE = lines('one', 'two', 'three', 'four', 'five', 'six', 'seven');
+  const AFTER = lines('one', 'TWO', 'three', 'four', 'five', 'SIX', 'seven');
+  const edit = (): ToolItem => ({
+    kind: 'tool',
+    id: 't1',
+    name: 'edit',
+    title: 'edit',
+    toolKind: 'edit',
+    status: 'in_progress',
+    blocks: [],
+    locations: [file],
+    timestamp: 0,
+  });
+  const read = () => readFileSync(file, 'utf8');
+  const blocks = () => {
+    const change = tracker.get(file)!;
+    return changeBlocks(change.before as string, change.after as string);
+  };
+
+  beforeEach(async () => {
+    root = mkdtempSync(path.join(tmpdir(), 'alran-blocks-'));
+    file = path.join(root, 'a.txt');
+    tracker = new ChangeTracker();
+    writeFileSync(file, BEFORE);
+    await tracker.observeTool(edit());
+    writeFileSync(file, AFTER);
+    await tracker.observeTool({ ...edit(), status: 'completed' });
+  });
+
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it('lists each run of changed lines', () => {
+    expect(blocks().map(({ oldStart, newStart, removed, added }) => ({ oldStart, newStart, removed, added }))).toEqual([
+      { oldStart: 1, newStart: 1, removed: ['two'], added: ['TWO'] },
+      { oldStart: 5, newStart: 5, removed: ['six'], added: ['SIX'] },
+    ]);
+  });
+
+  it('undoes one block and leaves the other', async () => {
+    expect(await tracker.revert(file, { block: blocks()[0]!.id })).toBe('reverted');
+    expect(read()).toBe(lines('one', 'two', 'three', 'four', 'five', 'SIX', 'seven'));
+    expect(blocks()).toHaveLength(1);
+    await tracker.revert(file);
+    expect(read()).toBe(BEFORE);
+  });
+
+  it('keeps one block, so that undoing the file takes back only the other', async () => {
+    expect(tracker.keep(file, blocks()[0]!.id)).toBe('kept');
+    await tracker.revert(file);
+    expect(read()).toBe(lines('one', 'TWO', 'three', 'four', 'five', 'six', 'seven'));
+  });
+
+  it('drops the file once every block is kept', () => {
+    tracker.keep(file, blocks()[0]!.id);
+    tracker.keep(file, blocks()[0]!.id);
+    expect(tracker.list()).toEqual([]);
+  });
+
+  it('keeps the person’s own edits when undoing a block', async () => {
+    writeFileSync(file, `${AFTER}mine\n`);
+    expect(await tracker.revert(file, { block: blocks()[1]!.id })).toBe('reverted');
+    expect(read()).toBe(`${lines('one', 'TWO', 'three', 'four', 'five', 'six', 'seven')}mine\n`);
+  });
+
+  it('writes nothing when the person changed the lines of the block', async () => {
+    const mine = AFTER.replace('TWO', 'my two');
+    writeFileSync(file, mine);
+    expect(await tracker.revert(file, { block: blocks()[0]!.id })).toBe('conflict');
+    expect(read()).toBe(mine);
+  });
+
+  it('says so when the block is gone', async () => {
+    const [first] = blocks();
+    await tracker.revert(file, { block: first!.id });
+    expect(await tracker.revert(file, { block: first!.id })).toBe('stale');
+    expect(tracker.keep(file, first!.id)).toBe('stale');
+  });
+
+  it('does not list a kept file again on a late update of the same call', async () => {
+    tracker.keep(file);
+    await tracker.observeTool({ ...edit(), status: 'completed' });
+    expect(tracker.list()).toEqual([]);
+  });
+
+  it('can still undo after being saved and restored', async () => {
+    const reloaded = new ChangeTracker();
+    reloaded.restore(tracker.serialize());
+    expect(await reloaded.revert(file)).toBe('reverted');
+    expect(read()).toBe(BEFORE);
+  });
+
+  it('ignores a saved list it cannot read', () => {
+    const reloaded = new ChangeTracker();
+    reloaded.restore('not json');
+    reloaded.restore('{"version":99}');
+    expect(reloaded.list()).toEqual([]);
   });
 });

@@ -9,17 +9,20 @@ import type { HostMessage, QueueOperation, GoalOperation, WebviewMessage } from 
 import type { ComposerAttachment, MentionCandidate, TranscriptItem } from '../shared/types';
 import type { FailureAction } from '../shared/errors';
 import type { PanelPage } from '../shared/panels';
+import type { ChangesView } from '../shared/changesView';
+import { changedFile } from '../core/changesView';
 import { DraftBook, type DraftStorage } from '../core/drafts';
 import { locateFile } from '../core/paths';
 import { planTerminalText } from '../core/terminalText';
 import type { AccountService } from './account';
 import type { AlranActions } from './actions';
 import { attachmentsFromUris, fileAttachment, findFileMentions, relativeLabel } from './context';
-import { openPermissionPreview, openToolDiff } from './diff';
+import { openChangeDiff, openPermissionPreview, openToolDiff } from './diff';
 import type { PanelHost } from './panels';
 import type { AlranRuntime } from './runtime';
 import type { SlashRouter } from './slash';
-import { buildStartView, type EarlierSession } from './startView';
+import { buildStartView, currentBranch, type EarlierSession } from './startView';
+import { undoAllChanges, undoBlock, undoChange } from './undo';
 
 const ITEM_FLUSH_MS = 33;
 
@@ -108,10 +111,45 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   }
 
   private async sendPanel(surface: ChatSurface, page: PanelPage): Promise<void> {
+    if (page === 'changes') {
+      this.post(surface, { type: 'changes', view: this.changesView() });
+      return;
+    }
     if (!this.panelHost) return;
     const view = await this.panelHost.build(page);
     // The person may have moved on while the page was loading.
     if (surface.page === page) this.post(surface, { type: 'panel', view });
+  }
+
+  private changesView(): ChangesView {
+    const session = this.runtime.manager.active;
+    const root = session?.meta.cwd;
+    const branch = currentBranch(root);
+    return {
+      ...(branch ? { branch } : {}),
+      files: (session?.changes.list() ?? []).map((change) => changedFile(change, root)),
+    };
+  }
+
+  private async runChange(message: Extract<WebviewMessage, { type: 'change' }>): Promise<void> {
+    const session = this.runtime.manager.active;
+    if (!session) return;
+    if (message.op === 'undoAll') await undoAllChanges(session);
+    else if (message.op === 'keepAll') {
+      session.changes.keepAll();
+      session.changesTouched();
+    }
+    const change = message.path ? session.changes.get(message.path) : undefined;
+    // Only files the session changed: the view cannot name any other path.
+    if (!change) return;
+    if (message.op === 'keep') {
+      session.changes.keep(change.path, message.block);
+      session.changesTouched();
+    } else if (message.op === 'undo') {
+      if (message.block) await undoBlock(session, change.path, message.block);
+      else await undoChange(this.actions.documents, session, change);
+    } else if (message.op === 'diff') await openChangeDiff(this.actions.documents, session, change.path);
+    else if (message.op === 'open') await vscode.window.showTextDocument(vscode.Uri.file(change.path), { preview: true });
   }
 
   /** Shows a page (the account, the capabilities...) in the visible chat, opening the side bar if needed. */
@@ -447,6 +485,9 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
         break;
       case 'panelRow':
         await this.panelHost?.run(message.rowId, message.actionId);
+        break;
+      case 'change':
+        await this.runChange(message);
         break;
       case 'panelToolbar':
         await this.panelHost?.runToolbar(message.actionId);

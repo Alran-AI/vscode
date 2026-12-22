@@ -122,22 +122,10 @@ try {
   await seen(await chat(), '.a-tool-line', 'the tool line');
   await shot('edited');
 
-  // The person edits the file afterwards; undo must leave that alone.
-  appendFileSync(file, 'my own line\n');
   let frame = await chat();
   await frame.locator('[data-page="changes"]').click();
-  await seen(frame, '.page-row', 'the changed file');
+  await seen(frame, '.a-file .a-diff-line.add', 'the diff of the changed file');
   await shot('changes');
-  // The row's buttons appear when the pointer is on it.
-  const changed = frame.locator('.page-row', { hasText: 'a.txt' }).first();
-  await changed.hover();
-  await changed.locator('.row-actions button[title="Undo this file"]').click();
-  await page.locator('.monaco-dialog-box').waitFor({ timeout: 15_000 });
-  await shot('undo-question');
-  await page.locator('.monaco-dialog-box .monaco-button', { hasText: 'Undo' }).click();
-  await until('the undo', async () => !readFileSync(file, 'utf8').includes('line TWO') || undefined);
-  assert.equal(readFileSync(file, 'utf8'), 'line one\nline two\nline three\nmy own line\n');
-  await shot('undone');
 
   await frame.locator('[data-page="chat"]').click();
   await frame.locator('textarea.a-input').fill('half written text that must survive');
@@ -155,6 +143,21 @@ try {
     (await (await chat()).locator('textarea.a-input').inputValue()) === 'half written text that must survive' || undefined,
   );
   await shot('after-reload');
+
+  // The list has to outlive the reload. The person edits the file afterwards; undo must leave that alone.
+  appendFileSync(file, 'my own line\n');
+  frame = await chat();
+  await frame.locator('[data-page="changes"]').click();
+  await seen(frame, '.a-file', 'the changed file after the reload');
+  await frame.locator('.a-file', { hasText: 'a.txt' }).locator('.a-file-body .a-button:not(.primary)').click();
+  await page.locator('.monaco-dialog-box').waitFor({ timeout: 15_000 });
+  await shot('undo-question');
+  await page.locator('.monaco-dialog-box .monaco-button', { hasText: 'Undo' }).click();
+  await until('the undo', async () => !readFileSync(file, 'utf8').includes('line TWO') || undefined);
+  assert.equal(readFileSync(file, 'utf8'), 'line one\nline two\nline three\nmy own line\n');
+  await seen(frame, '.a-page-empty', 'the empty list');
+  await shot('undone');
+  await frame.locator('[data-page="chat"]').click();
 
   frame = await chat();
   await frame.locator('textarea.a-input').fill('');

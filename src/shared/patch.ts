@@ -214,3 +214,45 @@ export function mergeText(base: string, ours: string, theirs: string): string | 
   for (const edit of edits.sort((a, b) => b.start - a.start)) lines.splice(edit.start, edit.end - edit.start, ...edit.lines);
   return lines.join('\n');
 }
+
+/** One run of changed lines between two texts: what a person keeps or undoes on its own. */
+export interface ChangeBlock {
+  /** Stays the same for the same change, so a click on a list that has since moved on is noticed. */
+  readonly id: string;
+  /** Where the block starts, counted from 0: in the old text, and in the new one. */
+  readonly oldStart: number;
+  readonly newStart: number;
+  readonly removed: readonly string[];
+  readonly added: readonly string[];
+}
+
+const blockId = (edit: Edit) => {
+  const text = edit.lines.join('\n');
+  let hash = 5381;
+  for (let i = 0; i < text.length; i += 1) hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;
+  return `${String(edit.start)}-${String(edit.end)}-${hash.toString(36)}`;
+};
+
+export function changeBlocks(before: string, after: string): ChangeBlock[] {
+  const lines = before.split('\n');
+  let shift = 0;
+  return editsFrom(before, after).map((edit) => {
+    const block = {
+      id: blockId(edit),
+      oldStart: edit.start,
+      newStart: edit.start + shift,
+      removed: lines.slice(edit.start, edit.end),
+      added: edit.lines,
+    };
+    shift += edit.lines.length - (edit.end - edit.start);
+    return block;
+  });
+}
+
+/** `before` with only the blocks that `pick` accepts applied to it. */
+export function applyBlocks(before: string, after: string, pick: (id: string) => boolean): string {
+  const lines = before.split('\n');
+  const edits = editsFrom(before, after).filter((edit) => pick(blockId(edit)));
+  for (const edit of edits.reverse()) lines.splice(edit.start, edit.end - edit.start, ...edit.lines);
+  return lines.join('\n');
+}

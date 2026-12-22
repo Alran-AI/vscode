@@ -931,6 +931,11 @@ export class SessionController {
     }
   }
 
+  /** The person kept or undid something: show and save the list as it is now. */
+  changesTouched(): void {
+    this.services.listener.changes(this.id);
+  }
+
   /** Records a file changed on disk during this Session's running turn. */
   noteExternalChange(path: string): void {
     if (this.changes.observeExternalChange(path)) this.services.listener.changes(this.id);
