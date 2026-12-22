@@ -16,6 +16,7 @@ A new interface in the chat view. The engine behind it is unchanged.
 - `@` also names folders, symbols, the problems list and the terminal selection; a long paste becomes a chip.
 - Error headings in the chat speak German when the editor does.
 - Long conversations stay quick: only the latest part is built, earlier entries appear as you scroll up.
+- German commands, menus, status bar, notifications and page buttons when the editor is German.
 - New session tabs, icon navigation, message box, start screen, conversation view, tool lines, permission card and status line, themed from the editor. The duplicate buttons in the view's title bar are gone.
 - What you were looking at survives a window reload: page, conversation, half-written message, scroll position and opened details. Half-written messages show in the sidebar and in editor tabs alike.
 - **Undo keeps your own edits.** Undoing Alran's changes to a file no longer overwrites what you changed afterwards; where both changed the same lines, you are asked first.

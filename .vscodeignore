@@ -8,6 +8,8 @@ dist/webview/**/*.map
 !media/screenshots/**
 !docs/feature-parity.md
 !package.json
+!package.nls.json
+!package.nls.de.json
 !README.md
 !CHANGELOG.md
 !LICENSE

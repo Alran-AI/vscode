@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 
 import type { PanelAction, PanelBadges, PanelPage, PanelRow, PanelView } from '../shared/panels';
 import type { AccountService } from './account';
+import { l } from './l10n';
 import type { AlranRuntime } from './runtime';
 import type { AccountTree, AgentsTree, CapabilitiesTree, ChangesTree, SessionsTree } from './trees';
 
@@ -222,13 +223,13 @@ export class PanelHost implements vscode.Disposable {
       if (page === 'account' && !this.toolbarApplies(command)) continue;
       const id = `${page}:tb:${command}`;
       this.toolbarInvocations.set(id, { command, args: [] });
-      toolbar.push({ id, label, icon });
+      toolbar.push({ id, label: l(label), icon });
     }
     const emptyActions: PanelAction[] = [];
     for (const [command, icon, label] of source.emptyActions) {
       const id = `${page}:empty:${command}`;
       this.toolbarInvocations.set(id, { command, args: [] });
-      emptyActions.push({ id, label, icon });
+      emptyActions.push({ id, label: l(label), icon });
     }
     const rows = await this.rows(page, source.tree, undefined, `${page}:`, 0);
     if (page === 'sessions') this.sessionCount = countItems(rows) || undefined;
@@ -237,7 +238,7 @@ export class PanelHost implements vscode.Disposable {
       title: source.title,
       rows,
       toolbar,
-      ...(rows.length === 0 ? { empty: source.empty, emptyActions } : {}),
+      ...(rows.length === 0 ? { empty: l(source.empty), emptyActions } : {}),
     };
   }
 
@@ -303,7 +304,7 @@ export class PanelHost implements vscode.Disposable {
     for (const [command, actionIcon, actionLabel] of ROW_ACTIONS[contextValue] ?? []) {
       const actionId = `${id}:${command}`;
       this.invocations.set(actionId, { command, args: argsFor(command, node) });
-      actions.push({ id: actionId, label: actionLabel, icon: actionIcon });
+      actions.push({ id: actionId, label: l(actionLabel), icon: actionIcon });
     }
     let clickable = false;
     if (item.command) {
