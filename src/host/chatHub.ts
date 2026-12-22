@@ -16,7 +16,7 @@ import { locateFile } from '../core/paths';
 import { planTerminalText } from '../core/terminalText';
 import type { AccountService } from './account';
 import type { AlranActions } from './actions';
-import { attachmentsFromUris, fileAttachment, findFileMentions, relativeLabel } from './context';
+import { attachmentsFromUris, fileAttachment, findMentions, mentionAttachment, relativeLabel } from './context';
 import { openChangeDiff, openPermissionPreview, openToolDiff } from './diff';
 import type { PanelHost } from './panels';
 import type { AlranRuntime } from './runtime';
@@ -428,10 +428,15 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
             ...this.pluginMentions().filter((plugin) =>
               plugin.label.toLowerCase().includes(message.query.toLowerCase()),
             ),
-            ...(await findFileMentions(message.query)),
+            ...(await findMentions(message.query)),
           ],
         });
         break;
+      case 'attachMention': {
+        const attachment = await mentionAttachment(message.kind, message.value);
+        if (attachment) this.post(surface, { type: 'addAttachments', attachments: [attachment] });
+        break;
+      }
       case 'pickAttachment': {
         const uris = await vscode.window.showOpenDialog({ canSelectMany: true, openLabel: 'Attach' });
         if (uris) this.post(surface, { type: 'addAttachments', attachments: await attachmentsFromUris(uris) });

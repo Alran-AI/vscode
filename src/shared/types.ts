@@ -304,7 +304,7 @@ export type ComposerAttachment =
     };
 
 export interface MentionCandidate {
-  readonly kind: 'file' | 'plugin';
+  readonly kind: 'file' | 'plugin' | 'folder' | 'symbol' | 'problems' | 'terminal';
   readonly label: string;
   readonly detail?: string;
   readonly value: string;

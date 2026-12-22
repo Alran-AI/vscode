@@ -33,8 +33,29 @@ export type FailureAction =
   | 'new-session'
   | 'show-logs';
 
+/** Which of the known situations it is: the name of its texts. */
+export type FailureCode =
+  | 'anthropicBilling'
+  | 'anthropicKeyRejected'
+  | 'anthropicKeyMissing'
+  | 'purchasedCredit'
+  | 'providerCredit'
+  | 'ottiliCredit'
+  | 'providerAuth'
+  | 'sessionEnded'
+  | 'accessDenied'
+  | 'rateLimit'
+  | 'contextLimit'
+  | 'outputLimit'
+  | 'safety'
+  | 'network'
+  | 'unavailable'
+  | 'invalidRequest'
+  | 'unknown';
+
 export interface FailureView {
   readonly kind: FailureKind;
+  readonly code: FailureCode;
   readonly title: string;
   readonly detail?: string;
   readonly actions: readonly FailureAction[];
@@ -133,7 +154,8 @@ export function describeFailure(raw: string): FailureView {
   if (/byok_provider_billing|Anthropic account cannot pay/iu.test(text)) {
     return {
       ...base,
-      kind: 'credits',
+      code: 'anthropicBilling',
+          kind: 'credits',
       title: 'Your Anthropic account cannot pay for this request',
       detail: 'Claude is billed by Anthropic to your own account, not by Ottili. Check your balance in the Anthropic Console, or switch to Ottili Werk.',
       actions: ['use-werk', 'switch-model'],
@@ -143,7 +165,8 @@ export function describeFailure(raw: string): FailureView {
   if (/byok_key_(?:invalid|rejected|forbidden)|Anthropic (?:rejected|refused|does not accept) your API key|does not allow your API key/iu.test(text)) {
     return {
       ...base,
-      kind: 'model-restricted',
+      code: 'anthropicKeyRejected',
+          kind: 'model-restricted',
       title: 'Anthropic does not accept your API key',
       detail: 'Claude runs on your own Anthropic API key. Replace it in the Ottili AI Platform, or switch to Ottili Werk.',
       actions: ['add-provider-key', 'use-werk'],
@@ -153,7 +176,8 @@ export function describeFailure(raw: string): FailureView {
   if (/byok_key_required|byok_unavailable|Anthropic models run on your own Anthropic API key/iu.test(text)) {
     return {
       ...base,
-      kind: 'model-restricted',
+      code: 'anthropicKeyMissing',
+          kind: 'model-restricted',
       title: 'Claude needs your Anthropic key',
       detail: 'Claude runs on your own Anthropic API key, which Anthropic bills directly — Ottili charges nothing for it. Add the key in the Ottili AI Platform, or switch to Ottili Werk.',
       actions: ['add-provider-key', 'use-werk'],
@@ -164,7 +188,8 @@ export function describeFailure(raw: string): FailureView {
   if (/free_credit_model_restricted|requires_paid_credit|welcome credit covers/iu.test(text)) {
     return {
       ...base,
-      kind: 'model-restricted',
+      code: 'purchasedCredit',
+          kind: 'model-restricted',
       title: 'This model needs purchased credit',
       detail: 'Your welcome credit covers Ottili Werk. Switch to Werk, or add credit to use Claude models.',
       actions: ['use-werk', 'add-credits'],
@@ -180,6 +205,7 @@ export function describeFailure(raw: string): FailureView {
     return provider
       ? {
           ...base,
+          code: 'providerCredit',
           kind: 'credits',
           title: `${provider} reports that the account has no credit left`,
           ...(reason ? { detail: reason } : {}),
@@ -188,6 +214,7 @@ export function describeFailure(raw: string): FailureView {
         }
       : {
           ...base,
+          code: 'ottiliCredit',
           kind: 'credits',
           title: 'Your Ottili credit is used up',
           detail: withReason('Add credit to keep working, or check this month’s spending.'),
@@ -199,6 +226,7 @@ export function describeFailure(raw: string): FailureView {
     return provider
       ? {
           ...base,
+          code: 'providerAuth',
           kind: 'provider-auth',
           title: `${provider} rejected the API key`,
           detail: 'Check the key and endpoint of this provider, then send the message again.',
@@ -207,6 +235,7 @@ export function describeFailure(raw: string): FailureView {
         }
       : {
           ...base,
+          code: 'sessionEnded',
           kind: 'auth',
           title: 'Your Ottili session has ended',
           detail: 'Sign in again to continue. Your message is kept.',
@@ -217,7 +246,8 @@ export function describeFailure(raw: string): FailureView {
   if (status === 403 || /\bforbidden\b|access denied|permission denied by the provider/iu.test(text)) {
     return {
       ...base,
-      kind: 'access-denied',
+      code: 'accessDenied',
+          kind: 'access-denied',
       title: provider ? `${provider} denied access to this model` : 'Access to this model was denied',
       detail: withReason('Check that your account or key may use the selected model.'),
       actions: ['switch-model', provider ? 'provider-settings' : 'show-usage'],
@@ -227,7 +257,8 @@ export function describeFailure(raw: string): FailureView {
   if (status === 429 || /rate.?limit|too many requests/iu.test(text)) {
     return {
       ...base,
-      kind: 'rate-limit',
+      code: 'rateLimit',
+          kind: 'rate-limit',
       title: provider ? `${provider} is rate limiting requests` : 'Too many requests right now',
       detail: 'Wait a moment, then try again.',
       actions: ['retry', 'switch-model'],
@@ -241,7 +272,8 @@ export function describeFailure(raw: string): FailureView {
   ) {
     return {
       ...base,
-      kind: 'context-limit',
+      code: 'contextLimit',
+          kind: 'context-limit',
       title: 'The conversation no longer fits the model’s context',
       detail: 'Compact the conversation to summarize earlier history, or start a new session.',
       actions: ['compact', 'new-session'],
@@ -251,7 +283,8 @@ export function describeFailure(raw: string): FailureView {
   if (/max(imum)?[_ ]output|output (token )?limit|max_tokens/iu.test(lower) && !/context/iu.test(lower)) {
     return {
       ...base,
-      kind: 'output-limit',
+      code: 'outputLimit',
+          kind: 'output-limit',
       title: 'The response reached the model’s output limit',
       detail: 'Lower the thinking effort or ask for a shorter answer, then try again.',
       actions: ['retry'],
@@ -261,7 +294,8 @@ export function describeFailure(raw: string): FailureView {
   if (/content (filter|policy|review)|safety system|policy violation/iu.test(text)) {
     return {
       ...base,
-      kind: 'content-safety',
+      code: 'safety',
+          kind: 'content-safety',
       title: 'The response was stopped by content safety checks',
       detail: 'Rephrase the message, then send it again.',
       actions: [],
@@ -275,7 +309,8 @@ export function describeFailure(raw: string): FailureView {
   ) {
     return {
       ...base,
-      kind: 'network',
+      code: 'network',
+          kind: 'network',
       title: provider ? `Cannot reach ${provider}` : 'Cannot reach the Ottili AI Gateway',
       detail: 'Check your network connection, then try again.',
       actions: ['retry'],
@@ -288,7 +323,8 @@ export function describeFailure(raw: string): FailureView {
   ) {
     return {
       ...base,
-      kind: 'unavailable',
+      code: 'unavailable',
+          kind: 'unavailable',
       title: provider ? `${provider} is temporarily unavailable` : 'The model is temporarily unavailable',
       detail: withReason('Try again in a moment.'),
       actions: ['retry', 'switch-model'],
@@ -298,7 +334,8 @@ export function describeFailure(raw: string): FailureView {
   if (status === 400 || status === 404 || status === 422 || /invalid_request|bad request|model not found|unknown model/iu.test(text)) {
     return {
       ...base,
-      kind: 'invalid-request',
+      code: 'invalidRequest',
+          kind: 'invalid-request',
       title: provider ? `${provider} rejected the request` : 'The model rejected the request',
       ...(reason ? { detail: reason } : {}),
       actions: ['compact', 'switch-model', 'show-logs'],
@@ -307,7 +344,8 @@ export function describeFailure(raw: string): FailureView {
   }
   return {
     ...base,
-    kind: 'unknown',
+    code: 'unknown',
+          kind: 'unknown',
     title: 'The response failed',
     ...(reason ? { detail: reason } : {}),
     actions: ['retry', 'show-logs'],

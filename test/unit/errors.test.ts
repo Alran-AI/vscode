@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { describeFailure, describeStartupFailure, stripFailurePrefixes } from '../../src/shared/errors';
+import { germanFailure } from '../../src/shared/errorsDe';
 
 const byok = (detail: string) =>
   `Internal error: Alran Code Runtime failed: BYOK provider custom_provider:fixture upstream error: ${detail}`;
@@ -105,5 +106,14 @@ describe('describeStartupFailure', () => {
 
   it('falls back to the last line', () => {
     expect(describeStartupFailure('line one\nfinal words').detail).toContain('final words');
+  });
+});
+
+describe('German failure texts', () => {
+  it('names every situation the errors can be', () => {
+    const view = describeFailure('HTTP 429 too many requests');
+    expect(view.code).toBe('rateLimit');
+    expect(germanFailure(view).title).toBe('Gerade zu viele Anfragen');
+    expect(germanFailure(describeFailure('something odd')).title).toBe('Die Antwort ist fehlgeschlagen');
   });
 });

@@ -77,6 +77,19 @@ function uriToPath(uri: string): string | undefined {
   }
 }
 
+const MENTION_ICONS = {
+  file: 'file',
+  plugin: 'plug',
+  folder: 'book',
+  symbol: 'split',
+  problems: 'info',
+  terminal: 'terminal',
+} as const;
+
+/** A paste longer than this becomes a chip, so that the message stays readable. */
+const PASTE_CHARS = 2000;
+const PASTE_LINES = 30;
+
 function readImage(file: File): Promise<ComposerAttachment | undefined> {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -255,6 +268,12 @@ export function Composer({
     const next = `${text.slice(0, start)}${text.slice(cursor)}`;
     setText(next);
     setCursor(start);
+    textarea.current?.focus();
+    const { kind } = candidate;
+    if (kind === 'symbol' || kind === 'problems' || kind === 'terminal') {
+      post({ type: 'attachMention', kind, value: candidate.value });
+      return;
+    }
     setAttachments((previous) => [
       ...previous,
       candidate.kind === 'plugin'
@@ -266,7 +285,6 @@ export function Composer({
             label: candidate.detail ?? candidate.label,
           },
     ]);
-    textarea.current?.focus();
   };
 
   const applyCommand = (command: CommandView) => {
@@ -294,7 +312,7 @@ export function Composer({
         key: `${candidate.kind}:${candidate.value}`,
         label: candidate.label,
         ...(candidate.detail ? { detail: candidate.detail } : {}),
-        icon: candidate.kind === 'plugin' ? ('plug' as const) : ('file' as const),
+        icon: MENTION_ICONS[candidate.kind],
         query: mentionQuery,
         apply: () => applyMention(candidate),
       }));
@@ -380,7 +398,17 @@ export function Composer({
 
   const onPaste = (event: ClipboardEvent) => {
     const files = [...(event.clipboardData?.files ?? [])].filter((file) => file.type.startsWith('image/'));
-    if (files.length === 0) return;
+    if (files.length === 0) {
+      const pasted = event.clipboardData?.getData('text/plain') ?? '';
+      const lines = pasted.split('\n').length;
+      if (pasted.length <= PASTE_CHARS && lines <= PASTE_LINES) return;
+      event.preventDefault();
+      setAttachments((previous) => [
+        ...previous,
+        { kind: 'text', id: newAttachmentId(), label: t('composer.pastedText', { lines }), text: pasted },
+      ]);
+      return;
+    }
     event.preventDefault();
     void Promise.all(files.map(readImage)).then((images) => {
       const valid = images.filter((image): image is ComposerAttachment => image !== undefined);
