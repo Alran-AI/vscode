@@ -444,7 +444,7 @@ export function Composer({
 
   return (
     <div
-      class="a-composer"
+      class={`a-composer${busy ? ' busy' : ''}`}
       onDrop={onDrop}
       onDragOver={(event) => event.preventDefault()}
       onDragEnter={() => {

@@ -6,6 +6,7 @@ import { formatTokensPerSecond } from '../../shared/rate';
 import type { SessionMeta, TranscriptItem } from '../../shared/types';
 import { formatElapsed } from '../../shared/ui';
 import { t } from '../i18n';
+import { permissionTitle } from './Cards';
 import { openPage, post } from '../store';
 import { Marker, type Tone } from '../ui/Marker';
 
@@ -44,9 +45,17 @@ export function StatusLine({ meta, items }: { readonly meta: SessionMeta; readon
   }, [active]);
   if (!active) return null;
   const main = model.main;
-  const [tone, word] = main ? STATES[main.state] : (['working', 'status.background'] as const);
+  // What is waited for says more than that something is.
+  const open = main?.state === 'waiting' ? items.findLast((item) => (item.kind === 'permission' || item.kind === 'question') && !item.resolution) : undefined;
+  const [tone, state] = main ? STATES[main.state] : (['working', 'status.background'] as const);
+  const word: TextKey = open?.kind === 'permission' ? 'status.approval' : state;
   // The waiting state already says it; its activity would repeat it.
-  const activity = main?.activity && main.activity !== 'Waiting for you' ? main.activity : undefined;
+  const activity =
+    open?.kind === 'permission'
+      ? permissionTitle(open)
+      : main?.activity && main.activity !== 'Waiting for you'
+        ? main.activity
+        : undefined;
   return (
     <div class="a-status" role="status">
       <div class="a-status-line">

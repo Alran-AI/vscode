@@ -118,7 +118,7 @@ button.a-chip:hover {
   flex: 1;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
   margin-left: -5px;
 }
@@ -128,12 +128,12 @@ button.a-chip:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 26px;
   height: var(--a-control-s);
-  padding: 0 7px;
+  padding: 0 6px;
   border-radius: var(--a-r-small);
-  font-size: var(--a-text-m);
+  font-size: calc(var(--a-size) * 0.923);
   white-space: nowrap;
 }
 
@@ -338,6 +338,14 @@ body.vscode-high-contrast-light .a-suggest-item.selected {
   }
 
   .a-rate {
+    display: none;
+  }
+}
+
+/* While a turn runs the stop button and the speed need room too. */
+@container (max-width: 470px) {
+  .a-composer.busy .a-pick.compact .a-pick-label,
+  .a-composer.busy .a-rate {
     display: none;
   }
 }

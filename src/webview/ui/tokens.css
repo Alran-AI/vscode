@@ -28,6 +28,14 @@ body {
   --a-added: var(--vscode-diffEditor-insertedLineBackground, rgba(26, 158, 92, 0.18));
   --a-removed: var(--vscode-diffEditor-removedLineBackground, rgba(209, 59, 59, 0.18));
 
+  /* Code colours for themes that do not give them. */
+  --a-code-keyword: #0000ff;
+  --a-code-string: #a31515;
+  --a-code-number: #098658;
+  --a-code-function: #795e26;
+  --a-code-type: #267f99;
+  --a-code-variable: #001080;
+
   --a-mono: var(--vscode-editor-font-family, ui-monospace, monospace);
   --a-size: var(--vscode-font-size, 13px);
   --a-text-xs: calc(var(--a-size) * 0.846);
@@ -46,6 +54,16 @@ body {
 
   --a-control: 28px;
   --a-control-s: 24px;
+}
+
+body.vscode-dark,
+body.vscode-high-contrast {
+  --a-code-keyword: #569cd6;
+  --a-code-string: #ce9178;
+  --a-code-number: #b5cea8;
+  --a-code-function: #dcdcaa;
+  --a-code-type: #4ec9b0;
+  --a-code-variable: #9cdcfe;
 }
 
 body.vscode-dark {

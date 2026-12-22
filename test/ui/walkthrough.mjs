@@ -1,13 +1,14 @@
 /**
  * Clicks through the built extension in a real editor (code-server) with the real `alran` CLI, a
  * scripted model and a scripted Ottili account: start, task, permission, change, undo, reload and a
- * second session. Needs `code-server`, `bun` and a Chromium; listens on 127.0.0.1 only.
+ * second session. Needs `code-server`, `bun` and a Chromium; listens on 127.0.0.1 only. The CLI is
+ * `ALRAN_TEST_CLI`, else the installed `alran`.
  *
  *   node esbuild.mjs && node test/ui/walkthrough.mjs [screenshot directory]
  */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,16 +23,26 @@ const shots = path.resolve(process.argv[2] ?? path.join(tmpdir(), 'alran-walkthr
 const port = String(Number(process.env.AG_PORT ?? 18930));
 mkdirSync(shots, { recursive: true });
 
+const installedCli = () =>
+  (process.env.PATH ?? '')
+    .split(path.delimiter)
+    .map((directory) => path.join(directory, 'alran'))
+    .filter((candidate) => existsSync(candidate))
+    .map((candidate) => realpathSync(candidate))[0];
+const cli = process.env.ALRAN_TEST_CLI ?? installedCli();
+const log = openSync(path.join(shots, 'server.log'), 'w');
+
 // Its own process group, so the editor and the agent go down with it.
 const server = spawn('bun', ['test/ui/loop/serve.ts'], {
   cwd: root,
-  env: { ...process.env, ALRAN_UI_DIR: base, ALRAN_UI_PORT: port },
-  stdio: 'ignore',
+  env: { ...process.env, ALRAN_UI_DIR: base, ALRAN_UI_PORT: port, ...(cli ? { ALRAN_TEST_CLI: cli } : {}) },
+  stdio: ['ignore', log, log],
   detached: true,
 });
 let browser;
 
-async function until(what, check, timeout = 30_000) {
+// Generous: on a loaded machine the editor alone takes most of a minute to start.
+async function until(what, check, timeout = 90_000) {
   const started = Date.now();
   for (;;) {
     const value = await check().catch(() => undefined);
@@ -69,30 +80,31 @@ async function send(text) {
 
 try {
   const loopFile = path.join(base, 'loop.json');
-  await until('the editor server', async () => existsSync(loopFile) || undefined, 60_000);
+  await until('the editor server', async () => existsSync(loopFile) || undefined, 120_000);
   const loop = JSON.parse(readFileSync(loopFile, 'utf8'));
   const file = path.join(loop.workspace, 'a.txt');
 
   browser = await chromium.launch({ executablePath: chromePath() });
   page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
-  await until('the port', async () => (await page.goto(loop.url)).ok() || undefined, 60_000);
-  await page.locator('.monaco-workbench').waitFor({ timeout: 60_000 });
-  await page.waitForTimeout(2000);
-  await page.keyboard.press('Control+Alt+a');
+  await until('the port', async () => (await page.goto(loop.url)).ok() || undefined, 120_000);
+  await page.locator('.monaco-workbench').waitFor({ timeout: 120_000 });
+  const icon = page.locator('.activitybar a[aria-label^="Alran"]');
+  await icon.waitFor({ timeout: 180_000 });
+  await icon.click();
 
-  await seen(await chat(), '.a-start .a-starter', 'the start screen', 60_000);
+  await seen(await chat(), '.a-start .a-starter', 'the start screen', 180_000);
   await shot('start');
 
   await send('hello, what is in this project?');
-  await seen(await chat(), '.a-assistant', 'an answer', 60_000);
+  await seen(await chat(), '.a-assistant', 'an answer', 120_000);
   await shot('answer');
 
   await send('DO_EDIT now');
-  await seen(await chat(), '.a-permission', 'the permission card', 60_000);
+  await seen(await chat(), '.a-permission', 'the permission card', 120_000);
   assert.ok(readFileSync(file, 'utf8').includes('line two'), 'nothing may change before permission');
   await shot('permission');
   await (await chat()).locator('.a-permission .a-button.primary').click();
-  await until('the edit', async () => readFileSync(file, 'utf8').includes('line TWO') || undefined, 60_000);
+  await until('the edit', async () => readFileSync(file, 'utf8').includes('line TWO') || undefined, 120_000);
   await seen(await chat(), '.a-tool-line', 'the tool line');
   await shot('edited');
 
@@ -114,9 +126,9 @@ try {
   await frame.locator('textarea.a-input').fill('half written text that must survive');
   await page.waitForTimeout(800);
   await page.reload();
-  await page.locator('.monaco-workbench').waitFor({ timeout: 60_000 });
+  await page.locator('.monaco-workbench').waitFor({ timeout: 120_000 });
   frame = await chat();
-  await seen(frame, '.a-assistant', 'the conversation after the reload', 60_000);
+  await seen(frame, '.a-assistant', 'the conversation after the reload', 120_000);
   await until('the draft after the reload', async () =>
     (await (await chat()).locator('textarea.a-input').inputValue()) === 'half written text that must survive' || undefined,
   );

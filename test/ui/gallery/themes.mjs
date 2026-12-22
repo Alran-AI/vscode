@@ -1,6 +1,6 @@
 /** The colour variables the editor gives a webview, for its default themes. */
 const fonts = {
-  '--vscode-font-family': 'system-ui, sans-serif',
+  '--vscode-font-family': '"Liberation Sans", sans-serif',
   '--vscode-font-size': '13px',
   '--vscode-editor-font-family': 'ui-monospace, monospace',
 };

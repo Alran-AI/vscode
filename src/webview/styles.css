@@ -296,38 +296,38 @@ body.vscode-high-contrast-light {
 .hljs-selector-tag,
 .hljs-literal,
 .hljs-built_in {
-  color: var(--vscode-symbolIcon-keywordForeground, #569cd6);
+  color: var(--vscode-symbolIcon-keywordForeground, var(--a-code-keyword));
 }
 
 .hljs-string,
 .hljs-attr,
 .hljs-addition,
 .hljs-template-tag {
-  color: var(--vscode-debugTokenExpression-string, #ce9178);
+  color: var(--vscode-debugTokenExpression-string, var(--a-code-string));
 }
 
 .hljs-number,
 .hljs-symbol,
 .hljs-bullet {
-  color: var(--vscode-debugTokenExpression-number, #b5cea8);
+  color: var(--vscode-debugTokenExpression-number, var(--a-code-number));
 }
 
 .hljs-title,
 .hljs-section,
 .hljs-function {
-  color: var(--vscode-symbolIcon-functionForeground, #dcdcaa);
+  color: var(--vscode-symbolIcon-functionForeground, var(--a-code-function));
 }
 
 .hljs-type,
 .hljs-class,
 .hljs-name {
-  color: var(--vscode-symbolIcon-classForeground, #4ec9b0);
+  color: var(--vscode-symbolIcon-classForeground, var(--a-code-type));
 }
 
 .hljs-variable,
 .hljs-property,
 .hljs-params {
-  color: var(--vscode-symbolIcon-variableForeground, #9cdcfe);
+  color: var(--vscode-symbolIcon-variableForeground, var(--a-code-variable));
 }
 
 .hljs-deletion {

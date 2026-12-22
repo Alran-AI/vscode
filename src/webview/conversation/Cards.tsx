@@ -26,7 +26,7 @@ function PermissionPreview({ item }: { readonly item: PermissionItem }) {
   return <pre class="a-pre a-command">{JSON.stringify(item.input, null, 2)}</pre>;
 }
 
-function permissionTitle(item: PermissionItem): string {
+export function permissionTitle(item: PermissionItem): string {
   if (item.toolKind === 'execute') return t('permission.command');
   if (item.toolKind === 'edit') return t('permission.edit');
   return describeTool({ name: item.toolName ?? item.title, title: item.title, input: item.input, locations: item.locations });

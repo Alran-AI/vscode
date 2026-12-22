@@ -84,7 +84,8 @@ export function Conversation({
     }
     const ids = new Set(items.map((item) => item.id));
     const topLevel = items.filter((item) => !(item.kind === 'tool' && item.parentId && ids.has(item.parentId)));
-    const grouped = groupToolWaves(topLevel, { skipThoughts: !showThinking });
+    // A few calls stay readable as lines; only a long run folds.
+    const grouped = groupToolWaves(topLevel, { skipThoughts: !showThinking, minimum: 4 });
     return { entries: grouped.filter((item) => showThinking || item.kind !== 'thought'), childrenOf: byParent };
   }, [items, showThinking]);
 
