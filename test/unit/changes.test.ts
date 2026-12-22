@@ -96,6 +96,56 @@ describe('ChangeTracker', () => {
     expect(readFileSync(file, 'utf8')).toBe('x');
   });
 
+  const edited = async (start: string, result: string) => {
+    writeFileSync(file, start);
+    await tracker.observeTool(tool({}));
+    writeFileSync(file, result);
+    await tracker.observeTool(tool({ status: 'completed' }));
+  };
+
+  it('keeps the edits the person made elsewhere in the file', async () => {
+    await edited('a\nb\nc\nd\ne\n', 'A\nb\nc\nd\ne\n');
+    writeFileSync(file, 'A\nb\nc\nd\nE\n');
+    expect(await tracker.revert(file)).toBe('reverted');
+    expect(readFileSync(file, 'utf8')).toBe('a\nb\nc\nd\nE\n');
+  });
+
+  it('writes nothing when both changed the same lines, unless told to overwrite', async () => {
+    await edited('a\nb\n', 'alran\nb\n');
+    writeFileSync(file, 'mine\nb\n');
+    expect(await tracker.revert(file)).toBe('conflict');
+    expect(readFileSync(file, 'utf8')).toBe('mine\nb\n');
+    expect(tracker.list()).toHaveLength(1);
+    expect(await tracker.revert(file, { overwrite: true })).toBe('reverted');
+    expect(readFileSync(file, 'utf8')).toBe('a\nb\n');
+  });
+
+  it('does not take a later update of a finished call as leave to discard edits', async () => {
+    await edited('a\nb\nc\nd\n', 'A\nb\nc\nd\n');
+    writeFileSync(file, 'A\nb\nc\nmine\n');
+    await tracker.observeTool(tool({ status: 'completed' }));
+    await tracker.revert(file);
+    expect(readFileSync(file, 'utf8')).toBe('a\nb\nc\nmine\n');
+  });
+
+  it('keeps an edit the person made between two of Alran\'s edits', async () => {
+    await edited('a\nb\nc\nd\ne\n', 'A\nb\nc\nd\ne\n');
+    // The person changes a middle line, then Alran changes the last one.
+    writeFileSync(file, 'A\nb\nmine\nd\nE\n');
+    await tracker.observeTool(tool({ id: 'second', status: 'completed', patch: '--- f\n+++ f\n@@ -5 +5 @@\n-e\n+E\n' }));
+    expect(await tracker.revert(file)).toBe('reverted');
+    expect(readFileSync(file, 'utf8')).toBe('a\nb\nmine\nd\ne\n');
+  });
+
+  it('asks before deleting a created file the person has edited', async () => {
+    await tracker.observeTool(tool({}));
+    writeFileSync(file, 'new');
+    await tracker.observeTool(tool({ status: 'completed', created: true }));
+    writeFileSync(file, 'new and mine');
+    expect(await tracker.revert(file)).toBe('conflict');
+    expect(existsSync(file)).toBe(true);
+  });
+
   it('computes a proposed edit for the permission preview', async () => {
     writeFileSync(file, 'a b a');
     expect(await proposedEdit({ file_path: file, old_string: 'a', new_string: '$&X' })).toMatchObject({

@@ -3,17 +3,24 @@ import { readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { mkdir } from 'node:fs/promises';
 
-import { reverseApplyPatch } from '../shared/patch';
+import { mergeText, reverseApplyPatch } from '../shared/patch';
 import type { ToolItem } from '../shared/types';
 
 const MAX_SNAPSHOT_BYTES = 5 * 1024 * 1024;
 
 export type ChangeOrigin = 'tool' | 'observed';
 
+/** `conflict`: the person changed the same lines, so nothing was written. */
+export type RevertResult = 'reverted' | 'conflict';
+
 export interface FileChange {
   readonly path: string;
   /** Text before the session touched it; `null` when the session created the file. */
   before: string | null | undefined;
+  /** Text as Alran last left it; `null` when it deleted the file, `undefined` when unknown. */
+  after?: string | null | undefined;
+  /** Edits of the person sit between Alran's edits in a way that cannot be told apart. */
+  mixed?: boolean;
   readonly origin: ChangeOrigin;
   readonly toolIds: Set<string>;
 }
@@ -27,6 +34,8 @@ export interface FileChange {
 export class ChangeTracker {
   private readonly changes = new Map<string, FileChange>();
   private readonly captures = new Map<string, Promise<void>>();
+  /** Calls whose result has been read: a later update of one must not count the person's edits as Alran's. */
+  private readonly settled = new Set<string>();
 
   list(): readonly FileChange[] {
     return [...this.changes.values()];
@@ -38,6 +47,7 @@ export class ChangeTracker {
 
   clear(): void {
     this.changes.clear();
+    this.settled.clear();
   }
 
   /** Call for every tool update; idempotent and safe to call repeatedly. */
@@ -60,6 +70,7 @@ export class ChangeTracker {
       await this.captures.get(path);
       if (tool.status === 'completed') {
         changed = (await this.reconcile(change, tool)) || changed;
+        await this.settle(change, tool);
       }
     }
     return changed;
@@ -100,19 +111,47 @@ export class ChangeTracker {
     return gitShowHead(change.path);
   }
 
-  async revert(path: string): Promise<void> {
+  /**
+   * Takes Alran's changes out of a file. Edits the person made elsewhere in it stay. Where both
+   * changed the same lines nothing is written, unless `overwrite` says to restore the old text.
+   */
+  async revert(path: string, options: { readonly overwrite?: boolean } = {}): Promise<RevertResult> {
     const change = this.get(path);
     if (!change) throw new Error(`No recorded change for ${path}.`);
-    if (change.before === undefined) {
+    const { before } = change;
+    if (before === undefined) {
       throw new Error('The original content of this file was not captured, so it cannot be reverted.');
     }
-    if (change.before === null) {
-      await rm(change.path, { force: true });
-    } else {
-      await mkdir(dirname(change.path), { recursive: true });
-      await writeFile(change.path, change.before, 'utf8');
+    const current = await readText(change.path);
+    if (current !== before) {
+      const target = options.overwrite ? before : withoutAlran(change, before, current);
+      if (target === undefined) return 'conflict';
+      if (target === null) {
+        await rm(change.path, { force: true });
+      } else {
+        await mkdir(dirname(change.path), { recursive: true });
+        await writeFile(change.path, target, 'utf8');
+      }
     }
     this.changes.delete(change.path);
+    return 'reverted';
+  }
+
+  /** Notes how Alran left the file after a call. */
+  private async settle(change: FileChange, tool: ToolItem): Promise<void> {
+    const key = `${tool.id}\n${change.path}`;
+    if (this.settled.has(key)) return;
+    this.settled.add(key);
+    const current = await readText(change.path);
+    const beforeCall = tool.patch && typeof current === 'string' ? reverseApplyPatch(current, tool.patch) : undefined;
+    // The file did not start this call as the last one left it: the person edited in between.
+    // Their edit belongs to the text to go back to.
+    if (typeof change.after === 'string' && beforeCall !== undefined && beforeCall !== change.after) {
+      const rebased = typeof change.before === 'string' ? mergeText(change.after, change.before, beforeCall) : undefined;
+      if (rebased === undefined) change.mixed = true;
+      else change.before = rebased;
+    }
+    change.after = current;
   }
 
   private async capture(path: string): Promise<void> {
@@ -140,6 +179,15 @@ export class ChangeTracker {
     }
     return false;
   }
+}
+
+/** What the file should hold once Alran's edits are gone; `undefined` when that cannot be told. */
+function withoutAlran(change: FileChange, before: string | null, current: string | null | undefined): string | null | undefined {
+  const { after } = change;
+  if (change.mixed || after === undefined || current === undefined) return undefined;
+  if (current === after) return before;
+  if (current === null || before === null || after === null) return undefined;
+  return mergeText(after, current, before);
 }
 
 /** `null` when the file does not exist; `undefined` when it is too large or binary. */

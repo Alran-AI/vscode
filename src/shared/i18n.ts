@@ -167,6 +167,16 @@ const en = {
   'activity.more': '+{count} more',
   'activity.show': 'Show',
   'activity.stopAll': 'Stop all',
+  'undo.ask': 'Undo Alran’s changes to {file}? Your own edits stay.',
+  'undo.askCreated': 'Delete {file}? Alran created this file.',
+  'undo.askAll': 'Undo Alran’s changes to {count} files? Your own edits stay.',
+  'undo.confirm': 'Undo',
+  'undo.conflict': 'You and Alran changed the same lines of {file}. Nothing was changed.',
+  'undo.conflictDetail': 'Overwrite restores the file as it was before Alran and discards your later edits to it.',
+  'undo.show': 'Show differences',
+  'undo.overwrite': 'Overwrite',
+  'undo.unsaved': '{file} has unsaved changes. Save or discard them first.',
+  'undo.kept': '{count} files were left as they are because of your own edits: {files}',
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -333,6 +343,16 @@ const de: Readonly<Record<TextKey, string>> = {
   'activity.more': '+{count} weitere',
   'activity.show': 'Anzeigen',
   'activity.stopAll': 'Alle anhalten',
+  'undo.ask': 'Alrans Änderungen an {file} zurücknehmen? Eigene Änderungen bleiben erhalten.',
+  'undo.askCreated': '{file} löschen? Alran hat diese Datei angelegt.',
+  'undo.askAll': 'Alrans Änderungen an {count} Dateien zurücknehmen? Eigene Änderungen bleiben erhalten.',
+  'undo.confirm': 'Zurücknehmen',
+  'undo.conflict': 'Die gleichen Zeilen in {file} wurden von Hand und von Alran geändert. Nichts wurde verändert.',
+  'undo.conflictDetail': 'Überschreiben stellt den Stand vor Alran wieder her und verwirft die späteren eigenen Änderungen an der Datei.',
+  'undo.show': 'Unterschiede anzeigen',
+  'undo.overwrite': 'Überschreiben',
+  'undo.unsaved': '{file} hat ungespeicherte Änderungen. Bitte zuerst speichern oder verwerfen.',
+  'undo.kept': '{count} Dateien bleiben wegen eigener Änderungen unverändert: {files}',
 };
 
 export type Translate = (key: TextKey, values?: Readonly<Record<string, string | number>>) => string;

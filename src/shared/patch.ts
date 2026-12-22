@@ -166,3 +166,51 @@ export function collapseContext(lines: readonly DiffLine[], context = 3): DiffLi
   }
   return result;
 }
+
+interface Edit {
+  /** The replaced lines of the base, `[start, end)`. */
+  readonly start: number;
+  readonly end: number;
+  readonly lines: readonly string[];
+}
+
+function editsFrom(base: string, changed: string): Edit[] {
+  const edits: Edit[] = [];
+  let at = 0;
+  let open: { start: number; end: number; lines: string[] } | undefined;
+  for (const line of diffText(base, changed)) {
+    if (line.type === 'context') {
+      if (open) edits.push(open);
+      open = undefined;
+      at += 1;
+      continue;
+    }
+    open ??= { start: at, end: at, lines: [] };
+    if (line.type === 'remove') {
+      at += 1;
+      open.end = at;
+    } else if (line.type === 'add') open.lines.push(line.text);
+  }
+  if (open) edits.push(open);
+  return edits;
+}
+
+const sameEdit = (a: Edit, b: Edit) => a.start === b.start && a.end === b.end && a.lines.join('\n') === b.lines.join('\n');
+
+/**
+ * Applies both the changes from `base` to `ours` and from `base` to `theirs`, line by line.
+ * `undefined` when the two touch the same or neighbouring lines in different ways: nothing is
+ * guessed then.
+ */
+export function mergeText(base: string, ours: string, theirs: string): string | undefined {
+  const edits = editsFrom(base, ours);
+  for (const edit of editsFrom(base, theirs)) {
+    if (edits.some((other) => sameEdit(other, edit))) continue;
+    if (edits.some((other) => other.start <= edit.end && edit.start <= other.end)) return undefined;
+    edits.push(edit);
+  }
+  const lines = base.split('\n');
+  // From the end, so earlier positions stay valid.
+  for (const edit of edits.sort((a, b) => b.start - a.start)) lines.splice(edit.start, edit.end - edit.start, ...edit.lines);
+  return lines.join('\n');
+}
