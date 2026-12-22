@@ -564,6 +564,24 @@ export function decisionOf(item: {
   }
 }
 
+/**
+ * Names the turn a message of the person started, the same before and after the history is replayed:
+ * its place among their messages and its text. `undefined` for anything else.
+ */
+export function turnKey(items: readonly TranscriptItem[], id: string): string | undefined {
+  let ordinal = 0;
+  for (const item of items) {
+    if (item.kind !== 'user') continue;
+    ordinal += 1;
+    if (item.id !== id) continue;
+    const text = item.content.flatMap((part) => (part.type === 'text' ? [part.text.trim()] : [])).join('\n');
+    let hash = 5381;
+    for (let i = 0; i < text.length; i += 1) hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;
+    return `${String(ordinal)}:${hash.toString(36)}`;
+  }
+  return undefined;
+}
+
 export function shortenPath(path: string, segments = 2): string {
   const parts = path.split(/[\\/]/u).filter(Boolean);
   return parts.length <= segments ? path : `…/${parts.slice(-segments).join('/')}`;

@@ -267,3 +267,56 @@ describe('keeping and undoing single blocks', () => {
     expect(reloaded.list()).toEqual([]);
   });
 });
+
+describe('going back to the start of a turn', () => {
+  let root: string;
+  let file: string;
+  let tracker: ChangeTracker;
+  const read = () => readFileSync(file, 'utf8');
+  const edit = async (id: string, content: string) => {
+    const tool: ToolItem = { kind: 'tool', id, name: 'edit', title: 'edit', toolKind: 'edit', status: 'in_progress', blocks: [], locations: [file], timestamp: 0 };
+    await tracker.observeTool(tool);
+    writeFileSync(file, content);
+    await tracker.observeTool({ ...tool, status: 'completed' });
+  };
+
+  beforeEach(async () => {
+    root = mkdtempSync(path.join(tmpdir(), 'alran-turns-'));
+    file = path.join(root, 'a.txt');
+    writeFileSync(file, 'one\ntwo\nthree\nfour\nfive\n');
+    tracker = new ChangeTracker();
+    tracker.markTurn('1');
+    await edit('t1', 'ONE\ntwo\nthree\nfour\nfive\n');
+    tracker.markTurn('2');
+    await edit('t2', 'ONE\ntwo\nTHREE\nfour\nfive\n');
+  });
+
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it('takes back only what came after', async () => {
+    expect(await tracker.restoreTurn('2')).toEqual({ restored: 1, skipped: [] });
+    expect(read()).toBe('ONE\ntwo\nthree\nfour\nfive\n');
+    expect(tracker.restorableTurns()).toEqual(['1']);
+    await tracker.restoreTurn('1');
+    expect(read()).toBe('one\ntwo\nthree\nfour\nfive\n');
+    expect(tracker.list()).toEqual([]);
+  });
+
+  it('keeps the person\u2019s own lines', async () => {
+    writeFileSync(file, 'ONE\ntwo\nTHREE\nfour\nfive\nmine\n');
+    await tracker.restoreTurn('1');
+    expect(read()).toBe('one\ntwo\nthree\nfour\nfive\nmine\n');
+  });
+
+  it('leaves a file alone where both changed the same line', async () => {
+    writeFileSync(file, 'ONE\ntwo\nmy three\nfour\nfive\n');
+    expect(await tracker.restoreTurn('2')).toEqual({ restored: 0, skipped: [file] });
+    expect(read()).toBe('ONE\ntwo\nmy three\nfour\nfive\n');
+  });
+
+  it('survives being saved and restored', async () => {
+    const reloaded = new ChangeTracker();
+    reloaded.restore(tracker.serialize());
+    expect(reloaded.restorableTurns()).toEqual(['1', '2']);
+  });
+});

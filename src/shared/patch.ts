@@ -256,3 +256,16 @@ export function applyBlocks(before: string, after: string, pick: (id: string) =>
   for (const edit of edits.reverse()) lines.splice(edit.start, edit.end - edit.start, ...edit.lines);
   return lines.join('\n');
 }
+
+/** For every line of `before` that is still in `after`: where it is now, both counted from 0. */
+export function keptLines(before: string, after: string): Map<number, number> {
+  const kept = new Map<number, number>();
+  let from = 0;
+  let to = 0;
+  for (const line of diffText(before, after)) {
+    if (line.type === 'context') kept.set(from, to);
+    if (line.type !== 'add') from += 1;
+    if (line.type !== 'remove') to += 1;
+  }
+  return kept;
+}

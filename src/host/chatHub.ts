@@ -22,7 +22,7 @@ import type { PanelHost } from './panels';
 import type { AlranRuntime } from './runtime';
 import type { SlashRouter } from './slash';
 import { buildStartView, currentBranch, type EarlierSession } from './startView';
-import { undoAllChanges, undoBlock, undoChange } from './undo';
+import { undoAllChanges, undoBlock, undoChange, undoSince } from './undo';
 
 const ITEM_FLUSH_MS = 33;
 
@@ -75,6 +75,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
         for (const item of items) this.pendingItems.set(item.id, item);
         this.flushTimer ??= setTimeout(() => this.flushItems(), ITEM_FLUSH_MS);
       }),
+      runtime.onDidChangeFiles(() => this.sendChangesSoon()),
       runtime.onDidReplaceSession((sessionId) => {
         if (!sessionId || sessionId === runtime.manager.activeId) this.sendSnapshot();
       }),
@@ -121,6 +122,16 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     if (surface.page === page) this.post(surface, { type: 'panel', view });
   }
 
+  private changesTimer: NodeJS.Timeout | undefined;
+
+  /** The chat shows what changed after a turn, so every view hears of it, a little collected. */
+  private sendChangesSoon(): void {
+    this.changesTimer ??= setTimeout(() => {
+      this.changesTimer = undefined;
+      this.broadcast({ type: 'changes', view: this.changesView() });
+    }, 250);
+  }
+
   private changesView(): ChangesView {
     const session = this.runtime.manager.active;
     const root = session?.meta.cwd;
@@ -128,13 +139,16 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     return {
       ...(branch ? { branch } : {}),
       files: (session?.changes.list() ?? []).map((change) => changedFile(change, root)),
+      turns: session?.changes.restorableTurns() ?? [],
     };
   }
 
   private async runChange(message: Extract<WebviewMessage, { type: 'change' }>): Promise<void> {
     const session = this.runtime.manager.active;
     if (!session) return;
-    if (message.op === 'undoAll') await undoAllChanges(session);
+    if (message.op === 'restore') {
+      if (message.turn) await undoSince(session, message.turn);
+    } else if (message.op === 'undoAll') await undoAllChanges(session);
     else if (message.op === 'keepAll') {
       session.changes.keepAll();
       session.changesTouched();
@@ -254,6 +268,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   private sendSnapshot(): void {
     this.pendingItems.clear();
     this.broadcast({ type: 'snapshot', snapshot: this.runtime.manager.active?.snapshot ?? null });
+    this.sendChangesSoon();
   }
 
   private activeFileLabel(): string | undefined {

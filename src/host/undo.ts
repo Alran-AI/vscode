@@ -72,3 +72,21 @@ export async function undoAllChanges(session: SessionController): Promise<void> 
     await vscode.window.showWarningMessage(t('undo.kept', { count: kept.length, files: kept.join(', ') }));
   }
 }
+
+/** Back to how the files stood when a turn started. The conversation stays as it is. */
+export async function undoSince(session: SessionController, turn: string): Promise<void> {
+  const t = texts();
+  const confirm = t('undo.confirm');
+  const answer = await vscode.window.showWarningMessage(t('undo.askSince'), { modal: true, detail: t('undo.sinceDetail') }, confirm);
+  if (answer !== confirm) return;
+  const dirty = session.changes.list().find((change) => unsaved(change.path));
+  if (dirty) {
+    await vscode.window.showWarningMessage(t('undo.unsaved', { file: nameOf(dirty.path) }), { modal: true });
+    return;
+  }
+  const { skipped } = await session.changes.restoreTurn(turn);
+  session.changesTouched();
+  if (skipped.length > 0) {
+    await vscode.window.showWarningMessage(t('undo.kept', { count: skipped.length, files: skipped.map(nameOf).join(', ') }));
+  }
+}

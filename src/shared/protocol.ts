@@ -120,7 +120,8 @@ export type WebviewMessage =
   | { readonly type: 'panelRow'; readonly rowId: string; readonly actionId?: string }
   | {
       readonly type: 'change';
-      readonly op: 'keep' | 'undo' | 'diff' | 'open' | 'keepAll' | 'undoAll';
+      readonly op: 'keep' | 'undo' | 'diff' | 'open' | 'keepAll' | 'undoAll' | 'restore';
+      readonly turn?: string;
       readonly path?: string;
       readonly block?: string;
     }

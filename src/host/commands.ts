@@ -15,7 +15,7 @@ import {
   textAttachment,
 } from './context';
 import { openChangeDiff } from './diff';
-import { undoAllChanges, undoChange } from './undo';
+import { undoAllChanges, undoBlock, undoChange } from './undo';
 import type { AlranRuntime } from './runtime';
 import type { StoreBrowser } from './store';
 import type { AgentsTree, CapabilitiesTree, CapabilityNode, ChangeNode, ChangesTree, SessionNode, SessionsTree } from './trees';
@@ -171,6 +171,28 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
     },
     'alran.explainSelection': askAboutSelection('Explain this code.'),
     'alran.fixSelection': askAboutSelection('Find and fix the problems in this code.'),
+    'alran.testSelection': askAboutSelection('Write tests for this code, run them and make sure they pass.'),
+    'alran.refactorSelection': askAboutSelection('Refactor this code to be easier to read without changing what it does.'),
+
+    // The buttons above Alran's changes in the editor.
+    'alran.keepChange': ({ path, block }: { path: string; block?: string }) => {
+      const session = runtime.manager.active;
+      session?.changes.keep(path, block);
+      session?.changesTouched();
+    },
+    'alran.undoMarked': async ({ path, block }: { path: string; block?: string }) => {
+      const session = runtime.manager.active;
+      const change = session?.changes.get(path);
+      if (!session || !change) return;
+      // The open file may hold the person's unsaved typing: save it first, so that nothing is lost.
+      await vscode.workspace.textDocuments.find((document) => document.uri.fsPath === change.path)?.save();
+      if (block) await undoBlock(session, change.path, block);
+      else await undoChange(actions.documents, session, change);
+    },
+    'alran.openMarked': async ({ path }: { path: string }) => {
+      const session = runtime.manager.active;
+      if (session) await openChangeDiff(actions.documents, session, path);
+    },
     'alran.fixDiagnostics': async (uri?: vscode.Uri, diagnostics?: readonly vscode.Diagnostic[]) => {
       const document = uri
         ? await vscode.workspace.openTextDocument(uri)

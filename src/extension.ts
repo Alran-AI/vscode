@@ -14,6 +14,7 @@ import {
 } from './host/account';
 import { AlranActions } from './host/actions';
 import { ChatHub } from './host/chatHub';
+import { ChangeMarks } from './host/marks';
 import { registerChatParticipant, type AlranChatParticipant } from './host/chatParticipant';
 import { ContextKeys, readContextKeys } from './host/context-keys';
 import { registerCommands } from './host/commands';
@@ -92,6 +93,7 @@ export function activate(context: vscode.ExtensionContext): AlranExtensionApi {
     account: accountTree,
   });
   account.onCredentialsChanged = () => actions.afterAccountChange();
+  const marks = new ChangeMarks(runtime);
   const chat = registerChatParticipant(runtime, context.extensionUri);
   const auth = registerAuthenticationProvider(account);
   hub.actions = actions;
@@ -117,6 +119,7 @@ export function activate(context: vscode.ExtensionContext): AlranExtensionApi {
     store,
     accountTree,
     panels,
+    marks,
     auth.disposable,
     chat.disposable,
     vscode.window.registerTerminalProfileProvider('alran.terminalProfile', {
