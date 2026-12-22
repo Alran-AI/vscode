@@ -72,6 +72,13 @@ export const STATES = {
     { type: 'tabs', activeId: 's1', tabs: [{ id: 's1', title: '', status: 'idle' }] },
     { type: 'snapshot', snapshot: { meta: meta({ title: '' }), items: [] } },
     { type: 'badges', badges: { sessions: 12, changes: 0, agents: 0 } },
+    {
+      type: 'start',
+      view: {
+        lastSession: { id: 'old', title: 'Fix the line wrapping in the terminal view', updatedAt: new Date(Date.now() - 300_000).toISOString() },
+        facts: { hasFolder: true, hasAgentsFile: false, hasChanges: true, hasTestScript: true, hasActiveFile: true, hasEarlierSessions: true },
+      },
+    },
   ],
   working: [
     ...base,

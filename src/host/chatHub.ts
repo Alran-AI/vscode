@@ -19,6 +19,7 @@ import { openPermissionPreview, openToolDiff } from './diff';
 import type { PanelHost } from './panels';
 import type { AlranRuntime } from './runtime';
 import type { SlashRouter } from './slash';
+import { buildStartView, type EarlierSession } from './startView';
 
 const ITEM_FLUSH_MS = 33;
 
@@ -49,6 +50,8 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   private lastBadges = '';
 
   private drafts: DraftBook | undefined;
+  /** The Session the start screen last offered to resume. */
+  private offered: EarlierSession | undefined;
 
   /** Set once by activation; without it drafts stay in the view that typed them. */
   keepDrafts(storage: DraftStorage): void {
@@ -283,7 +286,15 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     if (this.runtime.configuration.get('autoConnect', true)) {
       // Startup failures are shown by the connection card in the webview.
       await this.runtime.startFirstSession();
+      // The earlier sessions are only known once the agent runs.
+      await this.sendStart(surface);
     }
+  }
+
+  private async sendStart(surface: ChatSurface): Promise<void> {
+    const { view, last } = await buildStartView(this.runtime);
+    this.offered = last;
+    this.post(surface, { type: 'start', view });
   }
 
   private async handle(surface: ChatSurface, message: WebviewMessage): Promise<void> {
@@ -304,6 +315,14 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
           if (other !== surface && other.ready) this.post(other, { type: 'draft', key: message.key, draft: message.draft });
         }
         return;
+      case 'startNeeded':
+        await this.sendStart(surface);
+        return;
+      case 'resume': {
+        const offered = this.offered;
+        if (offered?.id === message.id) await actions.openSession(offered.id, offered.cwd, offered.title);
+        return;
+      }
       case 'ready':
         await this.handleReady(surface);
         break;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 
+import type { StartView } from '../shared/start';
 import { deserialize, serialize, type Draft, type ScrollPosition } from './persist';
 
 import type { PanelBadges, PanelPage, PanelView } from '../shared/panels';
@@ -53,6 +54,8 @@ export interface ChatState {
    * yet. An empty answer from a host that is still starting does not wipe it.
    */
   stale?: boolean;
+  /** What the start screen says about the project. */
+  start?: StartView;
 }
 
 /** Saved before the reload; painted at once, then replaced by what the host sends. */
@@ -295,6 +298,9 @@ export function handleHostMessage(message: HostMessage): void {
   switch (message.type) {
     case 'connection':
       update({ connection: message.connection });
+      break;
+    case 'start':
+      update({ start: message.view });
       break;
     case 'draft':
       receiveDraft(message.key, message.draft);

@@ -1,3 +1,4 @@
+import type { StartView } from './start';
 import type { FailureAction } from './errors';
 import type { PanelBadges, PanelPage, PanelView } from './panels';
 import type {
@@ -34,6 +35,7 @@ export type HostMessage =
   | { readonly type: 'drafts'; readonly drafts: ReadonlyArray<readonly [string, SharedDraft]> }
   /** A draft changed in another chat view. */
   | { readonly type: 'draft'; readonly key: string; readonly draft: SharedDraft }
+  | { readonly type: 'start'; readonly view: StartView }
   | { readonly type: 'panel'; readonly view: PanelView }
   | { readonly type: 'badges'; readonly badges: PanelBadges }
   /** Switches the page this chat surface shows (a command asked for the account, the Store...). */
@@ -73,6 +75,10 @@ export type WebviewMessage =
     }
   | { readonly type: 'cancel' }
   | { readonly type: 'retry' }
+  /** The start screen is showing and wants to know about the project. */
+  | { readonly type: 'startNeeded' }
+  /** Reopens the Session the start screen offered. */
+  | { readonly type: 'resume'; readonly id: string }
   | { readonly type: 'draft'; readonly key: string; readonly draft: SharedDraft }
   | { readonly type: 'newSession' }
   | { readonly type: 'activateTab'; readonly id: string }

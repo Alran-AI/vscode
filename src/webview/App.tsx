@@ -1,15 +1,16 @@
 import { useState } from 'preact/hooks';
 
 import { describeStartupFailure } from '../shared/errors';
-import type { AccountView, ConnectionState, GoalView, SessionMeta, TabView } from '../shared/types';
+import type { ConnectionState, GoalView, SessionMeta, TabView } from '../shared/types';
 import { Composer } from './components/Composer';
 import { LiveAgentArea } from './components/LiveArea';
 import { AlranMark } from './components/Mark';
+import { Start } from './conversation/Start';
 import { PagePanel } from './components/Pages';
 import { Icon, Transcript } from './components/Transcript';
 import { SectionNav, type ChatActivity } from './frame/SectionNav';
 import { SessionTabs } from './frame/SessionTabs';
-import { composerEvents, openPage, post, useChatState } from './store';
+import { openPage, post, useChatState } from './store';
 
 function GoalBar({ goal }: { readonly goal: GoalView }) {
   const percent =
@@ -159,104 +160,6 @@ function ConnectionCard({ connection }: { readonly connection: ConnectionState }
   return null;
 }
 
-function AccountLine({ account }: { readonly account: AccountView }) {
-  if (account.state === 'signed-in') {
-    return (
-      <button class={`account-line${account.lowCredit ? ' low' : ''}`} title="Account and credit" onClick={() => post({ type: 'command', command: 'alran.accountUsage' })}>
-        <Icon name="account" /> {account.name}
-        {account.credit ? (
-          <span class="account-credit">
-            · {account.credit} credit{account.lowCredit ? ' — add more' : ''}
-          </span>
-        ) : null}
-      </button>
-    );
-  }
-  if (account.state === 'api-key') {
-    return (
-      <span class="account-line">
-        <Icon name="key" /> Ottili API key{account.label ? ` ${account.label}` : ''}
-      </span>
-    );
-  }
-  if (account.state === 'provider') {
-    return (
-      <span class="account-line">
-        <Icon name="server" /> {account.label ? `${account.label} · your provider` : 'Your own provider'}
-      </span>
-    );
-  }
-  if (account.state === 'signed-out') {
-    return (
-      <button class="account-line" onClick={() => post({ type: 'signIn', method: 'options' })}>
-        <Icon name="account" /> Not signed in to Ottili
-      </button>
-    );
-  }
-  return null;
-}
-
-interface Starter {
-  readonly label: string;
-  readonly detail: string;
-  readonly icon: string;
-  /** A prompt for the composer, or a command to run. */
-  readonly prompt?: string;
-  readonly command?: string;
-}
-
-const STARTERS: readonly Starter[] = [
-  { label: 'Review my changes', detail: 'Look over what is uncommitted', icon: 'git-pull-request', command: 'alran.reviewChanges' },
-  {
-    label: 'Explain this project',
-    detail: 'A short tour of the code',
-    icon: 'book',
-    prompt: 'Give me a short tour of this project: what it does, how it is structured, and where to start reading.',
-  },
-  {
-    label: 'Find and fix a bug',
-    detail: 'Run the tests, fix what fails',
-    icon: 'debug',
-    prompt: 'Run the tests, find a failing or fragile spot, fix it and show me the change.',
-  },
-  {
-    label: 'Write tests',
-    detail: 'For the file you have open',
-    icon: 'beaker',
-    prompt: 'Write tests for the current file and make sure they pass.',
-  },
-  { label: 'Generate AGENTS.md', detail: 'Teach Alran this codebase', icon: 'file-text', command: 'alran.initProject' },
-  { label: 'Resume a session', detail: 'Pick up where you left off', icon: 'history', command: 'alran.resumeSession' },
-];
-
-function Welcome({ account }: { readonly account: AccountView }) {
-  return (
-    <div class="empty welcome">
-      <div class="welcome-mark"><AlranMark size={68} /></div>
-      <h2>What should Alran build?</h2>
-      <AccountLine account={account} />
-      <div class="starters">
-        {STARTERS.map((starter) => (
-          <button
-            key={starter.label}
-            class="starter"
-            onClick={() =>
-              starter.command ? post({ type: 'command', command: starter.command }) : composerEvents.setDraft?.(starter.prompt ?? '')
-            }
-          >
-            <Icon name={starter.icon} />
-            <span class="starter-text">
-              <span class="starter-label">{starter.label}</span>
-              <span class="starter-detail">{starter.detail}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-      <p class="hint"><kbd>@</kbd> adds files and Plugins · <kbd>/</kbd> opens commands · <kbd>Shift+Tab</kbd> toggles Plan Mode</p>
-    </div>
-  );
-}
-
 /** Whether Alran is working in any session, or waits for an answer in one: the Chat tab shows it on every page. */
 function chatActivity(tabs: readonly TabView[]): ChatActivity {
   if (tabs.some((tab) => tab.status === 'awaiting-input')) return 'waiting';
@@ -312,7 +215,7 @@ export function App() {
             status === 'loading' ? (
               <div class="empty" aria-busy="true"><Icon name="loading" spin /> Loading the session…</div>
             ) : (
-              <Welcome account={account} />
+              <Start account={account} {...(state.start ? { view: state.start } : {})} />
             )
           ) : (
             <Transcript key={activeId ?? 'none'} sessionKey={activeId ?? 'none'} items={items} showThinking={preferences.showThinking} />

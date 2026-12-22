@@ -18,7 +18,6 @@
   --diff-remove: var(--vscode-diffEditor-removedLineBackground, rgba(248, 81, 73, 0.2));
 }
 
-
 /*
  * The ribbon. Alran's mark is two brushed-steel ribbons on midnight ink; the flat version is graphite.
  * The interface takes its one colour from it: silver on a dark theme, graphite on a light one.
@@ -818,18 +817,6 @@ body.vscode-high-contrast-light {
   justify-content: flex-start;
 }
 
-.hint {
-  font-size: 11px;
-}
-
-kbd {
-  font-family: var(--mono);
-  font-size: 10px;
-  padding: 0 3px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-}
-
 /* Queue */
 
 .queue {
@@ -1043,35 +1030,6 @@ kbd {
   color: var(--subtle);
 }
 
-.welcome-mark .codicon {
-  font-size: 28px;
-  color: var(--vscode-textLink-foreground);
-}
-
-.welcome h2 {
-  font-size: 1.25em;
-  font-weight: 600;
-}
-
-.account-line {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  color: var(--subtle);
-  border-radius: 10px;
-  padding: 1px 8px;
-}
-
-button.account-line:hover {
-  background: var(--hover);
-  color: var(--vscode-foreground);
-}
-
-.account-line.low .account-credit {
-  color: var(--warning);
-}
-
 .startup-detail {
   width: 100%;
   text-align: left;
@@ -1265,47 +1223,6 @@ button.account-line:hover {
   text-align: center;
 }
 
-/* ---- Welcome: starting points as cards ---- */
-.starters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 6px;
-  width: min(460px, 100%);
-  margin: 6px 0;
-  text-align: left;
-}
-.starter {
-  display: flex;
-  align-items: flex-start;
-  text-align: left;
-  gap: 8px;
-  min-width: 0;
-  padding: 7px 9px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--vscode-foreground);
-}
-.starter:hover {
-  background: var(--hover);
-  border-color: var(--accent);
-}
-.starter > .codicon {
-  margin-top: 1px;
-  color: var(--vscode-textLink-foreground);
-}
-.starter-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.starter-label {
-  font-weight: 600;
-}
-.starter-detail {
-  font-size: 11px;
-  color: var(--subtle);
-}
 
 /* ---- Goal progress ---- */
 .goal-bar {
@@ -1346,8 +1263,7 @@ button.account-line:hover {
     forced-color-adjust: none;
   }
   .message-actions,
-  .jump-latest,
-  .starter {
+  .jump-latest {
     border-color: CanvasText;
   }
 }
@@ -1425,7 +1341,6 @@ button.account-line:hover {
   border-left-width: 3px;
 }
 
-
 /* ======================================================================
    Brand layer: the ribbon, turns instead of boxes, readouts in mono
    ====================================================================== */
@@ -1461,10 +1376,6 @@ button.account-line:hover {
   to {
     background-position: 100% 0;
   }
-}
-
-.welcome-mark {
-  margin-bottom: 6px;
 }
 
 /* A turn: the prompt is its heading, not a box. A hairline separates it from the turn before. */
@@ -1559,17 +1470,7 @@ button.account-line:hover {
 /* Surfaces: one softer radius for what holds things. */
 .card,
 .failure-card,
-.starter,
 .code-block {
   border-radius: 9px;
-}
-
-.starter > .codicon,
-.welcome-mark .codicon {
-  color: var(--accent);
-}
-
-.starter-label {
-  letter-spacing: -0.005em;
 }
 
