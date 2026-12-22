@@ -314,7 +314,8 @@ export function handleHostMessage(message: HostMessage): void {
       for (const [key, draft] of message.drafts) if (!drafts.has(key)) receiveDraft(key, draft);
       break;
     case 'tabs':
-      if (state.stale && message.tabs.length === 0 && starting()) break;
+      // No tab in front yet: the agent is still starting, or the tabs are being reopened.
+      if (state.stale && !message.activeId && (message.tabs.length > 0 || starting())) break;
       reconcileDrafts(message.tabs, message.activeId);
       update({ tabs: message.tabs, activeId: message.activeId });
       break;

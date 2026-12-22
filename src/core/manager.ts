@@ -247,6 +247,27 @@ export class SessionManager {
     return session;
   }
 
+  /**
+   * Reopens saved tabs in their order. The saved active one comes to the front, but never over a
+   * chat the person opened or picked while this was still running: the window already looks ready.
+   */
+  async restoreSessions(
+    tabs: readonly { readonly id: string; readonly cwd: string; readonly title?: string }[],
+    activeId: string | undefined,
+    skipped: (id: string, error: unknown) => void,
+  ): Promise<void> {
+    for (const tab of tabs) {
+      try {
+        const activate = tab.id === activeId && this.currentActiveId === undefined;
+        await this.openSession(tab.id, tab.cwd, tab.title, { activate });
+      } catch (error) {
+        if (error instanceof AuthRequiredError) throw error;
+        skipped(tab.id, error);
+      }
+    }
+    if (this.currentActiveId === undefined) this.setActive(this.sessions.keys().next().value);
+  }
+
   /** Forks a Session. `side` marks a temporary `/btw` side conversation. */
   async forkSession(id: string, options: { readonly side?: boolean } = {}): Promise<SessionController> {
     const source = this.sessions.get(id);

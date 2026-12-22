@@ -299,3 +299,41 @@ describe('how a session stands when nothing runs', () => {
     expect(outcomeOf([item('assistant'), item('notice', { level: 'info' })])).toEqual({ outcome: 'done' });
   });
 });
+
+describe('reopening the tabs of a window', () => {
+  const saved = [
+    { id: 'old-1', cwd: '/work' },
+    { id: 'old-2', cwd: '/work' },
+  ];
+  const skipped = () => {
+    throw new Error('no tab should be skipped');
+  };
+
+  it('shows the tab that was active', async () => {
+    const { manager } = createManager();
+    await manager.restoreSessions(saved, 'old-2', skipped);
+    expect(manager.tabs.map((tab) => tab.id)).toEqual(['old-1', 'old-2']);
+    expect(manager.activeId).toBe('old-2');
+  });
+
+  it('shows the first tab when the active one is unknown', async () => {
+    const { manager } = createManager();
+    await manager.restoreSessions(saved, undefined, skipped);
+    expect(manager.activeId).toBe('old-1');
+  });
+
+  it('leaves a chat opened meanwhile in front', async () => {
+    const { manager, agents } = createManager();
+    await manager.connect();
+    let release: (value: object) => void = () => {};
+    vi.mocked(agents[0]!.loadSession).mockImplementationOnce(
+      () => new Promise((resolve) => (release = resolve as typeof release)),
+    );
+    const restoring = manager.restoreSessions(saved, 'old-1', skipped);
+    await vi.waitFor(() => expect(manager.tabs).toHaveLength(1));
+    await manager.newSession('/work');
+    release({});
+    await restoring;
+    expect(manager.activeId).toBe('session-1');
+  });
+});

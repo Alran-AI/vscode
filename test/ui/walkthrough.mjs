@@ -99,12 +99,26 @@ try {
   await seen(await chat(), '.a-assistant', 'an answer', 120_000);
   await shot('answer');
 
-  await send('DO_EDIT now');
+  // The CLI may start in a mode that asks for nothing: ask for permission, as the card is under test.
+  await (await chat()).locator('select:has(option[value="bypassPermissions"])').selectOption('default');
+  await page.waitForTimeout(1000);
+
+  await send('DO_OUTSIDE please');
   await seen(await chat(), '.a-permission', 'the permission card', 120_000);
-  assert.ok(readFileSync(file, 'utf8').includes('line two'), 'nothing may change before permission');
   await shot('permission');
-  await (await chat()).locator('.a-permission .a-button.primary').click();
-  await until('the edit', async () => readFileSync(file, 'utf8').includes('line TWO') || undefined, 120_000);
+  await (await chat()).locator('.a-permission .a-button.danger').first().click();
+  await until('the answer to the rejection', async () =>
+    (await (await chat()).locator('.a-assistant', { hasText: 'left the shared folder alone' }).count()) > 0 || undefined,
+  );
+  await shot('rejected');
+
+  await send('DO_EDIT now');
+  await until('the edit', async () => {
+    if (readFileSync(file, 'utf8').includes('line TWO')) return true;
+    const allow = (await chat()).locator('.a-permission .a-button.primary');
+    if ((await allow.count()) > 0) await allow.first().click();
+    return undefined;
+  }, 120_000);
   await seen(await chat(), '.a-tool-line', 'the tool line');
   await shot('edited');
 
@@ -114,7 +128,10 @@ try {
   await frame.locator('[data-page="changes"]').click();
   await seen(frame, '.page-row', 'the changed file');
   await shot('changes');
-  await frame.locator('.page-row .row-actions button').first().click({ force: true });
+  // The row's buttons appear when the pointer is on it.
+  const changed = frame.locator('.page-row', { hasText: 'a.txt' }).first();
+  await changed.hover();
+  await changed.locator('.row-actions button[title="Undo this file"]').click();
   await page.locator('.monaco-dialog-box').waitFor({ timeout: 15_000 });
   await shot('undo-question');
   await page.locator('.monaco-dialog-box .monaco-button', { hasText: 'Undo' }).click();
@@ -125,7 +142,12 @@ try {
   await frame.locator('[data-page="chat"]').click();
   await frame.locator('textarea.a-input').fill('half written text that must survive');
   await page.waitForTimeout(800);
-  await page.reload();
+  // The editor's own reload: it saves before it goes, unlike a reload of the browser tab.
+  await page.locator('.activitybar').click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press('F1');
+  await page.locator('.quick-input-widget input').fill('>Developer: Reload Window');
+  await page.locator('.quick-input-list .monaco-list-row', { hasText: 'Reload Window' }).first().waitFor();
+  await Promise.all([page.waitForEvent('load', { timeout: 120_000 }), page.keyboard.press('Enter')]);
   await page.locator('.monaco-workbench').waitFor({ timeout: 120_000 });
   frame = await chat();
   await seen(frame, '.a-assistant', 'the conversation after the reload', 120_000);

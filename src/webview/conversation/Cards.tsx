@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 
 import type { FailureAction, FailureView } from '../../shared/errors';
 import type { TextKey } from '../../shared/i18n';
-import { describeTool, isRecord } from '../../shared/model';
+import { describeTool, isRecord, decisionOf } from '../../shared/model';
 import type { NoticeItem, PermissionItem, PermissionOption, PlanItem, QuestionField, QuestionItem } from '../../shared/types';
 import { TextDiffView } from '../components/Diff';
 import { Markdown } from '../components/Markdown';
@@ -45,6 +45,12 @@ function optionClass(kind: string): string {
   return kind.startsWith('allow') ? 'a-button' : 'a-button danger';
 }
 
+/** The recorded outcome in the display language. */
+function decisionText(item: Parameters<typeof decisionOf>[0]): string {
+  const decision = decisionOf(item);
+  return decision ? t(`decision.${decision}`) : (item.resolution ?? '');
+}
+
 export function PermissionCard({ item }: { readonly item: PermissionItem }) {
   const [showPreview, setShowPreview] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -66,7 +72,7 @@ export function PermissionCard({ item }: { readonly item: PermissionItem }) {
         <button class="a-tool-line" onClick={() => setShowPreview(!showPreview)} aria-expanded={showPreview}>
           <Icon name="shield" />
           <span class="a-tool-target">{permissionTitle(item)}</span>
-          <span class="a-tool-count">{item.resolution}</span>
+          <span class="a-tool-count">{decisionText(item)}</span>
         </button>
         {showPreview ? <PermissionPreview item={item} /> : null}
       </div>
@@ -221,7 +227,7 @@ export function QuestionCard({ item }: { readonly item: QuestionItem }) {
         <div class="a-tool-line">
           <Icon name="info" />
           <span class="a-tool-target">{item.message}</span>
-          <span class="a-tool-count">{item.resolution}</span>
+          <span class="a-tool-count">{decisionText(item)}</span>
         </div>
       </div>
     );
