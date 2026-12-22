@@ -7,7 +7,7 @@ import { t } from '../i18n';
 import type { ScrollPosition } from '../persist';
 import { readScroll, saveScroll } from '../store';
 import { Icon } from '../ui/icons';
-import { turnKey } from '../../shared/model';
+import { turnKeys } from '../../shared/model';
 import { Notice, PermissionCard, PlanCard, QuestionCard } from './Cards';
 import { AssistantMessage, Thought, UserMessage } from './Messages';
 import { ToolRow, Wave, type ChildrenOf } from './Tools';
@@ -47,6 +47,9 @@ const Entry = memo(function Entry({
 });
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+/** Rows built at once. A long conversation builds more as the person scrolls up. */
+const PAGE = 150;
 
 /** The first row that reaches below the top of the view. */
 function topRow(rows: HTMLCollection, top: number): HTMLElement | undefined {
@@ -95,6 +98,21 @@ export function Conversation({
     return { entries: grouped.filter((item) => showThinking || item.kind !== 'thought'), childrenOf: byParent };
   }, [items, showThinking]);
 
+  // The first row that is built. It follows the end; while the person reads further up it only moves back.
+  const from = useRef<number | undefined>(undefined);
+  const [revision, setRevision] = useState(0);
+  const latest = Math.max(0, entries.length - PAGE);
+  if (position.current.stuck) from.current = latest;
+  else if (from.current === undefined) {
+    const anchored = entries.findIndex((entry) => entry.id === position.current.anchor);
+    from.current = anchored < 0 ? latest : Math.max(0, Math.min(latest, anchored - 10));
+  }
+  const start = Math.min(from.current, latest);
+  const showEarlier = () => {
+    from.current = Math.max(0, start - PAGE);
+    setRevision((value) => value + 1);
+  };
+
   /** Puts the view where it belongs: at the end, or with the same entry at the same place. */
   const hold = () => {
     const element = scroller.current;
@@ -108,7 +126,7 @@ export function Conversation({
     lastTop.current = element.scrollTop;
   };
 
-  useLayoutEffect(hold, [entries]);
+  useLayoutEffect(hold, [entries, revision]);
   // Heights also change without new entries: text still being rendered, an opened detail, a taller message box.
   useEffect(() => {
     const observer = new ResizeObserver(() => {
@@ -135,6 +153,7 @@ export function Conversation({
     };
     saveScroll(sessionKey, position.current);
     setAtBottom(stuck);
+    if (!stuck && start > 0 && element.scrollTop < 200) showEarlier();
   };
 
   const jumpToLatest = () => {
@@ -148,12 +167,22 @@ export function Conversation({
   const waiting = items.some((item) => (item.kind === 'permission' || item.kind === 'question') && !item.resolution);
   const streaming = items.some((item) => (item.kind === 'assistant' || item.kind === 'thought') && item.streaming);
 
+  // Only worked out while something can be taken back.
+  const keys = useMemo(() => (turns.length > 0 ? turnKeys(items) : new Map<string, string>()), [items, turns]);
+
   return (
     <div class="a-conversation">
       <div class="a-scroll" ref={scroller} onScroll={onScroll} role="log" aria-live="polite" aria-busy={streaming} aria-label={t('conversation.label')}>
         <div class="a-entries" ref={list}>
-          {entries.map((item) => {
-            const key = item.kind === 'user' && turns.length > 0 ? turnKey(items, item.id) : undefined;
+          {start > 0 ? (
+            <div class="a-row">
+              <button class="a-link" onClick={showEarlier}>
+                {t('conversation.earlier', { count: start })}
+              </button>
+            </div>
+          ) : null}
+          {entries.slice(start).map((item) => {
+            const key = item.kind === 'user' ? keys.get(item.id) : undefined;
             const turn = key && turns.includes(key) ? key : undefined;
             return (
               <div key={item.id} class={`a-row k-${item.kind}`} data-id={item.id}>
