@@ -1,0 +1,152 @@
+/**
+ * Clicks through the built extension in a real editor (code-server) with the real `alran` CLI, a
+ * scripted model and a scripted Ottili account: start, task, permission, change, undo, reload and a
+ * second session. Needs `code-server`, `bun` and a Chromium; listens on 127.0.0.1 only.
+ *
+ *   node esbuild.mjs && node test/ui/walkthrough.mjs [screenshot directory]
+ */
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { chromium } from 'playwright-core';
+
+import { chromePath } from './chrome.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const base = mkdtempSync(path.join(tmpdir(), 'alran-walk-'));
+const shots = path.resolve(process.argv[2] ?? path.join(tmpdir(), 'alran-walkthrough'));
+const port = String(Number(process.env.AG_PORT ?? 18930));
+mkdirSync(shots, { recursive: true });
+
+// Its own process group, so the editor and the agent go down with it.
+const server = spawn('bun', ['test/ui/loop/serve.ts'], {
+  cwd: root,
+  env: { ...process.env, ALRAN_UI_DIR: base, ALRAN_UI_PORT: port },
+  stdio: 'ignore',
+  detached: true,
+});
+let browser;
+
+async function until(what, check, timeout = 30_000) {
+  const started = Date.now();
+  for (;;) {
+    const value = await check().catch(() => undefined);
+    if (value) return value;
+    if (Date.now() - started > timeout) throw new Error(`Timed out waiting for ${what}.`);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+}
+
+let page;
+/** The chat view's document, nested two frames deep in the editor. */
+const chat = () =>
+  until('the chat view', async () => {
+    for (const frame of page.frames()) {
+      if (frame !== page.mainFrame() && (await frame.locator('.a-app').count()) > 0) return frame;
+    }
+    return undefined;
+  });
+const seen = (frame, selector, what = selector, timeout) =>
+  until(what, async () => (await frame.locator(selector).first().isVisible()) || undefined, timeout);
+
+let step = 0;
+async function shot(name) {
+  step += 1;
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(shots, `${String(step).padStart(2, '0')}-${name}.png`) });
+  console.log(`ok ${String(step)} ${name}`);
+}
+
+async function send(text) {
+  const frame = await chat();
+  await frame.locator('textarea.a-input').fill(text);
+  await frame.locator('textarea.a-input').press('Enter');
+}
+
+try {
+  const loopFile = path.join(base, 'loop.json');
+  await until('the editor server', async () => existsSync(loopFile) || undefined, 60_000);
+  const loop = JSON.parse(readFileSync(loopFile, 'utf8'));
+  const file = path.join(loop.workspace, 'a.txt');
+
+  browser = await chromium.launch({ executablePath: chromePath() });
+  page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
+  await until('the port', async () => (await page.goto(loop.url)).ok() || undefined, 60_000);
+  await page.locator('.monaco-workbench').waitFor({ timeout: 60_000 });
+  await page.waitForTimeout(2000);
+  await page.keyboard.press('Control+Alt+a');
+
+  await seen(await chat(), '.a-start .a-starter', 'the start screen', 60_000);
+  await shot('start');
+
+  await send('hello, what is in this project?');
+  await seen(await chat(), '.a-assistant', 'an answer', 60_000);
+  await shot('answer');
+
+  await send('DO_EDIT now');
+  await seen(await chat(), '.a-permission', 'the permission card', 60_000);
+  assert.ok(readFileSync(file, 'utf8').includes('line two'), 'nothing may change before permission');
+  await shot('permission');
+  await (await chat()).locator('.a-permission .a-button.primary').click();
+  await until('the edit', async () => readFileSync(file, 'utf8').includes('line TWO') || undefined, 60_000);
+  await seen(await chat(), '.a-tool-line', 'the tool line');
+  await shot('edited');
+
+  // The person edits the file afterwards; undo must leave that alone.
+  appendFileSync(file, 'my own line\n');
+  let frame = await chat();
+  await frame.locator('[data-page="changes"]').click();
+  await seen(frame, '.page-row', 'the changed file');
+  await shot('changes');
+  await frame.locator('.page-row .row-actions button').first().click({ force: true });
+  await page.locator('.monaco-dialog-box').waitFor({ timeout: 15_000 });
+  await shot('undo-question');
+  await page.locator('.monaco-dialog-box .monaco-button', { hasText: 'Undo' }).click();
+  await until('the undo', async () => !readFileSync(file, 'utf8').includes('line TWO') || undefined);
+  assert.equal(readFileSync(file, 'utf8'), 'line one\nline two\nline three\nmy own line\n');
+  await shot('undone');
+
+  await frame.locator('[data-page="chat"]').click();
+  await frame.locator('textarea.a-input').fill('half written text that must survive');
+  await page.waitForTimeout(800);
+  await page.reload();
+  await page.locator('.monaco-workbench').waitFor({ timeout: 60_000 });
+  frame = await chat();
+  await seen(frame, '.a-assistant', 'the conversation after the reload', 60_000);
+  await until('the draft after the reload', async () =>
+    (await (await chat()).locator('textarea.a-input').inputValue()) === 'half written text that must survive' || undefined,
+  );
+  await shot('after-reload');
+
+  frame = await chat();
+  await frame.locator('textarea.a-input').fill('');
+  await frame.locator('.a-header button[title="New chat"]').click();
+  await until('a second tab', async () => (await (await chat()).locator('.a-tab').count()) === 2 || undefined);
+  await seen(await chat(), '.a-start', 'the start screen of the new session');
+  await shot('second-session');
+  await (await chat()).locator('.a-tab:not(.active) .a-tab-label').first().click();
+  await seen(await chat(), '.a-assistant', 'the first conversation again');
+  await shot('back-to-first');
+
+  console.log(`walkthrough passed, screenshots in ${shots}`);
+} catch (error) {
+  if (page) await page.screenshot({ path: path.join(shots, 'failure.png') }).catch(() => {});
+  console.error(error instanceof Error ? error.message : error);
+  console.error(`screenshot of the failure in ${shots}`);
+  process.exitCode = 1;
+} finally {
+  await browser?.close();
+  if (server.pid) {
+    try {
+      process.kill(-server.pid, 'SIGTERM');
+    } catch {
+      // Already gone.
+    }
+  }
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+  rmSync(base, { recursive: true, force: true });
+}

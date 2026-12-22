@@ -64,7 +64,7 @@ const ROW_ACTIONS: Readonly<Record<string, readonly (readonly [string, string, s
     ['alran.forkSession', 'repo-forked', 'Fork this session'],
     ['alran.closeSession', 'close', 'Close this session tab'],
   ],
-  change: [['alran.revertChange', 'discard', 'Revert this file']],
+  change: [['alran.revertChange', 'discard', 'Undo this file']],
   'plugin.available': [['alran.pluginInstall', 'cloud-download', 'Install']],
   'plugin.enabled': [
     ['alran.pluginDisable', 'circle-slash', 'Disable'],
