@@ -220,7 +220,9 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
       changes.refresh();
     },
     'alran.clearChanges': () => {
-      runtime.manager.active?.changes.clear();
+      const session = runtime.manager.active;
+      session?.changes.keepAll();
+      session?.changesTouched();
       changes.refresh();
     },
     'alran.refreshChanges': () => changes.refresh(),

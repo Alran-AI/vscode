@@ -18,6 +18,7 @@ interface GitRepository {
     readonly indexChanges: readonly unknown[];
     /** Listed apart by newer editors. */
     readonly untrackedChanges?: readonly unknown[];
+    readonly HEAD?: { readonly name?: string };
   };
 }
 
@@ -41,10 +42,18 @@ async function hasTestScript(folder: vscode.Uri): Promise<boolean> {
 }
 
 /** From the editor's own Git extension, so nothing is run for it. */
-function uncommittedChanges(): boolean | undefined {
+function gitRepositories(): readonly GitRepository[] {
   const git = vscode.extensions.getExtension<{ getAPI(version: 1): { repositories: readonly GitRepository[] } }>('vscode.git');
-  if (!git?.isActive) return undefined;
-  const { repositories } = git.exports.getAPI(1);
+  return git?.isActive ? git.exports.getAPI(1).repositories : [];
+}
+
+export function currentBranch(folder: string | undefined): string | undefined {
+  const repositories = gitRepositories();
+  return (repositories.find((repository) => repository.rootUri.fsPath === folder) ?? repositories[0])?.state.HEAD?.name;
+}
+
+function uncommittedChanges(): boolean | undefined {
+  const repositories = gitRepositories();
   if (repositories.length === 0) return undefined;
   return repositories.some(
     ({ state }) => state.workingTreeChanges.length + state.indexChanges.length + (state.untrackedChanges?.length ?? 0) > 0,

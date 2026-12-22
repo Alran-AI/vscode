@@ -1,6 +1,7 @@
 /* The frame of the chat view: which parts show, in which order. */
 import { Composer } from './components/Composer';
 import { PagePanel } from './components/Pages';
+import { ChangesPage } from './pages/Changes';
 import { Banners } from './conversation/Banners';
 import { ConnectionCard, Waiting } from './conversation/Connection';
 import { Conversation } from './conversation/Conversation';
@@ -37,7 +38,9 @@ export function App() {
     <div class="a-app">
       <SessionTabs tabs={tabs} {...(activeId ? { activeId } : {})} />
       <SectionNav page={page} badges={badges} activity={chatActivity(tabs)} onOpen={openPage} />
-      {page !== 'chat' ? (
+      {page === 'changes' ? (
+        <ChangesPage view={state.changes} />
+      ) : page !== 'chat' ? (
         <PagePanel key={page} page={page} view={panel?.page === page ? panel : undefined} />
       ) : (
         <>

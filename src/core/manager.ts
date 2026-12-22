@@ -36,6 +36,11 @@ export interface ManagerListener {
 }
 
 export interface ManagerHost {
+  /** Where change lists outlive the window. */
+  readonly savedChanges?: {
+    load(sessionId: string): Promise<string | undefined>;
+    save(sessionId: string, data: () => string): void;
+  };
   /** Builds the agent, or throws `AlranCliNotFoundError`. */
   createAgent(handlers: AgentHandlers): Promise<AlranAgent>;
   mcpServers(): acp.McpServer[];
@@ -184,7 +189,11 @@ export class SessionManager {
             this.emitTabs();
           },
           snapshot: (sessionId) => this.listener.snapshot(sessionId),
-          changes: (sessionId) => this.listener.changes(sessionId),
+          changes: (sessionId) => {
+            this.listener.changes(sessionId);
+            const changes = this.sessions.get(sessionId)?.changes;
+            if (changes) this.host.savedChanges?.save(sessionId, () => changes.serialize());
+          },
           attention: (event) => this.listener.attention(event),
           turn: (sessionId, running) => this.listener.turn(sessionId, running),
           authRequired: () => this.setConnection({ state: 'auth-required' }),
@@ -194,6 +203,11 @@ export class SessionManager {
       options,
     );
     this.sessions.set(id, session);
+    void this.host.savedChanges?.load(id).then((saved) => {
+      if (!saved || this.sessions.get(id) !== session) return;
+      session.changes.restore(saved);
+      this.listener.changes(id);
+    });
     return session;
   }
 

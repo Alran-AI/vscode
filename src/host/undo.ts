@@ -24,7 +24,10 @@ export async function undoChange(documents: VirtualDocuments, session: SessionCo
   const confirm = t('undo.confirm');
   const question = t(change.before === null ? 'undo.askCreated' : 'undo.ask', { file });
   if ((await vscode.window.showWarningMessage(question, { modal: true }, confirm)) !== confirm) return;
-  if ((await session.changes.revert(change.path)) === 'reverted') return;
+  if ((await session.changes.revert(change.path)) === 'reverted') {
+    session.changesTouched();
+    return;
+  }
   const show = t('undo.show');
   const overwrite = t('undo.overwrite');
   const choice = await vscode.window.showWarningMessage(
@@ -34,7 +37,23 @@ export async function undoChange(documents: VirtualDocuments, session: SessionCo
     overwrite,
   );
   if (choice === show) await openChangeDiff(documents, session, change.path);
-  else if (choice === overwrite) await session.changes.revert(change.path, { overwrite: true });
+  else if (choice === overwrite) {
+    await session.changes.revert(change.path, { overwrite: true });
+    session.changesTouched();
+  }
+}
+
+/** One block: small and visible enough to need no question, but never over the person's own lines. */
+export async function undoBlock(session: SessionController, path: string, block: string): Promise<void> {
+  const t = texts();
+  const file = nameOf(path);
+  if (unsaved(path)) {
+    await vscode.window.showWarningMessage(t('undo.unsaved', { file }), { modal: true });
+    return;
+  }
+  const result = await session.changes.revert(path, { block });
+  if (result === 'conflict') await vscode.window.showWarningMessage(t('undo.conflict', { file }), { modal: true });
+  session.changesTouched();
 }
 
 export async function undoAllChanges(session: SessionController): Promise<void> {
@@ -48,6 +67,7 @@ export async function undoAllChanges(session: SessionController): Promise<void> 
   for (const change of revertible) {
     if (unsaved(change.path) || (await session.changes.revert(change.path)) === 'conflict') kept.push(nameOf(change.path));
   }
+  session.changesTouched();
   if (kept.length > 0) {
     await vscode.window.showWarningMessage(t('undo.kept', { count: kept.length, files: kept.join(', ') }));
   }

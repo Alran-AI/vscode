@@ -1,3 +1,4 @@
+import type { ChangesView } from './changesView';
 import type { StartView } from './start';
 import type { FailureAction } from './errors';
 import type { PanelBadges, PanelPage, PanelView } from './panels';
@@ -37,6 +38,7 @@ export type HostMessage =
   | { readonly type: 'draft'; readonly key: string; readonly draft: SharedDraft }
   | { readonly type: 'start'; readonly view: StartView }
   | { readonly type: 'panel'; readonly view: PanelView }
+  | { readonly type: 'changes'; readonly view: ChangesView }
   | { readonly type: 'badges'; readonly badges: PanelBadges }
   /** Switches the page this chat surface shows (a command asked for the account, the Store...). */
   | { readonly type: 'showPage'; readonly page: PanelPage | 'chat' };
@@ -116,4 +118,10 @@ export type WebviewMessage =
   /** The page this surface now shows; the host keeps its data current while it is open. */
   | { readonly type: 'page'; readonly page: PanelPage | 'chat' }
   | { readonly type: 'panelRow'; readonly rowId: string; readonly actionId?: string }
+  | {
+      readonly type: 'change';
+      readonly op: 'keep' | 'undo' | 'diff' | 'open' | 'keepAll' | 'undoAll';
+      readonly path?: string;
+      readonly block?: string;
+    }
   | { readonly type: 'panelToolbar'; readonly actionId: string };
