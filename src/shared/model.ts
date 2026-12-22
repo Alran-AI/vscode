@@ -221,6 +221,10 @@ export class SessionModel {
     ) {
       last.text += update.content.text;
       if (messageId) last.messageId = messageId;
+      // Streaming output is activity: the live area's stall heuristic reads the
+      // last item's timestamp, so an in-place append must refresh it or a reply
+      // that streams for over three minutes looks "no output" while it writes.
+      if (update.content.text !== '') last.timestamp = this.now();
       return { items: [last], metaChanged: false };
     }
     const item: AssistantItem | ThoughtItem = {
@@ -262,7 +266,9 @@ export class SessionModel {
   private applyToolCall(update: acp.ToolCall): ToolItem {
     const existing = this.toolIndex.get(update.toolCallId);
     if (existing) {
-      mergeTool(existing, update);
+      // Tool updates are activity: a tool that reports progress (streamed
+      // content, status changes) must not trip the live area's stall heuristic.
+      if (mergeTool(existing, update)) existing.timestamp = this.now();
       this.finishIfTerminal(existing);
       return existing;
     }
@@ -297,7 +303,7 @@ export class SessionModel {
         ...(update as Omit<acp.ToolCallUpdate, 'toolCallId' | 'title'>),
       } as acp.ToolCall);
     }
-    mergeTool(item, update);
+    if (mergeTool(item, update)) item.timestamp = this.now();
     this.finishIfTerminal(item);
     return item;
   }
@@ -359,20 +365,42 @@ function readToolName(update: acp.ToolCall): string {
   return typeof named === 'string' && named ? named : (update.title ?? 'tool');
 }
 
-function mergeTool(item: ToolItem, update: acp.ToolCall | acp.ToolCallUpdate): void {
-  if (update.title) item.title = update.title;
-  if (update.kind) item.toolKind = update.kind;
-  if (update.status) item.status = update.status as ToolStatus;
-  if (update.rawInput !== undefined && update.rawInput !== null) item.input = update.rawInput;
-  if (update.content) item.blocks = update.content.flatMap(toToolBlock);
-  if (update.locations) item.locations = update.locations.map((location) => location.path);
+/** Merges an update into a tool item; returns true when anything changed. */
+function mergeTool(item: ToolItem, update: acp.ToolCall | acp.ToolCallUpdate): boolean {
+  let changed = false;
+  if (update.title) {
+    item.title = update.title;
+    changed = true;
+  }
+  if (update.kind) {
+    item.toolKind = update.kind;
+    changed = true;
+  }
+  if (update.status) {
+    item.status = update.status as ToolStatus;
+    changed = true;
+  }
+  if (update.rawInput !== undefined && update.rawInput !== null) {
+    item.input = update.rawInput;
+    changed = true;
+  }
+  if (update.content) {
+    item.blocks = update.content.flatMap(toToolBlock);
+    changed = true;
+  }
+  if (update.locations) {
+    item.locations = update.locations.map((location) => location.path);
+    changed = true;
+  }
   if (update.rawOutput !== undefined && update.rawOutput !== null) {
     const output = parseToolOutput(update.rawOutput);
     if (output.text !== undefined) item.output = output.text;
     if (output.patch) item.patch = output.patch;
     if (output.created) item.created = true;
     if (output.parentId) item.parentId = output.parentId;
+    changed = true;
   }
+  return changed;
 }
 
 interface ParsedToolOutput {
