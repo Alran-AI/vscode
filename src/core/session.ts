@@ -547,6 +547,7 @@ export class SessionController {
           authRequired: true,
           failure: {
             kind: 'auth',
+            code: 'sessionEnded',
             title: 'Sign in to continue',
             detail: 'Alran needs your Ottili account, or a model provider with your own API key. Your message is kept.',
             actions: ['sign-in', 'provider-settings'],

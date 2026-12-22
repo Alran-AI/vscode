@@ -13,6 +13,8 @@ A new interface in the chat view. The engine behind it is unchanged.
 - After its work, a bar shows how much changed, opens the changes or asks for a commit message.
 - Undo the file changes made since one of your messages; your own edits stay.
 - *Write Tests for This Code* and *Refactor This Code* in the editor's menu and lightbulb.
+- `@` also names folders, symbols, the problems list and the terminal selection; a long paste becomes a chip.
+- Error headings in the chat speak German when the editor does.
 - New session tabs, icon navigation, message box, start screen, conversation view, tool lines, permission card and status line, themed from the editor. The duplicate buttons in the view's title bar are gone.
 - What you were looking at survives a window reload: page, conversation, half-written message, scroll position and opened details. Half-written messages show in the sidebar and in editor tabs alike.
 - **Undo keeps your own edits.** Undoing Alran's changes to a file no longer overwrites what you changed afterwards; where both changed the same lines, you are asked first.

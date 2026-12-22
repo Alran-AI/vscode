@@ -100,6 +100,8 @@ export type WebviewMessage =
     }
   | { readonly type: 'mentionQuery'; readonly requestId: number; readonly query: string }
   | { readonly type: 'pickAttachment' }
+  /** An `@` entry whose content only the editor has: a symbol, the problems, the terminal. */
+  | { readonly type: 'attachMention'; readonly kind: 'symbol' | 'problems' | 'terminal'; readonly value: string }
   | { readonly type: 'openFile'; readonly path: string; readonly line?: number }
   | { readonly type: 'openToolDiff'; readonly toolId: string }
   | { readonly type: 'previewPermissionDiff'; readonly id: string }

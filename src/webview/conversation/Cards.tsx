@@ -7,6 +7,7 @@ import { describeTool, isRecord, decisionOf } from '../../shared/model';
 import type { NoticeItem, PermissionItem, PermissionOption, PlanItem, QuestionField, QuestionItem } from '../../shared/types';
 import { TextDiffView } from '../components/Diff';
 import { Markdown } from '../components/Markdown';
+import { germanFailure } from '../../shared/errorsDe';
 import { t } from '../i18n';
 import { currentPreferences, post } from '../store';
 import { Icon, type IconName } from '../ui/icons';
@@ -299,13 +300,14 @@ const ACTIONS: Readonly<Record<FailureAction, readonly [TextKey, IconName]>> = {
 
 function FailureCard({ item, failure }: { readonly item: NoticeItem; readonly failure: FailureView }) {
   const [showRaw, setShowRaw] = useState(false);
+  const { title, detail } = document.documentElement.lang.startsWith('de') ? germanFailure(failure) : failure;
   return (
     <div class="a-card a-failure" role="alert">
       <div class="a-card-title">
         <Marker tone="failed" size={8} label={t('status.failed')} />
-        <span>{failure.title}</span>
+        <span>{title}</span>
       </div>
-      {failure.detail ? <div class="a-muted">{failure.detail}</div> : null}
+      {detail ? <div class="a-muted">{detail}</div> : null}
       {failure.actions.length > 0 ? (
         <div class="a-card-actions">
           {failure.actions.map((action, index) => {
