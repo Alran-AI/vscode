@@ -19,6 +19,10 @@ export interface PanelAction {
 
 export interface PanelRow {
   readonly id: string;
+  /** The stable name of what the row stands for, where the data source has one (`account.credits`). */
+  readonly key?: string;
+  /** What kind of thing the row is (`plugin.enabled`, `group.skills`). */
+  readonly context?: string;
   readonly label: string;
   readonly description?: string;
   readonly tooltip?: string;

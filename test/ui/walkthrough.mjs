@@ -169,7 +169,21 @@ try {
   await seen(await chat(), '.a-assistant', 'the first conversation again');
   await shot('back-to-first');
 
-  // The same chat in an editor tab: one state, two views.
+  // Every page shows its own content.
+  for (const [name, selector] of [
+    ['sessions', '.a-item-title'],
+    ['capabilities', '.a-group-card'],
+    ['account', '.a-page .a-item, .a-page-empty'],
+    ['agents', '.a-page-empty'],
+  ]) {
+    frame = await chat();
+    await frame.locator(`[data-page="${name}"]`).click();
+    await seen(frame, selector, `the ${name} page`);
+    await shot(name);
+  }
+  await (await chat()).locator('[data-page="chat"]').click();
+
+
   await page.locator('.activitybar').click({ position: { x: 4, y: 4 } });
   await page.keyboard.press('F1');
   await page.locator('.quick-input-widget input').fill('>Alran: Open Chat in Editor');

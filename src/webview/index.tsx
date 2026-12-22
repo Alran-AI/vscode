@@ -7,6 +7,7 @@ import './ui/start.css';
 import './ui/conversation.css';
 import './ui/states.css';
 import './ui/changes.css';
+import './ui/pages.css';
 
 import { render } from 'preact';
 

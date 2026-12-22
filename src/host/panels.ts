@@ -326,6 +326,8 @@ export class PanelHost implements vscode.Disposable {
     return {
       id,
       label,
+      ...(item.id ? { key: item.id } : {}),
+      ...(contextValue ? { context: contextValue } : {}),
       ...(description ? { description } : {}),
       ...(tooltip ? { tooltip } : {}),
       ...(icon ? { icon } : {}),
