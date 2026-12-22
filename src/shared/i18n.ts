@@ -281,6 +281,7 @@ const en = {
   'done.commit': 'Suggest a commit message',
   'done.commitPrompt': 'Summarize what you changed in this session in a few lines, say which tests you ran, and suggest a commit message. Do not commit.',
   'composer.pastedText': 'Pasted text, {lines} lines',
+  'conversation.earlier': 'Show earlier ({count})',
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -561,6 +562,7 @@ const de: Readonly<Record<TextKey, string>> = {
   'done.commit': 'Commit-Nachricht vorschlagen',
   'done.commitPrompt': 'Fasse in wenigen Zeilen zusammen, was du in dieser Sitzung geändert hast, nenne die ausgeführten Tests und schlage eine Commit-Nachricht vor. Nicht committen.',
   'composer.pastedText': 'Eingefügter Text, {lines} Zeilen',
+  'conversation.earlier': 'Frühere anzeigen ({count})',
 };
 
 export type Translate = (key: TextKey, values?: Readonly<Record<string, string | number>>) => string;

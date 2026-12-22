@@ -15,7 +15,7 @@ import {
 } from '../acp/agent';
 import { describeFailure, type FailureView } from '../shared/errors';
 import { OutputRateTracker } from '../shared/rate';
-import { isRecord, SessionModel, toConfigViews, toModeViews, turnKey } from '../shared/model';
+import { isRecord, SessionModel, toConfigViews, toModeViews, turnKeys } from '../shared/model';
 import { AGENT_HANDLED_COMMANDS, parseSlash } from '../shared/commands';
 import type {
   ComposerAttachment,
@@ -486,7 +486,7 @@ export class SessionController {
     clearTimeout(this.resyncTimer);
     const message = this.model.addUser(toUserContent(input));
     this.emitItems([message]);
-    const turn = turnKey(this.model.items, message.id);
+    const turn = turnKeys(this.model.items).get(message.id);
     if (turn) this.changes.markTurn(turn);
     const slash = input.attachments.length === 0 ? parseSlash(input.text) : undefined;
     this.model.expectPlainReply = slash !== undefined && AGENT_HANDLED_COMMANDS.has(slash.name) && slash.name !== 'compact';

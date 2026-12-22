@@ -565,21 +565,19 @@ export function decisionOf(item: {
 }
 
 /**
- * Names the turn a message of the person started, the same before and after the history is replayed:
- * its place among their messages and its text. `undefined` for anything else.
+ * Names the turn each message of the person started, the same before and after the history is
+ * replayed: its place among their messages and its text. One pass, by message id.
  */
-export function turnKey(items: readonly TranscriptItem[], id: string): string | undefined {
-  let ordinal = 0;
+export function turnKeys(items: readonly TranscriptItem[]): Map<string, string> {
+  const keys = new Map<string, string>();
   for (const item of items) {
     if (item.kind !== 'user') continue;
-    ordinal += 1;
-    if (item.id !== id) continue;
     const text = item.content.flatMap((part) => (part.type === 'text' ? [part.text.trim()] : [])).join('\n');
     let hash = 5381;
     for (let i = 0; i < text.length; i += 1) hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;
-    return `${String(ordinal)}:${hash.toString(36)}`;
+    keys.set(item.id, `${String(keys.size + 1)}:${hash.toString(36)}`);
   }
-  return undefined;
+  return keys;
 }
 
 export function shortenPath(path: string, segments = 2): string {
