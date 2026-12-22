@@ -1,8 +1,8 @@
 /**
  * Clicks through the built extension in a real editor (code-server) with the real `alran` CLI, a
  * scripted model and a scripted Ottili account: start, task, permission, change, undo, reload and a
- * second session. Needs `code-server`, `bun` and a Chromium; listens on 127.0.0.1 only. The CLI is
- * `ALRAN_TEST_CLI`, else the installed `alran`.
+ * second session, then the same chat in an editor tab. Needs `code-server`, `bun` and a Chromium;
+ * listens on 127.0.0.1 only. The CLI is `ALRAN_TEST_CLI`, else the installed `alran`.
  *
  *   node esbuild.mjs && node test/ui/walkthrough.mjs [screenshot directory]
  */
@@ -165,6 +165,32 @@ try {
   await (await chat()).locator('.a-tab:not(.active) .a-tab-label').first().click();
   await seen(await chat(), '.a-assistant', 'the first conversation again');
   await shot('back-to-first');
+
+  // The same chat in an editor tab: one state, two views.
+  await page.locator('.activitybar').click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press('F1');
+  await page.locator('.quick-input-widget input').fill('>Alran: Open Chat in Editor');
+  await page.locator('.quick-input-list .monaco-list-row', { hasText: 'Open Chat in Editor' }).first().waitFor();
+  await page.keyboard.press('Enter');
+  const views = async () => {
+    const found = [];
+    for (const frame of page.frames()) {
+      if (frame !== page.mainFrame() && (await frame.locator('.a-app').count()) > 0) found.push(frame);
+    }
+    return found;
+  };
+  await until('a second view with the conversation', async () => {
+    const both = await views();
+    if (both.length < 2) return undefined;
+    const counts = await Promise.all(both.map((frame) => frame.locator('.a-assistant').count()));
+    return counts.every((count) => count > 0 && count === counts[0]) || undefined;
+  });
+  const [one, other] = await views();
+  await one.locator('textarea.a-input').fill('typed in one view');
+  await until('the draft in the other view', async () =>
+    (await other.locator('textarea.a-input').inputValue()) === 'typed in one view' || undefined,
+  );
+  await shot('editor-tab');
 
   console.log(`walkthrough passed, screenshots in ${shots}`);
 } catch (error) {

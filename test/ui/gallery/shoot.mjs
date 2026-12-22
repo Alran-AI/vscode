@@ -2,7 +2,7 @@
  * Screenshots of the built webview in a plain browser: every state in light, dark and high contrast
  * at side bar, wide side bar and editor-tab widths. Build first (`node esbuild.mjs`).
  *
- *   node test/ui/gallery/shoot.mjs [out directory] [--state=working] [--theme=dark] [--width=300]
+ *   node test/ui/gallery/shoot.mjs [out directory] [--state=working] [--theme=dark] [--width=300] [--font=20]
  *
  * Fails when the page throws or when anything is wider than the view.
  */
@@ -24,6 +24,8 @@ const out = path.resolve(args.find((arg) => !arg.startsWith('--')) ?? path.join(
 const states = option('state')?.split(',') ?? Object.keys(STATES);
 const themes = option('theme')?.split(',') ?? Object.keys(THEMES);
 const widths = option('width')?.split(',').map(Number) ?? [300, 420, 900];
+/** A larger editor font, as people set it for their eyes. */
+const font = option('font');
 
 mkdirSync(out, { recursive: true });
 const work = mkdtempSync(path.join(tmpdir(), 'alran-gallery-'));
@@ -31,7 +33,7 @@ const dist = pathToFileURL(path.join(root, 'dist', 'webview')).href;
 
 function page(theme, surface) {
   const { bodyClass, vars } = THEMES[theme];
-  const style = Object.entries(vars).map(([name, value]) => `${name}: ${value};`).join(' ');
+  const style = Object.entries(font ? { ...vars, '--vscode-font-size': `${font}px` } : vars).map(([name, value]) => `${name}: ${value};`).join(' ');
   const file = path.join(work, `${theme}-${surface}.html`);
   writeFileSync(
     file,

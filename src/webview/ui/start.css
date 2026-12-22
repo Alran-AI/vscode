@@ -39,7 +39,6 @@
 
 .a-account {
   display: inline-flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 4px;
@@ -50,6 +49,10 @@
 
 button.a-account:hover {
   color: var(--a-fg);
+}
+
+.a-account > .a-marker {
+  flex: none;
 }
 
 .a-account-low {
