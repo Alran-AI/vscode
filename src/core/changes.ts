@@ -18,6 +18,7 @@ export type RevertResult = 'reverted' | 'conflict' | 'stale';
 
 /** Saved texts beyond this are dropped: the file is still listed, but can no longer be undone. */
 const MAX_SAVED_CHARS = 8 * 1024 * 1024;
+const MAX_TURNS = 40;
 
 interface SavedChange {
   readonly path: string;
@@ -49,6 +50,8 @@ export interface FileChange {
 export class ChangeTracker {
   private readonly changes = new Map<string, FileChange>();
   private readonly captures = new Map<string, Promise<void>>();
+  /** How the changed files stood when each turn started, by turn. */
+  private readonly turns = new Map<string, ReadonlyMap<string, string | null>>();
   /** Calls whose result has been read: a later update of one must not count the person's edits as Alran's. */
   private readonly settled = new Set<string>();
 
@@ -63,6 +66,65 @@ export class ChangeTracker {
   clear(): void {
     this.changes.clear();
     this.settled.clear();
+    this.turns.clear();
+  }
+
+  /** Call as a turn starts: this is the state it can be taken back to. */
+  markTurn(key: string): void {
+    this.turns.set(
+      key,
+      new Map(this.list().flatMap((change) => (change.after === undefined ? [] : [[change.path, change.after] as const]))),
+    );
+    // Old turns go first: memory and the saved file stay small.
+    for (const old of [...this.turns.keys()].slice(0, -MAX_TURNS)) this.turns.delete(old);
+  }
+
+  /** Files that differ from how they stood when the turn started, as far as Alran's edits go. */
+  private since(key: string): { readonly change: FileChange; readonly target: string | null | undefined }[] {
+    const saved = this.turns.get(key);
+    if (!saved) return [];
+    return this.list().flatMap((change) => {
+      // A file not changed yet at that point stood as it did before the session.
+      const target = saved.has(change.path) ? saved.get(change.path) : change.before;
+      return change.after !== undefined && target !== change.after ? [{ change, target }] : [];
+    });
+  }
+
+  /** The turns that still have something to take back. */
+  restorableTurns(): string[] {
+    return [...this.turns.keys()].filter((key) => this.since(key).length > 0);
+  }
+
+  /**
+   * Takes the files back to how they stood when a turn started. Only edits Alran made with its
+   * editing tools: the person's own edits stay, and a file where both touched the same lines is
+   * left alone and named.
+   */
+  async restoreTurn(key: string): Promise<{ readonly restored: number; readonly skipped: readonly string[] }> {
+    let restored = 0;
+    const skipped: string[] = [];
+    for (const { change, target } of this.since(key)) {
+      const current = await readText(change.path);
+      const { after } = change;
+      let next: string | null | undefined;
+      if (!change.mixed && current !== undefined && after !== undefined) {
+        if (current === after) next = target;
+        else if (current !== null && after !== null && typeof target === 'string') next = mergeText(after, current, target);
+      }
+      if (next === undefined) {
+        skipped.push(change.path);
+        continue;
+      }
+      if (next === null) await rm(change.path, { force: true });
+      else {
+        await mkdir(dirname(change.path), { recursive: true });
+        await writeFile(change.path, next, 'utf8');
+      }
+      change.after = target;
+      if (target === change.before) this.changes.delete(change.path);
+      restored += 1;
+    }
+    return { restored, skipped };
   }
 
   /** Accepts a file, or one block of it: it stops being listed as something to undo. */
@@ -101,12 +163,22 @@ export class ChangeTracker {
         toolIds: [...change.toolIds],
       };
     });
-    return JSON.stringify({ version: 1, changes, settled: [...this.settled] });
+    const turns = [...this.turns]
+      .reverse()
+      .filter(([, files]) => {
+        const size = [...files.values()].reduce((sum, text) => sum + (text?.length ?? 0), 0);
+        if (size > room) return false;
+        room -= size;
+        return true;
+      })
+      .reverse()
+      .map(([key, files]) => [key, [...files]]);
+    return JSON.stringify({ version: 1, changes, settled: [...this.settled], turns });
   }
 
   /** Takes up a saved list. Entries already tracked here are newer and stay. */
   restore(saved: string): void {
-    let data: { version?: unknown; changes?: SavedChange[]; settled?: string[] };
+    let data: { version?: unknown; changes?: SavedChange[]; settled?: string[]; turns?: [string, [string, string | null][]][] };
     try {
       data = JSON.parse(saved) as typeof data;
     } catch {
@@ -125,6 +197,7 @@ export class ChangeTracker {
       });
     }
     for (const key of data.settled ?? []) this.settled.add(key);
+    for (const [key, files] of data.turns ?? []) if (!this.turns.has(key)) this.turns.set(key, new Map(files));
   }
 
   /** Call for every tool update; idempotent and safe to call repeatedly. */

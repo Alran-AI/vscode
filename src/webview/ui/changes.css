@@ -209,3 +209,23 @@ body.vscode-high-contrast-light .a-diff-line.remove {
   outline: 1px dashed var(--a-err);
   outline-offset: -1px;
 }
+
+.a-done {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 4px 16px;
+  font-size: var(--a-text-s);
+}
+
+.a-done-total {
+  flex: 1;
+  font-family: var(--a-mono);
+  color: var(--a-muted);
+}

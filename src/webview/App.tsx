@@ -4,6 +4,7 @@ import { ChangesPage } from './pages/Changes';
 import { PagePanel } from './pages/Pages';
 import { Banners } from './conversation/Banners';
 import { ConnectionCard, Waiting } from './conversation/Connection';
+import { Done } from './conversation/Done';
 import { Conversation } from './conversation/Conversation';
 import { GoalBar } from './conversation/GoalBar';
 import { QueueList } from './conversation/QueueList';
@@ -55,8 +56,15 @@ export function App() {
               <Start key={activeId ?? 'none'} account={account} {...(state.start ? { view: state.start } : {})} />
             )
           ) : (
-            <Conversation key={activeId ?? 'none'} sessionKey={activeId ?? 'none'} items={items} showThinking={preferences.showThinking} />
+            <Conversation
+              key={activeId ?? 'none'}
+              sessionKey={activeId ?? 'none'}
+              items={items}
+              showThinking={preferences.showThinking}
+              turns={state.changes?.turns ?? []}
+            />
           )}
+          {!busy && hasConversation && state.changes ? <Done view={state.changes} /> : null}
           {meta ? <QueueList meta={meta} /> : null}
           {meta ? <StatusLine key={activeId ?? 'none'} meta={meta} items={items} /> : null}
         </>

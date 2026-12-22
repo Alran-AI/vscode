@@ -8,6 +8,11 @@ A new interface in the chat view. The engine behind it is unchanged.
 
 - The Changes page shows each file with its added and removed lines and the diff itself. Keep or undo a whole file, a single block or everything; your own edits are never taken back with it.
 - The list of changes, and undo, survive a window reload.
+- The Sessions, Agents, Capabilities and Account pages are rebuilt in the same style.
+- What Alran changed is marked in the editor, with Keep, Undo and Open diff above each block.
+- After its work, a bar shows how much changed, opens the changes or asks for a commit message.
+- Undo the file changes made since one of your messages; your own edits stay.
+- *Write Tests for This Code* and *Refactor This Code* in the editor's menu and lightbulb.
 - New session tabs, icon navigation, message box, start screen, conversation view, tool lines, permission card and status line, themed from the editor. The duplicate buttons in the view's title bar are gone.
 - What you were looking at survives a window reload: page, conversation, half-written message, scroll position and opened details. Half-written messages show in the sidebar and in editor tabs alike.
 - **Undo keeps your own edits.** Undoing Alran's changes to a file no longer overwrites what you changed afterwards; where both changed the same lines, you are asked first.

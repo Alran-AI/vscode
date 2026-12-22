@@ -7,6 +7,7 @@ import { t } from '../i18n';
 import type { ScrollPosition } from '../persist';
 import { readScroll, saveScroll } from '../store';
 import { Icon } from '../ui/icons';
+import { turnKey } from '../../shared/model';
 import { Notice, PermissionCard, PlanCard, QuestionCard } from './Cards';
 import { AssistantMessage, Thought, UserMessage } from './Messages';
 import { ToolRow, Wave, type ChildrenOf } from './Tools';
@@ -15,7 +16,10 @@ const Entry = memo(function Entry({
   item,
   childrenOf,
   showThinking,
+  turn,
 }: {
+  /** The turn this message started, when its file edits can be taken back. */
+  readonly turn?: string;
   readonly item: TranscriptEntryModel;
   readonly childrenOf: ChildrenOf;
   readonly showThinking: boolean;
@@ -24,7 +28,7 @@ const Entry = memo(function Entry({
     case 'wave':
       return <Wave group={item} childrenOf={childrenOf} />;
     case 'user':
-      return <UserMessage item={item} />;
+      return <UserMessage item={item} {...(turn ? { turn } : {})} />;
     case 'assistant':
       return <AssistantMessage text={item.text} streaming={item.streaming} plain={item.plain === true} />;
     case 'thought':
@@ -58,10 +62,12 @@ function topRow(rows: HTMLCollection, top: number): HTMLElement | undefined {
 
 /** The conversation. It follows new output until the person scrolls up. */
 export function Conversation({
+  turns = [],
   sessionKey,
   items,
   showThinking,
 }: {
+  readonly turns?: readonly string[];
   /** The conversation shown: its scroll position is remembered per conversation. */
   readonly sessionKey: string;
   readonly items: readonly TranscriptItem[];
@@ -146,11 +152,15 @@ export function Conversation({
     <div class="a-conversation">
       <div class="a-scroll" ref={scroller} onScroll={onScroll} role="log" aria-live="polite" aria-busy={streaming} aria-label={t('conversation.label')}>
         <div class="a-entries" ref={list}>
-          {entries.map((item) => (
-            <div key={item.id} class={`a-row k-${item.kind}`} data-id={item.id}>
-              <Entry item={item} childrenOf={childrenOf} showThinking={showThinking} />
-            </div>
-          ))}
+          {entries.map((item) => {
+            const key = item.kind === 'user' && turns.length > 0 ? turnKey(items, item.id) : undefined;
+            const turn = key && turns.includes(key) ? key : undefined;
+            return (
+              <div key={item.id} class={`a-row k-${item.kind}`} data-id={item.id}>
+                <Entry item={item} childrenOf={childrenOf} showThinking={showThinking} {...(turn ? { turn } : {})} />
+              </div>
+            );
+          })}
         </div>
       </div>
       {!atBottom ? (

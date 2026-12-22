@@ -6,7 +6,6 @@
  *
  *   node esbuild.mjs && node test/ui/walkthrough.mjs [screenshot directory]
  */
-import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -153,11 +152,33 @@ try {
   await page.locator('.monaco-dialog-box').waitFor({ timeout: 15_000 });
   await shot('undo-question');
   await page.locator('.monaco-dialog-box .monaco-button', { hasText: 'Undo' }).click();
-  await until('the undo', async () => !readFileSync(file, 'utf8').includes('line TWO') || undefined);
-  assert.equal(readFileSync(file, 'utf8'), 'line one\nline two\nline three\nmy own line\n');
+  // Wait for the finished text: a file is briefly empty while it is being written.
+  await until('the undo', async () => readFileSync(file, 'utf8') === 'line one\nline two\nline three\nmy own line\n' || undefined);
   await seen(frame, '.a-page-empty', 'the empty list');
   await shot('undone');
   await frame.locator('[data-page="chat"]').click();
+
+  // Another edit: the bar after the work, the marks in the editor, and back to before the message.
+  const before = readFileSync(file, 'utf8');
+  await frame.locator('textarea.a-input').fill('');
+  await send('DO_EDIT now');
+  await until('the second edit', async () => readFileSync(file, 'utf8').includes('line TWO') || undefined);
+  await seen(await chat(), '.a-done', 'the bar after the work');
+  await page.locator('.activitybar').click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press('Control+p');
+  await page.locator('.quick-input-widget input').fill('a.txt');
+  await page.locator('.quick-input-list .monaco-list-row', { hasText: 'a.txt' }).first().waitFor();
+  await page.keyboard.press('Enter');
+  await page.locator('.codelens-decoration', { hasText: 'Alran' }).first().waitFor({ timeout: 30_000 });
+  await shot('editor-marks');
+  await (await chat()).locator('.a-user').last().hover();
+  await (await chat()).locator('.a-user').last().locator('button', { hasText: 'Undo file changes' }).click();
+  await page.locator('.monaco-dialog-box').waitFor({ timeout: 15_000 });
+  await shot('since-question');
+  await page.locator('.monaco-dialog-box .monaco-button', { hasText: 'Undo' }).click();
+  await until('the way back', async () => readFileSync(file, 'utf8') === before || undefined);
+  await shot('since-undone');
+  frame = await chat();
 
   frame = await chat();
   await frame.locator('textarea.a-input').fill('');

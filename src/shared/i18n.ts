@@ -273,6 +273,13 @@ const en = {
   'account.billing': 'Billing and invoices',
   'account.cli': 'Alran CLI',
   'account.extension': 'Alran Code extension',
+  'marks.keep': 'Alran changed this · Keep',
+  'message.undoSince': 'Undo file changes from here',
+  'undo.askSince': 'Undo the file changes Alran made since this message?',
+  'undo.sinceDetail': 'Your own edits stay, and so does the conversation. What commands did is not undone.',
+  'done.review': 'Review changes',
+  'done.commit': 'Suggest a commit message',
+  'done.commitPrompt': 'Summarize what you changed in this session in a few lines, say which tests you ran, and suggest a commit message. Do not commit.',
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -545,6 +552,13 @@ const de: Readonly<Record<TextKey, string>> = {
   'account.billing': 'Abrechnung und Rechnungen',
   'account.cli': 'Alran CLI',
   'account.extension': 'Alran Code-Erweiterung',
+  'marks.keep': 'Von Alran geändert · Behalten',
+  'message.undoSince': 'Dateiänderungen ab hier zurücknehmen',
+  'undo.askSince': 'Alrans Dateiänderungen seit dieser Nachricht zurücknehmen?',
+  'undo.sinceDetail': 'Eigene Änderungen bleiben, das Gespräch auch. Was Befehle getan haben, wird nicht zurückgenommen.',
+  'done.review': 'Änderungen ansehen',
+  'done.commit': 'Commit-Nachricht vorschlagen',
+  'done.commitPrompt': 'Fasse in wenigen Zeilen zusammen, was du in dieser Sitzung geändert hast, nenne die ausgeführten Tests und schlage eine Commit-Nachricht vor. Nicht committen.',
 };
 
 export type Translate = (key: TextKey, values?: Readonly<Record<string, string | number>>) => string;

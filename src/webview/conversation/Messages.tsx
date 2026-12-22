@@ -50,7 +50,7 @@ function UserText({ id, text }: { readonly id: string; readonly text: string }) 
   );
 }
 
-export function UserMessage({ item }: { readonly item: UserItem }) {
+export function UserMessage({ item, turn }: { readonly item: UserItem; readonly turn?: string }) {
   const text = item.content.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n');
   return (
     <div class="a-message a-user">
@@ -72,6 +72,11 @@ export function UserMessage({ item }: { readonly item: UserItem }) {
           <button class="a-iconbutton small" title={t('message.editAgain')} aria-label={t('message.editAgain')} onClick={() => composerEvents.setDraft?.(text)}>
             <Icon name="pencil" size={13} />
           </button>
+          {turn ? (
+            <button class="a-link" onClick={() => post({ type: 'change', op: 'restore', turn })}>
+              {t('message.undoSince')}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>

@@ -31,4 +31,6 @@ export interface ChangedFileView {
 export interface ChangesView {
   readonly branch?: string;
   readonly files: readonly ChangedFileView[];
+  /** Turns whose file edits can still be taken back (see `turnKey`). */
+  readonly turns: readonly string[];
 }

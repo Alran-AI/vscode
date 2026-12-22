@@ -190,6 +190,7 @@ export const STATES = {
       type: 'changes',
       view: {
         branch: 'fix/parser-off-by-one',
+        turns: [],
         files: [
           {
             path: '/work/demo/src/parser.ts', name: 'parser.ts', folder: 'src/', kind: 'modified', stat: { added: 3, removed: 2 }, canUndo: true, byBlock: true, hidden: 0,

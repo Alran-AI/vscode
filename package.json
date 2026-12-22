@@ -298,6 +298,36 @@
         "icon": "$(wrench)"
       },
       {
+        "command": "alran.testSelection",
+        "title": "Write Tests for This Code",
+        "category": "Alran",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "alran.refactorSelection",
+        "title": "Refactor This Code",
+        "category": "Alran",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "alran.keepChange",
+        "title": "Keep Change",
+        "category": "Alran",
+        "icon": "$(check)"
+      },
+      {
+        "command": "alran.undoMarked",
+        "title": "Undo Change",
+        "category": "Alran",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "alran.openMarked",
+        "title": "Open Change Diff",
+        "category": "Alran",
+        "icon": "$(diff)"
+      },
+      {
         "command": "alran.fixDiagnostics",
         "title": "Fix Problems in This File",
         "category": "Alran",
@@ -742,6 +772,18 @@
         {
           "command": "alran.reconnectSession",
           "when": "false"
+        },
+        {
+          "command": "alran.keepChange",
+          "when": "false"
+        },
+        {
+          "command": "alran.undoMarked",
+          "when": "false"
+        },
+        {
+          "command": "alran.openMarked",
+          "when": "false"
         }
       ],
       "editor/context": [
@@ -759,6 +801,16 @@
           "command": "alran.fixSelection",
           "when": "editorHasSelection",
           "group": "9_alran@3"
+        },
+        {
+          "command": "alran.testSelection",
+          "when": "editorHasSelection",
+          "group": "9_alran@4"
+        },
+        {
+          "command": "alran.refactorSelection",
+          "when": "editorHasSelection",
+          "group": "9_alran@5"
         },
         {
           "command": "alran.addFile",

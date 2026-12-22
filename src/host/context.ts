@@ -139,7 +139,11 @@ export class AlranCodeActions implements vscode.CodeActionProvider {
       explain.command = { command: 'alran.explainSelection', title: 'Explain with Alran' };
       const edit = new vscode.CodeAction('Ask Alran about this…', vscode.CodeActionKind.RefactorRewrite);
       edit.command = { command: 'alran.addSelection', title: 'Ask Alran about this…' };
-      actions.push(explain, edit);
+      const test = new vscode.CodeAction('Write tests with Alran', vscode.CodeActionKind.RefactorRewrite);
+      test.command = { command: 'alran.testSelection', title: 'Write tests with Alran' };
+      const refactor = new vscode.CodeAction('Refactor with Alran', vscode.CodeActionKind.RefactorRewrite);
+      refactor.command = { command: 'alran.refactorSelection', title: 'Refactor with Alran' };
+      actions.push(explain, test, refactor, edit);
     }
     return actions;
   }
