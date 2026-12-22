@@ -147,7 +147,7 @@ export function Conversation({
       <div class="a-scroll" ref={scroller} onScroll={onScroll} role="log" aria-live="polite" aria-busy={streaming} aria-label={t('conversation.label')}>
         <div class="a-entries" ref={list}>
           {entries.map((item) => (
-            <div key={item.id} class={`a-row ${item.kind}`} data-id={item.id}>
+            <div key={item.id} class={`a-row k-${item.kind}`} data-id={item.id}>
               <Entry item={item} childrenOf={childrenOf} showThinking={showThinking} />
             </div>
           ))}

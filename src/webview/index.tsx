@@ -5,6 +5,7 @@ import './ui/frame.css';
 import './ui/composer.css';
 import './ui/start.css';
 import './ui/conversation.css';
+import './ui/states.css';
 
 import { render } from 'preact';
 

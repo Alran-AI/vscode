@@ -39,7 +39,7 @@
 }
 
 /* Calls that follow each other sit together. */
-.a-row:is(.tool, .wave) + .a-row:is(.tool, .wave) {
+.a-row:is(.k-tool, .k-wave) + .a-row:is(.k-tool, .k-wave) {
   margin-top: -5px;
 }
 

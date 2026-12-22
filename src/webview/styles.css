@@ -77,36 +77,6 @@ body.vscode-high-contrast-light {
   background: var(--hover);
 }
 
-/* Status bars */
-
-.goal-bar,
-.delegation-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-  flex: none;
-  font-size: 12px;
-}
-
-.delegation-bar.warning {
-  color: var(--warning);
-}
-
-.goal-objective {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.goal-status {
-  color: var(--subtle);
-  white-space: nowrap;
-}
-
 /* Transcript */
 
 .transcript {
@@ -350,7 +320,6 @@ body.vscode-high-contrast-light {
   color: var(--error);
 }
 
-.tool-pre,
 .diff {
   font-family: var(--mono);
   font-size: var(--vscode-editor-font-size, 12px);
@@ -454,33 +423,6 @@ body.vscode-high-contrast-light {
   color: var(--error);
 }
 
-.text-input {
-  width: 100%;
-  font: inherit;
-  color: var(--vscode-input-foreground);
-  background: var(--vscode-input-background);
-  border: 1px solid var(--vscode-input-border, var(--border));
-  border-radius: 4px;
-  padding: 3px 6px;
-  resize: vertical;
-}
-
-.notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--subtle);
-}
-
-.notice.error {
-  color: var(--error);
-}
-
-.notice.warning {
-  color: var(--warning);
-}
-
 /* Empty and connection states */
 
 .empty {
@@ -508,15 +450,6 @@ body.vscode-high-contrast-light {
   margin: 0;
 }
 
-.card-center .codicon {
-  font-size: 24px;
-}
-
-.card-center .button .codicon,
-.card-center .link-button .codicon {
-  font-size: 14px;
-}
-
 .welcome-actions {
   display: flex;
   flex-direction: column;
@@ -539,73 +472,11 @@ body.vscode-high-contrast-light {
   overflow-y: auto;
 }
 
-.queue-title {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  color: var(--subtle);
-}
-
-.queue-item {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.queue-text {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Failure cards */
 
 .button.small {
   padding: 2px 8px;
   font-size: 12px;
-}
-
-.button.wide {
-  justify-content: center;
-  width: 100%;
-}
-
-/* Sign-in and welcome */
-
-.signin-options {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: min(260px, 100%);
-  margin-top: 6px;
-}
-
-.link-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  color: var(--subtle);
-}
-
-.startup-detail {
-  width: 100%;
-  text-align: left;
-  font-size: 12px;
-}
-
-.startup-detail summary {
-  cursor: pointer;
-  color: var(--subtle);
-}
-
-.startup-detail .tool-pre {
-  white-space: pre-wrap;
-  word-break: break-word;
-  max-height: 200px;
-  overflow: auto;
 }
 
 /* ---- Pages next to the chat (sessions, changes, agents, capabilities, account) ---- */
@@ -783,25 +654,6 @@ body.vscode-high-contrast-light {
   text-align: center;
 }
 
-/* ---- Goal progress ---- */
-.goal-bar {
-  position: relative;
-}
-.goal-bar[style*='--progress']::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  height: 2px;
-  width: var(--progress);
-  background: var(--accent);
-  transition: width 0.3s ease;
-}
-.goal-bar.status-paused[style*='--progress']::after,
-.goal-bar.status-blocked[style*='--progress']::after {
-  background: var(--warning);
-}
-
 /* ---- Motion and contrast ---- */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -914,31 +766,10 @@ body.vscode-high-contrast-light {
   top: 1px;
 }
 
-/* Tool calls happen one after the other: a thin thread runs through the ones that are next to each other. */
-.tool {
-  position: relative;
-}
-
-.tool + .tool {
-  margin-top: calc(var(--gap) * -0.5);
-}
-
-.tool:not(.open) + .tool::before {
-  content: '';
-  position: absolute;
-  left: 11px;
-  top: -7px;
-  width: 1px;
-  height: 10px;
-  background: color-mix(in srgb, var(--vscode-foreground) 28%, transparent);
-}
-
 /* Readouts: figures that change are mono with tabular digits, so they do not jitter. */
 .tool-stat,
 .page-count,
-.row-count,
-.queue-title,
-.goal-status {
+.row-count {
   font-family: var(--mono);
   font-size: var(--readout);
   font-variant-numeric: tabular-nums;

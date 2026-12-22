@@ -2,7 +2,8 @@
  * Messages a host would send, one list per screen state. Test data only: none of it is ever shown
  * to a person using the extension.
  */
-const now = 1_766_000_000_000;
+// Recent, so that a running state does not read as stalled for months.
+const now = Date.now() - 2000;
 
 const meta = (overrides = {}) => ({
   id: 's1',
@@ -37,7 +38,7 @@ const conversation = [
   { kind: 'user', id: 'u1', content: [{ type: 'text', text: 'Take a look at the parser and fix the off-by-one.' }], timestamp: now },
   { kind: 'thought', id: 'th1', text: 'Reading the parser first.', streaming: false, timestamp: now },
   { kind: 'tool', id: 't1', name: 'read', title: 'Read src/parser.ts', toolKind: 'read', status: 'completed', blocks: [], locations: ['src/parser.ts'], input: { path: 'src/parser.ts' }, timestamp: now, endedAt: now + 400 },
-  { kind: 'tool', id: 't2', name: 'find', title: 'Find test/**/parser*', toolKind: 'search', status: 'failed', blocks: [], locations: [], input: { pattern: 'test/**/parser*' }, output: 'No such directory: test', timestamp: now, endedAt: now + 100 },
+  { kind: 'tool', id: 't2', name: 'glob', title: 'Find test/**/parser*', toolKind: 'search', status: 'failed', blocks: [], locations: [], input: { pattern: 'test/**/parser*' }, output: 'No such directory: test', timestamp: now, endedAt: now + 100 },
   { kind: 'assistant', id: 'a1', text: 'The loop stops one element early. I will run the tests to confirm it.\n\n```ts\nfor (let i = 0; i < rows.length; i += 1) {}\n```', streaming: false, timestamp: now },
 ];
 
@@ -107,6 +108,35 @@ export const STATES = {
         ],
       },
     },
+  ],
+  busy: [
+    ...base,
+    tabs('running'),
+    {
+      type: 'snapshot',
+      snapshot: {
+        meta: meta({
+          status: 'running',
+          goal: { objective: 'Keep the parser tests green while the line wrapping is rewritten', status: 'active', tokenBudget: 200_000, tokensUsed: 46_000 },
+          queue: [
+            { id: 'q1', text: 'Then update the changelog with what you changed in the parser' },
+            { id: 'q2', text: 'and run the linter' },
+          ],
+        }),
+        items: conversation,
+      },
+    },
+  ],
+  detached: [
+    ...base,
+    tabs('detached'),
+    { type: 'snapshot', snapshot: { meta: meta({ status: 'detached', detachedBy: 'tui' }), items: conversation } },
+  ],
+  broken: [
+    { type: 'preferences', preferences },
+    { type: 'connection', connection: { state: 'error', detail: "Error: Cannot find module '/usr/lib/node_modules/alran/cli.js'" } },
+    { type: 'tabs', tabs: [] },
+    { type: 'snapshot', snapshot: null },
   ],
   signIn: [
     { type: 'preferences', preferences },

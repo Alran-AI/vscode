@@ -316,7 +316,12 @@ export function describeFailure(raw: string): FailureView {
 }
 
 /** Why the agent process could not start, in plain words. */
-export function describeStartupFailure(raw: string): { readonly title: string; readonly detail: string; readonly hint?: 'node' | 'reinstall' } {
+export function describeStartupFailure(raw: string): {
+  readonly kind: 'node' | 'incomplete' | 'permission' | 'unknown';
+  readonly title: string;
+  readonly detail: string;
+  readonly hint?: 'node' | 'reinstall';
+} {
   const text = raw.trim();
   const nodeVersion =
     /requires Node(?:\.js)? ([\d.]+)|Node\.js ([\d.]+) or newer|Unsupported Node|engine "node" is incompatible|SyntaxError: Unexpected token|ERR_REQUIRE_ESM|Cannot use import statement/iu.exec(
@@ -324,6 +329,7 @@ export function describeStartupFailure(raw: string): { readonly title: string; r
     );
   if (nodeVersion) {
     return {
+      kind: 'node',
       title: 'Alran needs a newer Node.js',
       detail:
         'Alran Code runs on Node.js 22.19 or newer (22.x), 24.2+, 25 or 26. Install a current Node.js, or set "alran.nodePath" to one, then try again.',
@@ -332,6 +338,7 @@ export function describeStartupFailure(raw: string): { readonly title: string; r
   }
   if (/Cannot find module|MODULE_NOT_FOUND|ENOENT/u.test(text)) {
     return {
+      kind: 'incomplete',
       title: 'The Alran CLI installation is incomplete',
       detail: 'Reinstall the Alran CLI, then try again.',
       hint: 'reinstall',
@@ -339,6 +346,7 @@ export function describeStartupFailure(raw: string): { readonly title: string; r
   }
   if (/EACCES|permission denied/iu.test(text)) {
     return {
+      kind: 'permission',
       title: 'The Alran CLI could not be started',
       detail: 'The file is not executable for this user. Check its permissions, or reinstall the CLI.',
       hint: 'reinstall',
@@ -346,6 +354,7 @@ export function describeStartupFailure(raw: string): { readonly title: string; r
   }
   const lastLine = text.split(/\r?\n/u).filter((line) => line.trim()).pop() ?? '';
   return {
+    kind: 'unknown',
     title: 'The Alran agent could not start',
     detail: lastLine ? `It stopped with: ${lastLine}` : 'It stopped without saying why. The logs have the details.',
   };
