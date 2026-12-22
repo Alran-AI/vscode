@@ -67,7 +67,49 @@ const tabs = (status, outcome) => ({
   ],
 });
 
+const row = (id, label, extra = {}) => ({ id, label, clickable: true, actions: [], ...extra });
+const page = (name, rows, toolbar = []) => [
+  ...base,
+  tabs('idle', 'done'),
+  { type: 'snapshot', snapshot: { meta: meta(), items: conversation } },
+  { type: 'badges', badges: { sessions: 12, changes: 0, agents: 0 } },
+  { type: 'showPage', page: name },
+  { type: 'panel', view: { page: name, title: name, rows, toolbar } },
+];
+const refresh = { id: 'r', label: 'Refresh', icon: 'refresh' };
+
 export const STATES = {
+  sessions: page(
+    'sessions',
+    [
+      row('sessions:open', 'Open now', { group: true, clickable: false, children: [row('s1', 'Fix the parser', { context: 'session.open', description: 'open', icon: 'loading~spin' })] }),
+      row('sessions:earlier', 'Earlier', {
+        group: true,
+        clickable: false,
+        children: ['Work on the billing backend modules', 'Merge all open pull requests', 'Make the release checklist green', 'Why is the nvme mount still needed', 'Port the old settings screen', 'Improve the calm transcript'].map((label, i) =>
+          row('e' + i, label, { context: 'session', description: (i + 1) * 3 + 'm ago', icon: 'comment-discussion', actions: [{ id: 'f', label: 'Fork', icon: 'repo-forked' }] }),
+        ),
+      }),
+    ],
+    [{ id: 'n', label: 'New session', icon: 'add' }, refresh],
+  ),
+  capabilities: page('capabilities', [
+    row('g1', 'Skills', { group: true, context: 'group.skills', children: [row('k1', '/ci-fixer', { description: 'Repair red CI runs automatically' }), row('k2', '/code-review', { description: 'Review local changes, commits and pull requests' })] }),
+    row('g2', 'MCP Servers', { group: true, context: 'group.mcp', children: [row('m1', 'GitHub', { icon: 'circle-filled', clickable: false }), row('m2', 'Stripe', { icon: 'circle-outline', clickable: false })] }),
+    row('g3', 'Plugins', { group: true, context: 'group.plugins', children: [row('p1', 'AGI Super Skills', { context: 'plugin.enabled', clickable: false }), row('p2', 'Agentic SDLC', { context: 'plugin.available', clickable: false, actions: [{ id: 'i', label: 'Install', icon: 'cloud-download' }] })] }),
+  ], [refresh]),
+  account: page('account', [
+    row('a1', 'Test Person', { key: 'account.user', icon: 'account', clickable: false }),
+    row('a2', 'Company', { key: 'account.company', icon: 'organization', description: 'example-company' }),
+    row('a3', 'Project', { key: 'account.project', icon: 'project', description: 'Default project' }),
+    row('a4', 'Default model', { key: 'account.model', icon: 'hubot', description: 'Werk 1.1' }),
+    row('a5', 'Credit', { key: 'account.credits', icon: 'credit-card', description: '$12.40 available' }),
+    row('a6', 'Anthropic key', { key: 'account.anthropicKey', icon: 'warning', description: 'not added' }),
+    row('a7', 'Charged', { key: 'account.month', icon: 'graph', description: '$0.79', clickable: false }),
+    row('a8', 'Billing', { key: 'account.billing', icon: 'link-external', description: 'Prepaid credit' }),
+    row('a9', 'Extension', { key: 'account.extension', icon: 'versions', description: '1.1.0', clickable: false }),
+  ], [refresh]),
+
   start: [
     ...base,
     { type: 'tabs', activeId: 's1', tabs: [{ id: 's1', title: '', status: 'idle' }] },
