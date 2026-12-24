@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 A new interface in the chat view. The engine behind it is unchanged.
 
@@ -23,6 +23,17 @@ A new interface in the chat view. The engine behind it is unchanged.
 - The interface speaks German when the editor does (the parts rebuilt so far).
 - Sign-in, installation and startup problems, the queue and the Goal bar are rebuilt in the same style.
 - A chat opened right after a reload stays in front while earlier sessions are still being reopened.
+
+### Fixed
+
+- A stop no longer hangs when a tool process keeps the output pipes open.
+- Queue items are re-found by identity after a steer, so a send-now never edits the wrong item.
+- Account refresh reports sign-out and cancel honestly and settles every caller.
+- Diff previews and revert matching are hunk-aware and bounded.
+- Replayed questionnaires keep their items; malformed delegation members are skipped.
+- Agent stderr is rate-limited in the output channel.
+- Timestamps refresh while output streams and tools update.
+- The new-session keybinding works from an existing session.
 
 ### Added
 
