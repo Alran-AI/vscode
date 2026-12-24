@@ -381,6 +381,8 @@ class AttentionNotifier implements vscode.Disposable {
   private handle(event: AttentionEvent): void {
     if (!this.shouldNotify(event.kind)) return;
     const session = this.runtime.manager.sessions.get(event.sessionId);
+    // The Session was closed while its turn was in flight; there is nothing to show or answer.
+    if (!session) return;
     const show = () => {
       this.runtime.manager.setActive(event.sessionId);
       void this.hub.focus();
