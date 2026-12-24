@@ -1,0 +1,351 @@
+/* The message box, at the foot of every section. */
+
+.a-composer {
+  position: relative;
+  flex: none;
+  padding: 10px 12px 12px;
+  container-type: inline-size;
+}
+
+.a-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 10px 8px 12px;
+  background: var(--a-field);
+  border: 1px solid var(--vscode-input-border, var(--a-line));
+  border-radius: var(--a-r-composer);
+}
+
+.a-box:focus-within {
+  border-color: var(--a-focus);
+}
+
+.a-box.drag-over {
+  border: 1px dashed var(--a-focus);
+}
+
+.a-input {
+  width: 100%;
+  min-height: 20px;
+  max-height: 240px;
+  padding: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  font: inherit;
+  font-size: var(--a-text-l);
+  line-height: 1.45;
+  color: var(--vscode-input-foreground, var(--a-fg));
+  background: transparent;
+}
+
+.a-input:focus-visible {
+  outline: none;
+}
+
+.a-input::placeholder {
+  color: var(--vscode-input-placeholderForeground, var(--a-muted));
+}
+
+.a-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.a-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: -2px;
+}
+
+.a-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: var(--a-control-s);
+  padding: 0 8px;
+  border-radius: var(--a-r-chip);
+  background: var(--a-fill);
+  color: var(--a-muted);
+  font-family: var(--a-mono);
+  font-size: var(--a-text-s);
+}
+
+.a-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.a-chip:hover {
+  background: var(--a-fill-strong);
+  color: var(--a-fg);
+}
+
+.a-chip img {
+  width: 16px;
+  height: 16px;
+  object-fit: cover;
+  border-radius: 3px;
+}
+
+.a-chip-remove {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-right: -4px;
+  border-radius: 4px;
+}
+
+.a-chip-remove:hover {
+  background: var(--a-fill-strong);
+  color: var(--a-fg);
+}
+
+.a-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.a-pickers {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  margin-left: -5px;
+}
+
+.a-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 26px;
+  height: var(--a-control-s);
+  padding: 0 6px;
+  border-radius: var(--a-r-small);
+  font-size: calc(var(--a-size) * 0.923);
+  white-space: nowrap;
+}
+
+.a-pick > .a-icon {
+  color: var(--a-muted);
+}
+
+.a-pick:hover {
+  background: var(--a-fill);
+}
+
+.a-pick.active {
+  background: var(--a-tint);
+  color: var(--a-accent-text);
+}
+
+.a-pick.active > .a-icon {
+  color: inherit;
+}
+
+.a-pick-label {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The real select lies unseen over its picker, so it keeps the editor's own list and keyboard. */
+.a-pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.a-pick:focus-within {
+  outline: 2px solid var(--a-focus);
+  outline-offset: -1px;
+}
+
+.a-pick select option {
+  color: var(--vscode-dropdown-foreground);
+  background: var(--vscode-dropdown-background);
+}
+
+.a-pending {
+  width: 5px;
+  height: 5px;
+  background: var(--a-warn);
+}
+
+.a-meter {
+  font-family: var(--a-mono);
+  font-size: var(--a-text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--a-muted);
+  white-space: nowrap;
+  padding: 0 4px;
+  border-radius: var(--a-r-chip);
+}
+
+.a-meter.high {
+  color: var(--a-warn);
+}
+
+.a-meter.full {
+  color: var(--a-err);
+}
+
+button.a-meter:hover {
+  background: var(--a-fill);
+}
+
+.a-send,
+.a-stop {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--a-control);
+  height: var(--a-control);
+  border-radius: var(--a-r);
+}
+
+.a-send {
+  background: var(--a-accent);
+  color: var(--a-on-accent);
+}
+
+.a-send:hover:not(:disabled) {
+  background: var(--a-accent-strong);
+}
+
+.a-send:disabled {
+  opacity: 1;
+  background: var(--a-tint);
+  color: var(--a-accent-text);
+}
+
+.a-stop {
+  color: var(--a-err);
+  box-shadow: inset 0 0 0 1px var(--a-err);
+}
+
+.a-stop:hover {
+  background: color-mix(in srgb, var(--a-err) 10%, transparent);
+}
+
+body.vscode-high-contrast .a-send,
+body.vscode-high-contrast-light .a-send {
+  border: 1px solid var(--a-tint-ring);
+}
+
+.a-drop {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--a-r-composer);
+  background: color-mix(in srgb, var(--a-field) 90%, transparent);
+  pointer-events: none;
+}
+
+/* What @ and / offer, above the box. */
+.a-suggest {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(100% - 6px);
+  z-index: 20;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--vscode-menu-background, var(--a-bg));
+  color: var(--vscode-menu-foreground, var(--a-fg));
+  border: 1px solid var(--a-line);
+  border-radius: var(--a-r-card);
+  box-shadow: 0 8px 24px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.18));
+}
+
+.a-suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 27px;
+  padding: 0 8px;
+  border-radius: var(--a-r-chip);
+  text-align: left;
+  font-size: var(--a-text-m);
+}
+
+.a-suggest-item:hover,
+.a-suggest-item.selected {
+  background: var(--a-tint);
+}
+
+body.vscode-high-contrast .a-suggest-item.selected,
+body.vscode-high-contrast-light .a-suggest-item.selected {
+  box-shadow: inset 0 0 0 1px var(--a-focus);
+}
+
+.a-suggest-item > .a-icon {
+  color: var(--a-muted);
+}
+
+.a-suggest-label {
+  white-space: nowrap;
+}
+
+.a-suggest-label mark {
+  background: none;
+  color: var(--a-accent-text);
+  font-weight: 600;
+}
+
+.a-suggest-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--a-text-s);
+  color: var(--a-muted);
+}
+
+.a-suggest-empty {
+  padding: 8px 10px;
+  font-size: var(--a-text-m);
+  color: var(--a-muted);
+}
+
+/* A narrow side bar: effort and permission keep their icon, the model keeps a short name. */
+@container (max-width: 390px) {
+  .a-pick.compact .a-pick-label {
+    display: none;
+  }
+
+  .a-pick-label {
+    max-width: 90px;
+  }
+
+  .a-rate {
+    display: none;
+  }
+}
+
+/* While a turn runs the stop button and the speed need room too. */
+@container (max-width: 470px) {
+  .a-composer.busy .a-pick.compact .a-pick-label,
+  .a-composer.busy .a-rate {
+    display: none;
+  }
+}

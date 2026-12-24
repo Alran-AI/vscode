@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AgentExit, AgentHandlers, AlranAgent } from '../../src/acp/agent';
-import { SessionManager, type ManagerListener } from '../../src/core/manager';
-import type { ConnectionState } from '../../src/shared/types';
+import { outcomeOf, SessionManager, type ManagerListener } from '../../src/core/manager';
+import type { ConnectionState, TranscriptItem } from '../../src/shared/types';
 
 /** A stand-in `alran acp` process: starts and answers immediately. */
 function createFakeAgent(): AlranAgent {
@@ -286,5 +286,54 @@ describe('SessionManager tab emission', () => {
     for (let i = 1; i < calls.length; i += 1) {
       expect(JSON.stringify(calls[i])).not.toBe(JSON.stringify(calls[i - 1]));
     }
+  });
+});
+
+describe('how a session stands when nothing runs', () => {
+  const item = (kind: string, extra: object = {}) => ({ id: kind, kind, ...extra }) as unknown as TranscriptItem;
+
+  it('is empty, done or failed by the last thing in the conversation', () => {
+    expect(outcomeOf([])).toEqual({});
+    expect(outcomeOf([item('user'), item('assistant')])).toEqual({ outcome: 'done' });
+    expect(outcomeOf([item('user'), item('notice', { level: 'error' })])).toEqual({ outcome: 'failed' });
+    expect(outcomeOf([item('assistant'), item('notice', { level: 'info' })])).toEqual({ outcome: 'done' });
+  });
+});
+
+describe('reopening the tabs of a window', () => {
+  const saved = [
+    { id: 'old-1', cwd: '/work' },
+    { id: 'old-2', cwd: '/work' },
+  ];
+  const skipped = () => {
+    throw new Error('no tab should be skipped');
+  };
+
+  it('shows the tab that was active', async () => {
+    const { manager } = createManager();
+    await manager.restoreSessions(saved, 'old-2', skipped);
+    expect(manager.tabs.map((tab) => tab.id)).toEqual(['old-1', 'old-2']);
+    expect(manager.activeId).toBe('old-2');
+  });
+
+  it('shows the first tab when the active one is unknown', async () => {
+    const { manager } = createManager();
+    await manager.restoreSessions(saved, undefined, skipped);
+    expect(manager.activeId).toBe('old-1');
+  });
+
+  it('leaves a chat opened meanwhile in front', async () => {
+    const { manager, agents } = createManager();
+    await manager.connect();
+    let release: (value: object) => void = () => {};
+    vi.mocked(agents[0]!.loadSession).mockImplementationOnce(
+      () => new Promise((resolve) => (release = resolve as typeof release)),
+    );
+    const restoring = manager.restoreSessions(saved, 'old-1', skipped);
+    await vi.waitFor(() => expect(manager.tabs).toHaveLength(1));
+    await manager.newSession('/work');
+    release({});
+    await restoring;
+    expect(manager.activeId).toBe('session-1');
   });
 });

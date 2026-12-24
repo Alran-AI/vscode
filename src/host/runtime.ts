@@ -9,6 +9,7 @@ import { AlranAgent } from '../acp/agent';
 import { readLoginShellPath, resolveAlranCli, spawnCommand, type ResolvedCli } from '../acp/binary';
 import type { CliContext } from '../core/cli';
 import { AuthRequiredError, SessionManager, type ManagerListener } from '../core/manager';
+import { ChangeStore } from './changeStore';
 import type { AttentionEvent, SessionController } from '../core/session';
 import { USER_ONLY_SETTINGS, userSetting } from '../core/settings';
 import type { ChatPreferences, ConnectionState, SessionMeta, TabView, TranscriptItem } from '../shared/types';
@@ -62,7 +63,11 @@ export class AlranRuntime implements vscode.Disposable {
   private configListener: vscode.Disposable | undefined;
   private restoring: Promise<void> | undefined;
 
+  private readonly changeStore: ChangeStore;
+
   constructor(private readonly context: vscode.ExtensionContext) {
+    // Per workspace where there is one; a window without a folder has only the global place.
+    this.changeStore = new ChangeStore(path.join((context.storageUri ?? context.globalStorageUri).fsPath, 'changes'));
     const listener: ManagerListener = {
       connection: (state) => {
         this.output.info(`connection: ${state.state}`);
@@ -99,6 +104,7 @@ export class AlranRuntime implements vscode.Disposable {
         },
         mcpServers: () => this.mcpServers(),
         enterWhileRunning: () => this.preferences().enterWhileRunning,
+        savedChanges: this.changeStore,
       },
       listener,
     );
@@ -304,20 +310,14 @@ export class AlranRuntime implements vscode.Disposable {
   private async doRestoreTabs(): Promise<void> {
     const saved = this.context.workspaceState.get<PersistedTabs>(OPEN_SESSIONS_KEY);
     if (!saved?.tabs.length) return;
-    for (const tab of saved.tabs) {
-      try {
-        await this.manager.openSession(tab.id, tab.cwd, tab.title);
-      } catch (error) {
-        if (error instanceof AuthRequiredError) {
-          // Retry the whole restore after the user signs in.
-          this.restoring = undefined;
-          throw error;
-        }
-        this.output.warn(`could not reopen session ${tab.id}: ${String(error)}`);
-      }
-    }
-    if (saved.activeId && this.manager.sessions.has(saved.activeId)) {
-      this.manager.setActive(saved.activeId);
+    try {
+      await this.manager.restoreSessions(saved.tabs, saved.activeId, (id, error) =>
+        this.output.warn(`could not reopen session ${id}: ${String(error)}`),
+      );
+    } catch (error) {
+      // Retry the whole restore after the user signs in.
+      this.restoring = undefined;
+      throw error;
     }
   }
 
@@ -336,6 +336,7 @@ export class AlranRuntime implements vscode.Disposable {
   }
 
   dispose(): void {
+    this.changeStore.dispose();
     void this.manager.dispose();
     this.configListener?.dispose();
     this.output.dispose();

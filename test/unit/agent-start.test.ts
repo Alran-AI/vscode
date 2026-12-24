@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AlranAgent, type AgentHandlers } from '../../src/acp/agent';
 
@@ -43,6 +43,53 @@ describe('starting the agent', () => {
       expect(agent.running).toBe(false);
     },
   );
+});
+
+describe('control requests', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  /** The connection `start()` would have built; `request` decides how the agent answers. */
+  function withConnection(request: ReturnType<typeof vi.fn>): AlranAgent {
+    const agent = makeAgent();
+    (agent as unknown as { connection: unknown }).connection = {
+      agent: { request },
+      closed: new Promise(() => undefined),
+    };
+    return agent;
+  }
+
+  it('gives up on a control request the agent never answers', async () => {
+    const request = vi.fn(() => new Promise(() => undefined));
+    const agent = withConnection(request);
+    const pending = agent.listSessions({});
+    vi.advanceTimersByTime(30_000);
+    await expect(pending).rejects.toThrow(/did not answer session\/list within 30 seconds/u);
+  });
+
+  it('resolves a control request answered before the deadline and leaks no timer', async () => {
+    const request = vi.fn(async () => ({ sessions: [] }));
+    const agent = withConnection(request);
+    await expect(agent.listSessions({})).resolves.toEqual({ sessions: [] });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('lets a prompt run past the control deadline', async () => {
+    let resolvePrompt: (value: unknown) => void = () => undefined;
+    const request = vi.fn(() => new Promise((resolve) => { resolvePrompt = resolve; }));
+    const agent = withConnection(request);
+    const pending = agent.prompt('s1', []);
+    let settled = false;
+    pending.then(
+      () => { settled = true; },
+      () => { settled = true; },
+    );
+    vi.advanceTimersByTime(120_000);
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    resolvePrompt({ stopReason: 'end_turn' });
+    await expect(pending).resolves.toEqual({ stopReason: 'end_turn' });
+  });
 });
 
 describe('stopping the agent', () => {

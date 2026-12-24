@@ -48,6 +48,15 @@ export function reverseApplyPatch(current: string, patch: string): string | unde
   return lines.join(eol);
 }
 
+/**
+ * How far `locate` may drift from a hunk's recorded position when the exact anchor is missing.
+ * The fallback exists for small shifts (an edit nearby moved the anchor); scanning the whole
+ * file could splice the reversed block at an identical snippet far away — duplicated imports
+ * or boilerplate — and destroy unrelated content, so anything beyond this window fails the
+ * revert instead.
+ */
+const FALLBACK_WINDOW = 1024;
+
 function locate(lines: readonly string[], needle: readonly string[], hint: number): number | undefined {
   if (needle.length === 0) return Math.min(hint, lines.length);
   const matches = (at: number) =>
@@ -55,8 +64,10 @@ function locate(lines: readonly string[], needle: readonly string[], hint: numbe
     at + needle.length <= lines.length &&
     needle.every((line, offset) => lines[at + offset] === line);
   if (matches(hint)) return hint;
-  // Tolerate offsets from other hunks in the same file, nearest position first.
-  for (let distance = 1; distance <= lines.length; distance += 1) {
+  // Tolerate offsets from other hunks in the same file, nearest position first, but only
+  // within FALLBACK_WINDOW lines of the hint; a match farther away is a different occurrence.
+  const limit = Math.min(lines.length, FALLBACK_WINDOW);
+  for (let distance = 1; distance <= limit; distance += 1) {
     if (matches(hint - distance)) return hint - distance;
     if (matches(hint + distance)) return hint + distance;
   }
@@ -70,10 +81,19 @@ export type DiffLine =
 /** Display lines of a unified patch, without the file header. */
 export function patchToDiffLines(patch: string): DiffLine[] {
   const result: DiffLine[] = [];
+  let inHunk = false;
   for (const line of patch.split('\n')) {
-    if (line.startsWith('--- ') || line.startsWith('+++ ')) continue;
-    if (line.startsWith('@@')) result.push({ type: 'hunk', text: line });
-    else if (line.startsWith('+')) result.push({ type: 'add', text: line.slice(1) });
+    if (line.startsWith('@@')) {
+      inHunk = true;
+      result.push({ type: 'hunk', text: line });
+      continue;
+    }
+    // `--- `/`+++ ` are file headers only before the first hunk. Inside a hunk they are
+    // content: a removed line whose text starts with `-- ` (a SQL or Lua comment) arrives
+    // as `--- x`, an added one whose text starts with `++ x` as `+++ x`. Skipping them
+    // unconditionally would drop real diff lines the preview and the stat must show.
+    if (!inHunk && (line.startsWith('--- ') || line.startsWith('+++ '))) continue;
+    if (line.startsWith('+')) result.push({ type: 'add', text: line.slice(1) });
     else if (line.startsWith('-')) result.push({ type: 'remove', text: line.slice(1) });
     else if (line.startsWith(' ')) result.push({ type: 'context', text: line.slice(1) });
   }
@@ -165,4 +185,107 @@ export function collapseContext(lines: readonly DiffLine[], context = 3): DiffLi
     result.push({ type: 'hunk', text: `⋯ ${String(skipped)} unchanged lines` });
   }
   return result;
+}
+
+interface Edit {
+  /** The replaced lines of the base, `[start, end)`. */
+  readonly start: number;
+  readonly end: number;
+  readonly lines: readonly string[];
+}
+
+function editsFrom(base: string, changed: string): Edit[] {
+  const edits: Edit[] = [];
+  let at = 0;
+  let open: { start: number; end: number; lines: string[] } | undefined;
+  for (const line of diffText(base, changed)) {
+    if (line.type === 'context') {
+      if (open) edits.push(open);
+      open = undefined;
+      at += 1;
+      continue;
+    }
+    open ??= { start: at, end: at, lines: [] };
+    if (line.type === 'remove') {
+      at += 1;
+      open.end = at;
+    } else if (line.type === 'add') open.lines.push(line.text);
+  }
+  if (open) edits.push(open);
+  return edits;
+}
+
+const sameEdit = (a: Edit, b: Edit) => a.start === b.start && a.end === b.end && a.lines.join('\n') === b.lines.join('\n');
+
+/**
+ * Applies both the changes from `base` to `ours` and from `base` to `theirs`, line by line.
+ * `undefined` when the two touch the same or neighbouring lines in different ways: nothing is
+ * guessed then.
+ */
+export function mergeText(base: string, ours: string, theirs: string): string | undefined {
+  const edits = editsFrom(base, ours);
+  for (const edit of editsFrom(base, theirs)) {
+    if (edits.some((other) => sameEdit(other, edit))) continue;
+    if (edits.some((other) => other.start <= edit.end && edit.start <= other.end)) return undefined;
+    edits.push(edit);
+  }
+  const lines = base.split('\n');
+  // From the end, so earlier positions stay valid.
+  for (const edit of edits.sort((a, b) => b.start - a.start)) lines.splice(edit.start, edit.end - edit.start, ...edit.lines);
+  return lines.join('\n');
+}
+
+/** One run of changed lines between two texts: what a person keeps or undoes on its own. */
+export interface ChangeBlock {
+  /** Stays the same for the same change, so a click on a list that has since moved on is noticed. */
+  readonly id: string;
+  /** Where the block starts, counted from 0: in the old text, and in the new one. */
+  readonly oldStart: number;
+  readonly newStart: number;
+  readonly removed: readonly string[];
+  readonly added: readonly string[];
+}
+
+const blockId = (edit: Edit) => {
+  const text = edit.lines.join('\n');
+  let hash = 5381;
+  for (let i = 0; i < text.length; i += 1) hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;
+  return `${String(edit.start)}-${String(edit.end)}-${hash.toString(36)}`;
+};
+
+export function changeBlocks(before: string, after: string): ChangeBlock[] {
+  const lines = before.split('\n');
+  let shift = 0;
+  return editsFrom(before, after).map((edit) => {
+    const block = {
+      id: blockId(edit),
+      oldStart: edit.start,
+      newStart: edit.start + shift,
+      removed: lines.slice(edit.start, edit.end),
+      added: edit.lines,
+    };
+    shift += edit.lines.length - (edit.end - edit.start);
+    return block;
+  });
+}
+
+/** `before` with only the blocks that `pick` accepts applied to it. */
+export function applyBlocks(before: string, after: string, pick: (id: string) => boolean): string {
+  const lines = before.split('\n');
+  const edits = editsFrom(before, after).filter((edit) => pick(blockId(edit)));
+  for (const edit of edits.reverse()) lines.splice(edit.start, edit.end - edit.start, ...edit.lines);
+  return lines.join('\n');
+}
+
+/** For every line of `before` that is still in `after`: where it is now, both counted from 0. */
+export function keptLines(before: string, after: string): Map<number, number> {
+  const kept = new Map<number, number>();
+  let from = 0;
+  let to = 0;
+  for (const line of diffText(before, after)) {
+    if (line.type === 'context') kept.set(from, to);
+    if (line.type !== 'add') from += 1;
+    if (line.type !== 'remove') to += 1;
+  }
+  return kept;
 }

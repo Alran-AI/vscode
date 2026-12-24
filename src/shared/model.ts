@@ -58,15 +58,17 @@ export class SessionModel {
   }
 
   /**
-   * Discards the transcript before a history replay rebuilds it. Notices and
-   * permission decisions exist only on this client, so they are set aside and
-   * put back by `restoreClientItems`.
+   * Discards the transcript before a history replay rebuilds it. Notices,
+   * permission decisions and questionnaire items exist only on this client,
+   * so they are set aside and put back by `restoreClientItems`.
    */
   reset(): void {
     let usersBefore = 0;
     this.retained = this.items.flatMap((item) => {
       if (item.kind === 'user') usersBefore += 1;
-      return item.kind === 'notice' || item.kind === 'permission' ? [{ item, usersBefore }] : [];
+      return item.kind === 'notice' || item.kind === 'permission' || item.kind === 'question'
+        ? [{ item, usersBefore }]
+        : [];
     });
     this.items.length = 0;
     this.toolIndex.clear();
@@ -221,6 +223,10 @@ export class SessionModel {
     ) {
       last.text += update.content.text;
       if (messageId) last.messageId = messageId;
+      // Streaming output is activity: the live area's stall heuristic reads the
+      // last item's timestamp, so an in-place append must refresh it or a reply
+      // that streams for over three minutes looks "no output" while it writes.
+      if (update.content.text !== '') last.timestamp = this.now();
       return { items: [last], metaChanged: false };
     }
     const item: AssistantItem | ThoughtItem = {
@@ -262,7 +268,9 @@ export class SessionModel {
   private applyToolCall(update: acp.ToolCall): ToolItem {
     const existing = this.toolIndex.get(update.toolCallId);
     if (existing) {
-      mergeTool(existing, update);
+      // Tool updates are activity: a tool that reports progress (streamed
+      // content, status changes) must not trip the live area's stall heuristic.
+      if (mergeTool(existing, update)) existing.timestamp = this.now();
       this.finishIfTerminal(existing);
       return existing;
     }
@@ -297,7 +305,7 @@ export class SessionModel {
         ...(update as Omit<acp.ToolCallUpdate, 'toolCallId' | 'title'>),
       } as acp.ToolCall);
     }
-    mergeTool(item, update);
+    if (mergeTool(item, update)) item.timestamp = this.now();
     this.finishIfTerminal(item);
     return item;
   }
@@ -359,20 +367,42 @@ function readToolName(update: acp.ToolCall): string {
   return typeof named === 'string' && named ? named : (update.title ?? 'tool');
 }
 
-function mergeTool(item: ToolItem, update: acp.ToolCall | acp.ToolCallUpdate): void {
-  if (update.title) item.title = update.title;
-  if (update.kind) item.toolKind = update.kind;
-  if (update.status) item.status = update.status as ToolStatus;
-  if (update.rawInput !== undefined && update.rawInput !== null) item.input = update.rawInput;
-  if (update.content) item.blocks = update.content.flatMap(toToolBlock);
-  if (update.locations) item.locations = update.locations.map((location) => location.path);
+/** Merges an update into a tool item; returns true when anything changed. */
+function mergeTool(item: ToolItem, update: acp.ToolCall | acp.ToolCallUpdate): boolean {
+  let changed = false;
+  if (update.title) {
+    item.title = update.title;
+    changed = true;
+  }
+  if (update.kind) {
+    item.toolKind = update.kind;
+    changed = true;
+  }
+  if (update.status) {
+    item.status = update.status as ToolStatus;
+    changed = true;
+  }
+  if (update.rawInput !== undefined && update.rawInput !== null) {
+    item.input = update.rawInput;
+    changed = true;
+  }
+  if (update.content) {
+    item.blocks = update.content.flatMap(toToolBlock);
+    changed = true;
+  }
+  if (update.locations) {
+    item.locations = update.locations.map((location) => location.path);
+    changed = true;
+  }
   if (update.rawOutput !== undefined && update.rawOutput !== null) {
     const output = parseToolOutput(update.rawOutput);
     if (output.text !== undefined) item.output = output.text;
     if (output.patch) item.patch = output.patch;
     if (output.created) item.created = true;
     if (output.parentId) item.parentId = output.parentId;
+    changed = true;
   }
+  return changed;
 }
 
 interface ParsedToolOutput {
@@ -507,6 +537,77 @@ export function describeTool(item: Pick<ToolItem, 'name' | 'title' | 'input' | '
     default:
       return item.title && item.title !== item.name ? item.title : item.name;
   }
+}
+
+/** A tool line in two parts: what was done, and on what (a path, pattern or command). */
+export interface ToolParts {
+  readonly verb: 'read' | 'write' | 'edit' | 'run' | 'search' | 'find' | 'skill' | 'other';
+  readonly target: string;
+}
+
+export function toolParts(item: Pick<ToolItem, 'name' | 'title' | 'input' | 'locations'>): ToolParts {
+  const input = isRecord(item.input) ? item.input : {};
+  const path = firstString(input.file_path, input.path, input.filePath, item.locations[0]);
+  const shortPath = path ? shortenPath(path) : '';
+  switch (item.name.toLowerCase()) {
+    case 'read':
+      return { verb: 'read', target: shortPath };
+    case 'write':
+      return { verb: 'write', target: shortPath };
+    case 'edit':
+    case 'multi_edit':
+      return { verb: 'edit', target: shortPath };
+    case 'bash':
+      return { verb: 'run', target: firstString(input.command, input.description) ?? '' };
+    case 'grep':
+      return { verb: 'search', target: firstString(input.pattern) ?? '' };
+    case 'glob':
+      return { verb: 'find', target: firstString(input.pattern) ?? '' };
+    case 'skill':
+      return { verb: 'skill', target: firstString(input.name, input.skill) ?? '' };
+    default:
+      return { verb: 'other', target: describeTool(item) };
+  }
+}
+
+/**
+ * How a request was settled, from what was recorded: the name of the chosen option, or why none was
+ * chosen. `undefined` when it is something else, which is then shown as it is.
+ */
+export function decisionOf(item: {
+  readonly resolution?: string;
+  readonly options?: readonly { readonly name: string; readonly kind: string }[];
+}): 'allowed' | 'always' | 'rejected' | 'answered' | 'dismissed' | 'ended' | undefined {
+  const chosen = item.options?.find((option) => option.name === item.resolution);
+  if (chosen) return chosen.kind === 'allow_once' ? 'allowed' : chosen.kind === 'allow_always' ? 'always' : 'rejected';
+  switch (item.resolution) {
+    case 'Answered':
+      return 'answered';
+    case 'Dismissed':
+      return 'dismissed';
+    case 'No longer needed':
+    case 'Agent stopped':
+    case 'Session closed':
+      return 'ended';
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Names the turn each message of the person started, the same before and after the history is
+ * replayed: its place among their messages and its text. One pass, by message id.
+ */
+export function turnKeys(items: readonly TranscriptItem[]): Map<string, string> {
+  const keys = new Map<string, string>();
+  for (const item of items) {
+    if (item.kind !== 'user') continue;
+    const text = item.content.flatMap((part) => (part.type === 'text' ? [part.text.trim()] : [])).join('\n');
+    let hash = 5381;
+    for (let i = 0; i < text.length; i += 1) hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;
+    keys.set(item.id, `${String(keys.size + 1)}:${hash.toString(36)}`);
+  }
+  return keys;
 }
 
 export function shortenPath(path: string, segments = 2): string {

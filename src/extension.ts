@@ -14,6 +14,8 @@ import {
 } from './host/account';
 import { AlranActions } from './host/actions';
 import { ChatHub } from './host/chatHub';
+import { l } from './host/l10n';
+import { ChangeMarks } from './host/marks';
 import { registerChatParticipant, type AlranChatParticipant } from './host/chatParticipant';
 import { ContextKeys, readContextKeys } from './host/context-keys';
 import { registerCommands } from './host/commands';
@@ -70,6 +72,7 @@ export function activate(context: vscode.ExtensionContext): AlranExtensionApi {
   const runtime = new AlranRuntime(context);
   const documents = new VirtualDocuments();
   const hub = new ChatHub(runtime);
+  hub.keepDrafts(context.workspaceState);
   const account = new AccountService(runtime);
   const actions = new AlranActions(runtime, documents, account, {
     focusChat: () => hub.focus(),
@@ -91,6 +94,7 @@ export function activate(context: vscode.ExtensionContext): AlranExtensionApi {
     account: accountTree,
   });
   account.onCredentialsChanged = () => actions.afterAccountChange();
+  const marks = new ChangeMarks(runtime);
   const chat = registerChatParticipant(runtime, context.extensionUri);
   const auth = registerAuthenticationProvider(account);
   hub.actions = actions;
@@ -116,10 +120,14 @@ export function activate(context: vscode.ExtensionContext): AlranExtensionApi {
     store,
     accountTree,
     panels,
+    marks,
     auth.disposable,
     chat.disposable,
     vscode.window.registerTerminalProfileProvider('alran.terminalProfile', {
       provideTerminalProfile: async () => new vscode.TerminalProfile(await runtime.terminalOptions([])),
+    }),
+    vscode.window.registerWebviewPanelSerializer('alran.chatPanel', {
+      deserializeWebviewPanel: async (panel) => hub.adoptPanel(panel),
     }),
     vscode.window.registerWebviewViewProvider(ChatHub.viewId, hub, {
       webviewOptions: { retainContextWhenHidden: true },
@@ -224,22 +232,22 @@ class StatusBar implements vscode.Disposable {
 
   private tooltip(connection: ConnectionState, meta: SessionMeta | undefined): vscode.MarkdownString {
     const lines: string[] = ['**Alran Code**'];
-    if (meta?.status === 'awaiting-input') lines.push('$(bell-dot) Alran is waiting for your answer — [Show](command:alran.openChat)');
-    else if (meta?.status === 'running' || meta?.status === 'background') lines.push('$(loading~spin) Alran is working');
+    if (meta?.status === 'awaiting-input') lines.push(`$(bell-dot) ${l('Alran is waiting for your answer')} — [${l('Show')}](command:alran.openChat)`);
+    else if (meta?.status === 'running' || meta?.status === 'background') lines.push(`$(loading~spin) ${l('Alran is working')}`);
     const { status, credits } = this.account.snapshot;
     if (connection.state === 'connected' && connection.version) lines.push(escapeMarkdown(`CLI ${connection.version}`));
-    if (connection.state === 'auth-required') lines.push('Not signed in — [Sign in](command:alran.login)');
-    if (connection.state === 'missing-binary') lines.push('CLI not found — [Install](command:alran.installCli)');
-    if (connection.state === 'error') lines.push('The agent stopped — [Show logs](command:alran.showLogs)');
+    if (connection.state === 'auth-required') lines.push(`${l('Not signed in')} — [${l('Sign in')}](command:alran.login)`);
+    if (connection.state === 'missing-binary') lines.push(`${l('CLI not found')} — [${l('Install')}](command:alran.installCli)`);
+    if (connection.state === 'error') lines.push(`${l('The agent stopped')} — [${l('Show logs')}](command:alran.showLogs)`);
     if (status?.signedIn) {
-      lines.push(escapeMarkdown(`Signed in as ${status.name ?? 'your Ottili account'}${status.companyId ? ` · ${status.companyId}` : ''}`));
+      lines.push(escapeMarkdown(`${l('Signed in as {name}', { name: status.name ?? 'Ottili' })}${status.companyId ? ` · ${status.companyId}` : ''}`));
       if (credits?.available_microcents !== undefined) {
-        lines.push(`Credit: ${formatMicroUsd(credits.available_microcents)} available — [Add credit](command:alran.openBilling)`);
+        lines.push(`${l('Credit: {credit} available', { credit: formatMicroUsd(credits.available_microcents) })} — [${l('Add credit')}](command:alran.openBilling)`);
       }
     } else if (status && connection.state !== 'auth-required') {
-      lines.push('Ottili account: not signed in — [Sign in](command:alran.login)');
+      lines.push(`${l('Ottili account: not signed in')} — [${l('Sign in')}](command:alran.login)`);
     }
-    lines.push('[Open chat](command:alran.openChat) · [Account](command:alran.account.focus) · [Logs](command:alran.showLogs)');
+    lines.push(`[${l('Open chat')}](command:alran.openChat) · [${l('Account')}](command:alran.account.focus) · [${l('Logs')}](command:alran.showLogs)`);
     const markdown = new vscode.MarkdownString(lines.join('\n\n'), true);
     markdown.isTrusted = {
       enabledCommands: ['alran.login', 'alran.installCli', 'alran.showLogs', 'alran.openBilling', 'alran.openChat', 'alran.account.focus'],
@@ -274,7 +282,7 @@ class StatusBar implements vscode.Disposable {
     this.renderOption(this.permission, '$(shield)', permission);
     if (permission?.currentValue === 'bypassPermissions') {
       this.permission.backgroundColor = new vscode.ThemeColor('statusBarItem.warningBackground');
-      this.permission.tooltip = 'Full Access: Alran runs commands and writes files without asking. Click to change.';
+      this.permission.tooltip = l('Full Access: Alran runs commands and writes files without asking. Click to change.');
     } else {
       this.permission.backgroundColor = undefined;
     }
@@ -304,16 +312,16 @@ class StatusBar implements vscode.Disposable {
       return;
     }
     item.text = `${icon} ${current.name}`;
-    item.tooltip = `${option.name}: ${current.name}. ${option.description ? `${option.description} ` : ''}Click to change.`;
+    item.tooltip = `${option.name}: ${current.name}. ${option.description ? `${option.description} ` : ''}${l('Click to change.')}`;
     item.show();
   }
 
   private mainText(connection: ConnectionState, meta: SessionMeta | undefined): string {
     if (connection.state === 'connecting') return '$(loading~spin) Alran';
-    if (connection.state === 'auth-required') return '$(account) Alran: Sign in';
+    if (connection.state === 'auth-required') return `$(account) ${l('Alran: Sign in')}`;
     if (connection.state === 'missing-binary' || connection.state === 'error') return '$(warning) Alran';
     if (meta?.status === 'running' || meta?.status === 'background') return '$(loading~spin) Alran';
-    if (meta?.status === 'awaiting-input') return '$(bell-dot) Alran: waiting for you';
+    if (meta?.status === 'awaiting-input') return `$(bell-dot) ${l('Alran: waiting for you')}`;
     return '$(sparkle) Alran';
   }
 
@@ -373,6 +381,8 @@ class AttentionNotifier implements vscode.Disposable {
   private handle(event: AttentionEvent): void {
     if (!this.shouldNotify(event.kind)) return;
     const session = this.runtime.manager.sessions.get(event.sessionId);
+    // The Session was closed while its turn was in flight; there is nothing to show or answer.
+    if (!session) return;
     const show = () => {
       this.runtime.manager.setActive(event.sessionId);
       void this.hub.focus();
@@ -381,25 +391,26 @@ class AttentionNotifier implements vscode.Disposable {
       const item = event.itemId ? session?.model.find(event.itemId) : undefined;
       const options = item?.kind === 'permission' ? item.options : [];
       const buttons = options.map((option) => option.name);
+      const open = l('Show');
       void vscode.window
-        .showWarningMessage(`Alran needs permission: ${event.title}`, ...buttons, 'Show')
+        .showWarningMessage(l('Alran needs permission: {title}', { title: event.title }), ...buttons, open)
         .then((choice) => {
-          if (choice === 'Show') show();
+          if (choice === open) show();
           const option = options.find((candidate) => candidate.name === choice);
           if (option && event.itemId) session?.answerPermission(event.itemId, option.id);
         });
     } else if (event.kind === 'question') {
-      void vscode.window.showInformationMessage(`Alran asks: ${event.title}`, 'Answer').then((choice) => {
+      void vscode.window.showInformationMessage(l('Alran asks: {title}', { title: event.title }), l('Answer')).then((choice) => {
         if (choice) show();
       });
     } else if (event.kind === 'turn-failed') {
       void vscode.window
-        .showErrorMessage(`Alran failed: ${event.detail ?? event.title}`, 'Show')
+        .showErrorMessage(l('Alran failed: {title}', { title: event.detail ?? event.title }), l('Show'))
         .then((choice) => {
           if (choice) show();
         });
     } else {
-      void vscode.window.showInformationMessage(`Alran finished: ${event.title}`, 'Show').then((choice) => {
+      void vscode.window.showInformationMessage(l('Alran finished: {title}', { title: event.title }), l('Show')).then((choice) => {
         if (choice) show();
       });
     }
@@ -477,13 +488,19 @@ function checkCliInstalled(
   runtime: AlranRuntime,
   actions: AlranActions,
 ): vscode.Disposable[] {
+  // resolveCli() can take a while. If a connection succeeds during that await,
+  // this check's result is stale: applying it would resurrect the "CLI missing"
+  // context (and the install warning) over a working connection.
+  let connectedDuringCheck = false;
   const check = async (): Promise<void> => {
+    connectedDuringCheck = false;
     let missing = false;
     try {
       await runtime.resolveCli();
     } catch (error) {
       missing = error instanceof AlranCliNotFoundError;
     }
+    if (connectedDuringCheck) return;
     void vscode.commands.executeCommand('setContext', 'alran.cliMissing', missing);
     if (!missing || context.globalState.get<boolean>(HIDE_MISSING_CLI_KEY)) return;
     const install = 'Install Alran CLI';
@@ -507,7 +524,9 @@ function checkCliInstalled(
       }
     }),
     runtime.onDidChangeConnection((state) => {
-      if (state.state === 'connected') void vscode.commands.executeCommand('setContext', 'alran.cliMissing', false);
+      if (state.state !== 'connected') return;
+      connectedDuringCheck = true;
+      void vscode.commands.executeCommand('setContext', 'alran.cliMissing', false);
     }),
   ];
 }

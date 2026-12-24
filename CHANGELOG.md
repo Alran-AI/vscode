@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+A new interface in the chat view. The engine behind it is unchanged.
+
+### Changed
+
+- The Changes page shows each file with its added and removed lines and the diff itself. Keep or undo a whole file, a single block or everything; your own edits are never taken back with it.
+- The list of changes, and undo, survive a window reload.
+- The Sessions, Agents, Capabilities and Account pages are rebuilt in the same style.
+- What Alran changed is marked in the editor, with Keep, Undo and Open diff above each block.
+- After its work, a bar shows how much changed, opens the changes or asks for a commit message.
+- Undo the file changes made since one of your messages; your own edits stay.
+- *Write Tests for This Code* and *Refactor This Code* in the editor's menu and lightbulb.
+- `@` also names folders, symbols, the problems list and the terminal selection; a long paste becomes a chip.
+- Error headings in the chat speak German when the editor does.
+- Long conversations stay quick: only the latest part is built, earlier entries appear as you scroll up.
+- German commands, menus, status bar, notifications and page buttons when the editor is German.
+- New session tabs, icon navigation, message box, start screen, conversation view, tool lines, permission card and status line, themed from the editor. The duplicate buttons in the view's title bar are gone.
+- What you were looking at survives a window reload: page, conversation, half-written message, scroll position and opened details. Half-written messages show in the sidebar and in editor tabs alike.
+- **Undo keeps your own edits.** Undoing Alran's changes to a file no longer overwrites what you changed afterwards; where both changed the same lines, you are asked first.
+- The interface speaks German when the editor does (the parts rebuilt so far).
+- Sign-in, installation and startup problems, the queue and the Goal bar are rebuilt in the same style.
+- A chat opened right after a reload stays in front while earlier sessions are still being reopened.
+
+### Added
+
+- *Alran: Open Chat in New Window*. Chat editor tabs come back after a reload.
+
 ## 1.1.0
 
 The VS Code extension now uses Alran Runtime's durable ACP queue for text-only messages. It synchronizes queue state on attach and as the Runtime changes it, and supports editing, deleting and sending queued messages immediately. Older CLIs retain the local queue; prompts with file or image attachments also stay in the local queue because ACP's queue API accepts text only.

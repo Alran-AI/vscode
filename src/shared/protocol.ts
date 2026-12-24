@@ -1,3 +1,5 @@
+import type { ChangesView } from './changesView';
+import type { StartView } from './start';
 import type { FailureAction } from './errors';
 import type { PanelBadges, PanelPage, PanelView } from './panels';
 import type {
@@ -30,10 +32,23 @@ export type HostMessage =
   | { readonly type: 'setDraft'; readonly text: string; readonly send?: boolean; readonly menu?: boolean }
   | { readonly type: 'focusComposer' }
   | { readonly type: 'account'; readonly account: AccountView }
+  /** The stored drafts, for a view that has just opened. */
+  | { readonly type: 'drafts'; readonly drafts: ReadonlyArray<readonly [string, SharedDraft]> }
+  /** A draft changed in another chat view. */
+  | { readonly type: 'draft'; readonly key: string; readonly draft: SharedDraft }
+  | { readonly type: 'start'; readonly view: StartView }
   | { readonly type: 'panel'; readonly view: PanelView }
+  | { readonly type: 'changes'; readonly view: ChangesView }
   | { readonly type: 'badges'; readonly badges: PanelBadges }
   /** Switches the page this chat surface shows (a command asked for the account, the Store...). */
   | { readonly type: 'showPage'; readonly page: PanelPage | 'chat' };
+
+/** A half-written message of one conversation. */
+export interface SharedDraft {
+  readonly text: string;
+  readonly attachments: readonly ComposerAttachment[];
+  readonly includeActive: boolean | undefined;
+}
 
 export type QueueOperation =
   | { readonly op: 'delete'; readonly id: string }
@@ -62,6 +77,13 @@ export type WebviewMessage =
     }
   | { readonly type: 'cancel' }
   | { readonly type: 'retry' }
+  /** The start screen is showing and wants to know about the project. */
+  | { readonly type: 'startNeeded' }
+  /** Reopens the Session the start screen offered. */
+  | { readonly type: 'resume'; readonly id: string }
+  /** The editor's own views, named one by one: the page may not run arbitrary commands. */
+  | { readonly type: 'editor'; readonly view: 'open-folder' | 'source-control' }
+  | { readonly type: 'draft'; readonly key: string; readonly draft: SharedDraft }
   | { readonly type: 'newSession' }
   | { readonly type: 'activateTab'; readonly id: string }
   | { readonly type: 'closeTab'; readonly id: string }
@@ -78,6 +100,8 @@ export type WebviewMessage =
     }
   | { readonly type: 'mentionQuery'; readonly requestId: number; readonly query: string }
   | { readonly type: 'pickAttachment' }
+  /** An `@` entry whose content only the editor has: a symbol, the problems, the terminal. */
+  | { readonly type: 'attachMention'; readonly kind: 'symbol' | 'problems' | 'terminal'; readonly value: string }
   | { readonly type: 'openFile'; readonly path: string; readonly line?: number }
   | { readonly type: 'openToolDiff'; readonly toolId: string }
   | { readonly type: 'previewPermissionDiff'; readonly id: string }
@@ -96,4 +120,11 @@ export type WebviewMessage =
   /** The page this surface now shows; the host keeps its data current while it is open. */
   | { readonly type: 'page'; readonly page: PanelPage | 'chat' }
   | { readonly type: 'panelRow'; readonly rowId: string; readonly actionId?: string }
+  | {
+      readonly type: 'change';
+      readonly op: 'keep' | 'undo' | 'diff' | 'open' | 'keepAll' | 'undoAll' | 'restore';
+      readonly turn?: string;
+      readonly path?: string;
+      readonly block?: string;
+    }
   | { readonly type: 'panelToolbar'; readonly actionId: string };

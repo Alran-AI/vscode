@@ -53,7 +53,8 @@
   },
   "main": "./dist/extension.cjs",
   "activationEvents": [
-    "onStartupFinished"
+    "onStartupFinished",
+    "onWebviewPanel:alran.chatPanel"
   ],
   "contributes": {
     "viewsContainers": {
@@ -70,7 +71,7 @@
         {
           "type": "webview",
           "id": "alran.chat",
-          "name": "Chat",
+          "name": "Alran Code",
           "icon": "media/activitybar.svg",
           "contextualTitle": "Alran Code"
         }
@@ -79,556 +80,591 @@
     "commands": [
       {
         "command": "alran.openChat",
-        "title": "Open Chat",
+        "title": "%command.openChat%",
         "category": "Alran",
         "icon": "$(comment-discussion)"
       },
       {
         "command": "alran.slashCommands",
-        "title": "Slash Commands…",
+        "title": "%command.slashCommands%",
         "category": "Alran",
         "icon": "$(terminal)"
       },
       {
         "command": "alran.openInEditor",
-        "title": "Open Chat in Editor",
+        "title": "%command.openInEditor%",
         "category": "Alran",
         "icon": "$(empty-window)"
       },
       {
+        "command": "alran.openInNewWindow",
+        "title": "%command.openInNewWindow%",
+        "category": "Alran"
+      },
+      {
         "command": "alran.changes.focus",
-        "title": "Show Changes",
+        "title": "%command.changes.focus%",
         "category": "Alran",
         "icon": "$(diff)"
       },
       {
         "command": "alran.sessions.focus",
-        "title": "Show Sessions",
+        "title": "%command.sessions.focus%",
         "category": "Alran",
         "icon": "$(history)"
       },
       {
         "command": "alran.agents.focus",
-        "title": "Show Sub-Agents",
+        "title": "%command.agents.focus%",
         "category": "Alran",
         "icon": "$(organization)"
       },
       {
         "command": "alran.capabilities.focus",
-        "title": "Show Skills, MCP Servers, Plugins and Providers",
+        "title": "%command.capabilities.focus%",
         "category": "Alran",
         "icon": "$(extensions)"
       },
       {
         "command": "alran.account.focus",
-        "title": "Show Account",
+        "title": "%command.account.focus%",
         "category": "Alran"
       },
       {
         "command": "alran.newSession",
-        "title": "New Session",
+        "title": "%command.newSession%",
         "category": "Alran",
         "icon": "$(add)"
       },
       {
         "command": "alran.resumeSession",
-        "title": "Resume Session…",
+        "title": "%command.resumeSession%",
         "category": "Alran",
         "icon": "$(history)"
       },
       {
         "command": "alran.openSession",
-        "title": "Open Session",
+        "title": "%command.openSession%",
         "category": "Alran"
       },
       {
         "command": "alran.forkSession",
-        "title": "Fork Session",
+        "title": "%command.forkSession%",
         "category": "Alran",
         "icon": "$(repo-forked)"
       },
       {
         "command": "alran.closeSession",
-        "title": "Close Session Tab",
+        "title": "%command.closeSession%",
         "category": "Alran",
         "icon": "$(close)"
       },
       {
         "command": "alran.refreshSessions",
-        "title": "Refresh Sessions",
+        "title": "%command.refreshSessions%",
         "category": "Alran",
         "icon": "$(refresh)"
       },
       {
         "command": "alran.sideQuestion",
-        "title": "Ask a Side Question (/btw)…",
+        "title": "%command.sideQuestion%",
         "category": "Alran",
         "icon": "$(comment)"
       },
       {
         "command": "alran.cancel",
-        "title": "Stop Running Turn",
+        "title": "%command.cancel%",
         "category": "Alran",
         "icon": "$(debug-stop)"
       },
       {
         "command": "alran.retry",
-        "title": "Retry Last Message",
+        "title": "%command.retry%",
         "category": "Alran",
         "icon": "$(refresh)"
       },
       {
         "command": "alran.compact",
-        "title": "Compact Conversation",
+        "title": "%command.compact%",
         "category": "Alran",
         "icon": "$(fold)"
       },
       {
         "command": "alran.exportSession",
-        "title": "Export Session as Markdown…",
+        "title": "%command.exportSession%",
         "category": "Alran",
         "icon": "$(export)"
       },
       {
         "command": "alran.showTranscript",
-        "title": "Open Transcript",
+        "title": "%command.showTranscript%",
         "category": "Alran",
         "icon": "$(book)"
       },
       {
         "command": "alran.copyLastResponse",
-        "title": "Copy Last Response",
+        "title": "%command.copyLastResponse%",
         "category": "Alran",
         "icon": "$(copy)"
       },
       {
         "command": "alran.pickModel",
-        "title": "Choose Model…",
+        "title": "%command.pickModel%",
         "category": "Alran",
         "icon": "$(hubot)"
       },
       {
         "command": "alran.pickEffort",
-        "title": "Choose Thinking Effort…",
+        "title": "%command.pickEffort%",
         "category": "Alran",
         "icon": "$(lightbulb)"
       },
       {
         "command": "alran.pickPermissionMode",
-        "title": "Choose Permission Mode…",
+        "title": "%command.pickPermissionMode%",
         "category": "Alran",
         "icon": "$(shield)"
       },
       {
         "command": "alran.togglePlanMode",
-        "title": "Toggle Plan Mode",
+        "title": "%command.togglePlanMode%",
         "category": "Alran",
         "icon": "$(checklist)"
       },
       {
         "command": "alran.viewPlan",
-        "title": "View Latest Plan",
+        "title": "%command.viewPlan%",
         "category": "Alran",
         "icon": "$(checklist)"
       },
       {
         "command": "alran.goalStart",
-        "title": "Start Goal…",
+        "title": "%command.goalStart%",
         "category": "Alran",
         "icon": "$(target)"
       },
       {
         "command": "alran.goalPause",
-        "title": "Pause Goal",
+        "title": "%command.goalPause%",
         "category": "Alran",
         "icon": "$(debug-pause)"
       },
       {
         "command": "alran.goalResume",
-        "title": "Resume Goal",
+        "title": "%command.goalResume%",
         "category": "Alran",
         "icon": "$(debug-start)"
       },
       {
         "command": "alran.goalClear",
-        "title": "Clear Goal",
+        "title": "%command.goalClear%",
         "category": "Alran",
         "icon": "$(close)"
       },
       {
         "command": "alran.agentsStop",
-        "title": "Stop All Sub-Agents",
+        "title": "%command.agentsStop%",
         "category": "Alran",
         "icon": "$(debug-stop)"
       },
       {
         "command": "alran.addSelection",
-        "title": "Add Selection to Chat",
+        "title": "%command.addSelection%",
         "category": "Alran",
         "icon": "$(add)"
       },
       {
         "command": "alran.addFile",
-        "title": "Add File to Chat",
+        "title": "%command.addFile%",
         "category": "Alran",
         "icon": "$(add)"
       },
       {
         "command": "alran.addTerminalSelection",
-        "title": "Add Terminal Selection to Chat",
+        "title": "%command.addTerminalSelection%",
         "category": "Alran",
         "icon": "$(terminal)"
       },
       {
         "command": "alran.explainSelection",
-        "title": "Explain This Code",
+        "title": "%command.explainSelection%",
         "category": "Alran",
         "icon": "$(lightbulb)"
       },
       {
         "command": "alran.fixSelection",
-        "title": "Fix This Code",
+        "title": "%command.fixSelection%",
         "category": "Alran",
         "icon": "$(wrench)"
       },
       {
+        "command": "alran.testSelection",
+        "title": "%command.testSelection%",
+        "category": "Alran",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "alran.refactorSelection",
+        "title": "%command.refactorSelection%",
+        "category": "Alran",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "alran.keepChange",
+        "title": "%command.keepChange%",
+        "category": "Alran",
+        "icon": "$(check)"
+      },
+      {
+        "command": "alran.undoMarked",
+        "title": "%command.undoMarked%",
+        "category": "Alran",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "alran.openMarked",
+        "title": "%command.openMarked%",
+        "category": "Alran",
+        "icon": "$(diff)"
+      },
+      {
         "command": "alran.fixDiagnostics",
-        "title": "Fix Problems in This File",
+        "title": "%command.fixDiagnostics%",
         "category": "Alran",
         "icon": "$(wrench)"
       },
       {
         "command": "alran.reviewChanges",
-        "title": "Review Local Changes",
+        "title": "%command.reviewChanges%",
         "category": "Alran",
         "icon": "$(git-pull-request)"
       },
       {
         "command": "alran.initProject",
-        "title": "Generate AGENTS.md (/init)",
+        "title": "%command.initProject%",
         "category": "Alran",
         "icon": "$(book)"
       },
       {
         "command": "alran.status",
-        "title": "Show Agent Status (/status)",
+        "title": "%command.status%",
         "category": "Alran"
       },
       {
         "command": "alran.doctor",
-        "title": "Check Configuration (/doctor)",
+        "title": "%command.doctor%",
         "category": "Alran"
       },
       {
         "command": "alran.usage",
-        "title": "Show Session Usage (/usage)",
+        "title": "%command.usage%",
         "category": "Alran"
       },
       {
         "command": "alran.context",
-        "title": "Show Context Usage",
+        "title": "%command.context%",
         "category": "Alran"
       },
       {
         "command": "alran.skills",
-        "title": "List Skills",
+        "title": "%command.skills%",
         "category": "Alran",
         "icon": "$(wand)"
       },
       {
         "command": "alran.mcp",
-        "title": "Inspect MCP Servers",
+        "title": "%command.mcp%",
         "category": "Alran",
         "icon": "$(plug)"
       },
       {
         "command": "alran.help",
-        "title": "Show Help",
+        "title": "%command.help%",
         "category": "Alran",
         "icon": "$(question)"
       },
       {
         "command": "alran.changelog",
-        "title": "Show Changelog",
+        "title": "%command.changelog%",
         "category": "Alran"
       },
       {
         "command": "alran.openChange",
-        "title": "Show File Changes",
+        "title": "%command.openChange%",
         "category": "Alran"
       },
       {
         "command": "alran.revertChange",
-        "title": "Revert File",
+        "title": "%command.revertChange%",
         "category": "Alran",
         "icon": "$(discard)"
       },
       {
         "command": "alran.revertAllChanges",
-        "title": "Revert All Changes",
+        "title": "%command.revertAllChanges%",
         "category": "Alran",
         "icon": "$(discard)"
       },
       {
         "command": "alran.clearChanges",
-        "title": "Clear Change List",
+        "title": "%command.clearChanges%",
         "category": "Alran",
         "icon": "$(clear-all)"
       },
       {
         "command": "alran.refreshChanges",
-        "title": "Refresh Changes",
+        "title": "%command.refreshChanges%",
         "category": "Alran",
         "icon": "$(refresh)"
       },
       {
         "command": "alran.refreshCapabilities",
-        "title": "Refresh",
+        "title": "%command.refreshCapabilities%",
         "category": "Alran",
         "icon": "$(refresh)"
       },
       {
         "command": "alran.insertSkill",
-        "title": "Use Skill",
+        "title": "%command.insertSkill%",
         "category": "Alran"
       },
       {
         "command": "alran.openStore",
-        "title": "Browse Plugin Store…",
+        "title": "%command.openStore%",
         "category": "Alran",
         "icon": "$(extensions)"
       },
       {
         "command": "alran.openSkillLibrary",
-        "title": "Browse Skill Library…",
+        "title": "%command.openSkillLibrary%",
         "category": "Alran",
         "icon": "$(library)"
       },
       {
         "command": "alran.addStore",
-        "title": "Add Plugin Store…",
+        "title": "%command.addStore%",
         "category": "Alran",
         "icon": "$(add)"
       },
       {
         "command": "alran.pluginInstall",
-        "title": "Install Plugin",
+        "title": "%command.pluginInstall%",
         "category": "Alran",
         "icon": "$(cloud-download)"
       },
       {
         "command": "alran.pluginUninstall",
-        "title": "Uninstall Plugin",
+        "title": "%command.pluginUninstall%",
         "category": "Alran",
         "icon": "$(trash)"
       },
       {
         "command": "alran.pluginEnable",
-        "title": "Enable Plugin",
+        "title": "%command.pluginEnable%",
         "category": "Alran",
         "icon": "$(check)"
       },
       {
         "command": "alran.pluginDisable",
-        "title": "Disable Plugin",
+        "title": "%command.pluginDisable%",
         "category": "Alran",
         "icon": "$(circle-slash)"
       },
       {
         "command": "alran.pluginInstallBySelector",
-        "title": "Install Plugin by Name…",
+        "title": "%command.pluginInstallBySelector%",
         "category": "Alran",
         "icon": "$(add)"
       },
       {
         "command": "alran.pluginMarketplaceUpgrade",
-        "title": "Refresh Plugin Sources",
+        "title": "%command.pluginMarketplaceUpgrade%",
         "category": "Alran",
         "icon": "$(sync)"
       },
       {
         "command": "alran.providerAdd",
-        "title": "Add Model Provider…",
+        "title": "%command.providerAdd%",
         "category": "Alran",
         "icon": "$(add)"
       },
       {
         "command": "alran.providerRemove",
-        "title": "Remove Provider",
+        "title": "%command.providerRemove%",
         "category": "Alran",
         "icon": "$(trash)"
       },
       {
         "command": "alran.providerTest",
-        "title": "Test Provider",
+        "title": "%command.providerTest%",
         "category": "Alran",
         "icon": "$(beaker)"
       },
       {
         "command": "alran.providerUseSource",
-        "title": "Choose Ottili Credentials…",
+        "title": "%command.providerUseSource%",
         "category": "Alran"
       },
       {
         "command": "alran.providerSetKey",
-        "title": "Use an Ottili API Key…",
+        "title": "%command.providerSetKey%",
         "category": "Alran",
         "icon": "$(key)"
       },
       {
         "command": "alran.login",
-        "title": "Sign In to Ottili",
+        "title": "%command.login%",
         "category": "Alran",
         "icon": "$(account)"
       },
       {
         "command": "alran.logout",
-        "title": "Sign Out of Ottili",
+        "title": "%command.logout%",
         "category": "Alran",
         "icon": "$(sign-out)"
       },
       {
         "command": "alran.update",
-        "title": "Update Alran CLI",
+        "title": "%command.update%",
         "category": "Alran",
         "icon": "$(cloud-download)"
       },
       {
         "command": "alran.installCli",
-        "title": "Install or Locate the Alran CLI…",
+        "title": "%command.installCli%",
         "category": "Alran",
         "icon": "$(cloud-download)"
       },
       {
         "command": "alran.restartAgent",
-        "title": "Reload Agent",
+        "title": "%command.restartAgent%",
         "category": "Alran",
         "icon": "$(refresh)"
       },
       {
         "command": "alran.reconnectSession",
-        "title": "Reconnect Session",
+        "title": "%command.reconnectSession%",
         "category": "Alran",
         "icon": "$(plug)"
       },
       {
         "command": "alran.openConfig",
-        "title": "Open config.yaml",
+        "title": "%command.openConfig%",
         "category": "Alran",
         "icon": "$(settings-gear)"
       },
       {
         "command": "alran.openSettings",
-        "title": "Open Settings…",
+        "title": "%command.openSettings%",
         "category": "Alran",
         "icon": "$(settings-gear)"
       },
       {
         "command": "alran.openTui",
-        "title": "Open Session in TUI",
+        "title": "%command.openTui%",
         "category": "Alran",
         "icon": "$(terminal)"
       },
       {
         "command": "alran.tuiCommand",
-        "title": "Run a TUI Command…",
+        "title": "%command.tuiCommand%",
         "category": "Alran",
         "icon": "$(terminal-tmux)"
       },
       {
         "command": "alran.telemetryStatus",
-        "title": "Show Telemetry Status",
+        "title": "%command.telemetryStatus%",
         "category": "Alran"
       },
       {
         "command": "alran.telemetryPreview",
-        "title": "Preview Telemetry Payload",
+        "title": "%command.telemetryPreview%",
         "category": "Alran"
       },
       {
         "command": "alran.showLogs",
-        "title": "Show Logs",
+        "title": "%command.showLogs%",
         "category": "Alran",
         "icon": "$(output)"
       },
       {
         "command": "alran.mascot",
-        "title": "Visit the Mascot",
+        "title": "%command.mascot%",
         "category": "Alran"
       },
       {
         "command": "alran.loginOptions",
-        "title": "Sign In… (Browser, Code, API Key, Own Provider)",
+        "title": "%command.loginOptions%",
         "category": "Alran",
         "icon": "$(sign-in)"
       },
       {
         "command": "alran.loginWithDeviceCode",
-        "title": "Sign In with a Code",
+        "title": "%command.loginWithDeviceCode%",
         "category": "Alran",
         "icon": "$(device-mobile)"
       },
       {
         "command": "alran.loginWithApiKey",
-        "title": "Sign In with an Ottili API Key…",
+        "title": "%command.loginWithApiKey%",
         "category": "Alran",
         "icon": "$(key)"
       },
       {
         "command": "alran.switchCompany",
-        "title": "Switch Company…",
+        "title": "%command.switchCompany%",
         "category": "Alran",
         "icon": "$(organization)"
       },
       {
         "command": "alran.selectProject",
-        "title": "Choose Project…",
+        "title": "%command.selectProject%",
         "category": "Alran",
         "icon": "$(project)"
       },
       {
         "command": "alran.pickDefaultModel",
-        "title": "Choose Default Model…",
+        "title": "%command.pickDefaultModel%",
         "category": "Alran",
         "icon": "$(star-empty)"
       },
       {
         "command": "alran.openBilling",
-        "title": "Add Credit and Manage Billing",
+        "title": "%command.openBilling%",
         "category": "Alran",
         "icon": "$(credit-card)"
       },
       {
         "command": "alran.openProviderKeys",
-        "title": "Add or Replace Your Anthropic Key (Claude)",
+        "title": "%command.openProviderKeys%",
         "category": "Alran",
         "icon": "$(key)"
       },
       {
         "command": "alran.refreshAccount",
-        "title": "Refresh Account",
+        "title": "%command.refreshAccount%",
         "category": "Alran",
         "icon": "$(refresh)"
       },
       {
         "command": "alran.accountUsage",
-        "title": "Show Credit and Spending",
+        "title": "%command.accountUsage%",
         "category": "Alran",
         "icon": "$(graph)"
       },
       {
         "command": "alran.useWerk",
-        "title": "Switch to Ottili Werk",
+        "title": "%command.useWerk%",
         "category": "Alran"
       },
       {
         "command": "alran.answerPermission",
-        "title": "Answer Permission Request",
+        "title": "%command.answerPermission%",
         "category": "Alran"
       },
       {
         "command": "alran.showSession",
-        "title": "Show Session in Chat",
+        "title": "%command.showSession%",
         "category": "Alran"
       }
     ],
@@ -643,7 +679,6 @@
         "command": "alran.newSession",
         "key": "ctrl+alt+n",
         "mac": "cmd+alt+n",
-        "when": "alran.hasSession",
         "win": "ctrl+shift+alt+n"
       },
       {
@@ -736,43 +771,18 @@
         {
           "command": "alran.reconnectSession",
           "when": "false"
-        }
-      ],
-      "view/title": [
-        {
-          "command": "alran.newSession",
-          "when": "view == alran.chat",
-          "group": "navigation@1"
         },
         {
-          "command": "alran.resumeSession",
-          "when": "view == alran.chat",
-          "group": "navigation@2"
+          "command": "alran.keepChange",
+          "when": "false"
         },
         {
-          "command": "alran.openInEditor",
-          "when": "view == alran.chat",
-          "group": "navigation@3"
+          "command": "alran.undoMarked",
+          "when": "false"
         },
         {
-          "command": "alran.openSettings",
-          "when": "view == alran.chat",
-          "group": "1_more"
-        },
-        {
-          "command": "alran.restartAgent",
-          "when": "view == alran.chat",
-          "group": "1_more"
-        },
-        {
-          "command": "alran.openTui",
-          "when": "view == alran.chat",
-          "group": "1_more"
-        },
-        {
-          "command": "alran.showLogs",
-          "when": "view == alran.chat",
-          "group": "1_more"
+          "command": "alran.openMarked",
+          "when": "false"
         }
       ],
       "editor/context": [
@@ -790,6 +800,16 @@
           "command": "alran.fixSelection",
           "when": "editorHasSelection",
           "group": "9_alran@3"
+        },
+        {
+          "command": "alran.testSelection",
+          "when": "editorHasSelection",
+          "group": "9_alran@4"
+        },
+        {
+          "command": "alran.refactorSelection",
+          "when": "editorHasSelection",
+          "group": "9_alran@5"
         },
         {
           "command": "alran.addFile",
@@ -1080,7 +1100,9 @@
     "ci:typecheck": "pnpm run typecheck",
     "ci:test": "pnpm run test:unit",
     "ci:build": "pnpm run build",
-    "ci:check": "pnpm run --if-present ci:lint && pnpm run --if-present ci:typecheck && pnpm run --if-present ci:test && pnpm run --if-present ci:build"
+    "ci:check": "pnpm run --if-present ci:lint && pnpm run --if-present ci:typecheck && pnpm run --if-present ci:test && pnpm run --if-present ci:build",
+    "test:walkthrough": "node esbuild.mjs && node test/ui/walkthrough.mjs",
+    "test:gallery": "node esbuild.mjs && node test/ui/gallery/shoot.mjs"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "1.3.0",
@@ -1097,6 +1119,7 @@
     "@vscode/vsce": "4.1.0",
     "esbuild": "0.28.2",
     "jsdom": "^31.3.0",
+    "playwright-core": "1.63.0",
     "typescript": "5.9.3",
     "vitest": "4.1.11"
   },

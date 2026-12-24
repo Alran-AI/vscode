@@ -1,11 +1,9 @@
-import { readFile, stat } from 'node:fs/promises';
 
 import * as vscode from 'vscode';
 
-import type { FileChange } from '../core/changes';
-import type { PanelAction, PanelPage, PanelRow, PanelView } from '../shared/panels';
-import { textStat } from '../shared/ui';
+import type { PanelAction, PanelBadges, PanelPage, PanelRow, PanelView } from '../shared/panels';
 import type { AccountService } from './account';
+import { l } from './l10n';
 import type { AlranRuntime } from './runtime';
 import type { AccountTree, AgentsTree, CapabilitiesTree, ChangesTree, SessionsTree } from './trees';
 
@@ -31,21 +29,10 @@ interface Source {
 const MAX_DEPTH = 3;
 
 /** A file bigger than this is not read to count lines. */
-const MAX_STAT_BYTES = 512 * 1024;
 
-/** Lines added and removed in a file a session changed, from what it was before to what it is now. */
-async function changeStat(change: FileChange): Promise<PanelRow['stat']> {
-  if (change.before === undefined) return undefined;
-  let after = '';
-  try {
-    if ((await stat(change.path)).size > MAX_STAT_BYTES) return undefined;
-    after = await readFile(change.path, 'utf8');
-  } catch {
-    // The file is gone: everything that was in it was removed.
-  }
-  const before = change.before ?? '';
-  if (before.length > MAX_STAT_BYTES || before.includes('\0') || after.includes('\0')) return undefined;
-  return textStat(before, after);
+/** The items among the rows: a group heading is not one, only what is inside it. */
+function countItems(rows: readonly PanelRow[]): number {
+  return rows.reduce((total, row) => total + (row.group ? countItems(row.children ?? []) : row.note ? 0 : 1), 0);
 }
 
 function groupRow(id: string, label: string, icon: string, children: PanelRow[]): PanelRow {
@@ -59,7 +46,6 @@ const ROW_ACTIONS: Readonly<Record<string, readonly (readonly [string, string, s
     ['alran.forkSession', 'repo-forked', 'Fork this session'],
     ['alran.closeSession', 'close', 'Close this session tab'],
   ],
-  change: [['alran.revertChange', 'discard', 'Revert this file']],
   'plugin.available': [['alran.pluginInstall', 'cloud-download', 'Install']],
   'plugin.enabled': [
     ['alran.pluginDisable', 'circle-slash', 'Disable'],
@@ -160,6 +146,7 @@ export class PanelHost implements vscode.Disposable {
   private readonly disposables: vscode.Disposable[] = [this.changeEmitter];
   /** Loads that are running or done for the page, so a burst of refreshes is one load. */
   private readonly building = new Map<PanelPage, Promise<PanelView>>();
+  private sessionCount: number | undefined;
 
   /** A page's data changed; the hub re-sends it when that page is open. */
   readonly onDidChange = this.changeEmitter.event;
@@ -193,15 +180,18 @@ export class PanelHost implements vscode.Disposable {
         this.sources[page].tree.onDidChangeTreeData(() => {
           this.building.delete(page);
           this.changeEmitter.fire(page);
+          // The Sessions count shows in the navigation without the page being open.
+          if (page === 'sessions') void this.build(page).then(() => this.changeEmitter.fire(page));
         }),
       );
     }
   }
 
   /** Counts for the navigation badges, without loading a page. */
-  badges(): { readonly changes: number; readonly agents: number } {
+  badges(): PanelBadges {
     const session = this.runtime.manager.active;
     return {
+      ...(this.sessionCount === undefined ? {} : { sessions: this.sessionCount }),
       changes: session?.changes.list().length ?? 0,
       agents: (session?.meta.delegation ?? []).filter(
         (member) => member.status === 'running' || member.status === 'queued',
@@ -233,21 +223,22 @@ export class PanelHost implements vscode.Disposable {
       if (page === 'account' && !this.toolbarApplies(command)) continue;
       const id = `${page}:tb:${command}`;
       this.toolbarInvocations.set(id, { command, args: [] });
-      toolbar.push({ id, label, icon });
+      toolbar.push({ id, label: l(label), icon });
     }
     const emptyActions: PanelAction[] = [];
     for (const [command, icon, label] of source.emptyActions) {
       const id = `${page}:empty:${command}`;
       this.toolbarInvocations.set(id, { command, args: [] });
-      emptyActions.push({ id, label, icon });
+      emptyActions.push({ id, label: l(label), icon });
     }
     const rows = await this.rows(page, source.tree, undefined, `${page}:`, 0);
+    if (page === 'sessions') this.sessionCount = countItems(rows) || undefined;
     return {
       page,
       title: source.title,
       rows,
       toolbar,
-      ...(rows.length === 0 ? { empty: source.empty, emptyActions } : {}),
+      ...(rows.length === 0 ? { empty: l(source.empty), emptyActions } : {}),
     };
   }
 
@@ -313,7 +304,7 @@ export class PanelHost implements vscode.Disposable {
     for (const [command, actionIcon, actionLabel] of ROW_ACTIONS[contextValue] ?? []) {
       const actionId = `${id}:${command}`;
       this.invocations.set(actionId, { command, args: argsFor(command, node) });
-      actions.push({ id: actionId, label: actionLabel, icon: actionIcon });
+      actions.push({ id: actionId, label: l(actionLabel), icon: actionIcon });
     }
     let clickable = false;
     if (item.command) {
@@ -333,10 +324,11 @@ export class PanelHost implements vscode.Disposable {
     const description = typeof item.description === 'string' ? item.description : undefined;
     const tooltip = typeof item.tooltip === 'string' ? item.tooltip : item.tooltip?.value;
     const note = !clickable && actions.length === 0 && icon === 'info' && !collapsible;
-    const lines = page === 'changes' && isChangeNode(node) ? await changeStat(node.change) : undefined;
     return {
       id,
       label,
+      ...(item.id ? { key: item.id } : {}),
+      ...(contextValue ? { context: contextValue } : {}),
       ...(description ? { description } : {}),
       ...(tooltip ? { tooltip } : {}),
       ...(icon ? { icon } : {}),
@@ -345,7 +337,6 @@ export class PanelHost implements vscode.Disposable {
       ...(children ? { children } : {}),
       ...(group ? { group: true } : {}),
       ...(note ? { note: true } : {}),
-      ...(lines ? { stat: lines } : {}),
     };
   }
 
@@ -372,7 +363,6 @@ function argsFor(command: string, node: unknown): readonly unknown[] {
   switch (command) {
     case 'alran.forkSession':
     case 'alran.closeSession':
-    case 'alran.revertChange':
     case 'alran.pluginInstall':
     case 'alran.pluginUninstall':
     case 'alran.pluginEnable':
@@ -383,10 +373,6 @@ function argsFor(command: string, node: unknown): readonly unknown[] {
     default:
       return [];
   }
-}
-
-function isChangeNode(node: unknown): node is { readonly kind: 'change'; readonly change: FileChange } {
-  return typeof node === 'object' && node !== null && (node as { kind?: unknown }).kind === 'change';
 }
 
 function labelOf(item: vscode.TreeItem): string {

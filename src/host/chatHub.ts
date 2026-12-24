@@ -4,19 +4,25 @@ import path from 'node:path';
 import * as vscode from 'vscode';
 
 import { parseSlash } from '../shared/commands';
+import { contentSecurityPolicy } from '../shared/csp';
 import type { HostMessage, QueueOperation, GoalOperation, WebviewMessage } from '../shared/protocol';
 import type { ComposerAttachment, MentionCandidate, TranscriptItem } from '../shared/types';
 import type { FailureAction } from '../shared/errors';
 import type { PanelPage } from '../shared/panels';
+import type { ChangesView } from '../shared/changesView';
+import { changedFile } from '../core/changesView';
+import { DraftBook, type DraftStorage } from '../core/drafts';
 import { locateFile } from '../core/paths';
 import { planTerminalText } from '../core/terminalText';
 import type { AccountService } from './account';
 import type { AlranActions } from './actions';
-import { attachmentsFromUris, fileAttachment, findFileMentions, relativeLabel } from './context';
-import { openPermissionPreview, openToolDiff } from './diff';
+import { attachmentsFromUris, fileAttachment, findMentions, mentionAttachment, relativeLabel } from './context';
+import { openChangeDiff, openPermissionPreview, openToolDiff } from './diff';
 import type { PanelHost } from './panels';
 import type { AlranRuntime } from './runtime';
 import type { SlashRouter } from './slash';
+import { buildStartView, currentBranch, type EarlierSession } from './startView';
+import { undoAllChanges, undoBlock, undoChange, undoSince } from './undo';
 
 const ITEM_FLUSH_MS = 33;
 
@@ -25,6 +31,8 @@ interface ChatSurface {
   ready: boolean;
   /** The page this surface shows; the sidebar and each editor tab have their own. */
   page: PanelPage | 'chat';
+  /** Set when the webview is disposed; stops late posts after an await. */
+  disposed: boolean;
 }
 
 /** Connects the chat webviews (sidebar and editor tabs) to the Session state. */
@@ -46,6 +54,15 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   private panelHost: PanelHost | undefined;
   private lastBadges = '';
 
+  private drafts: DraftBook | undefined;
+  /** The Session the start screen last offered to resume. */
+  private offered: EarlierSession | undefined;
+
+  /** Set once by activation; without it drafts stay in the view that typed them. */
+  keepDrafts(storage: DraftStorage): void {
+    this.drafts = new DraftBook(storage);
+  }
+
   constructor(private readonly runtime: AlranRuntime) {
     this.disposables.push(
       runtime.onDidChangeConnection((connection) => this.broadcast({ type: 'connection', connection })),
@@ -60,6 +77,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
         for (const item of items) this.pendingItems.set(item.id, item);
         this.flushTimer ??= setTimeout(() => this.flushItems(), ITEM_FLUSH_MS);
       }),
+      runtime.onDidChangeFiles(() => this.sendChangesSoon()),
       runtime.onDidReplaceSession((sessionId) => {
         if (!sessionId || sessionId === runtime.manager.activeId) this.sendSnapshot();
       }),
@@ -89,17 +107,65 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   private sendBadges(): void {
     if (!this.panelHost) return;
     const badges = this.panelHost.badges();
-    const key = `${String(badges.changes)}/${String(badges.agents)}`;
+    const key = `${String(badges.changes)}/${String(badges.agents)}/${String(badges.sessions ?? '')}`;
     if (key === this.lastBadges) return;
     this.lastBadges = key;
     this.broadcast({ type: 'badges', badges });
   }
 
   private async sendPanel(surface: ChatSurface, page: PanelPage): Promise<void> {
+    if (page === 'changes') {
+      this.post(surface, { type: 'changes', view: this.changesView() });
+      return;
+    }
     if (!this.panelHost) return;
     const view = await this.panelHost.build(page);
     // The person may have moved on while the page was loading.
     if (surface.page === page) this.post(surface, { type: 'panel', view });
+  }
+
+  private changesTimer: NodeJS.Timeout | undefined;
+
+  /** The chat shows what changed after a turn, so every view hears of it, a little collected. */
+  private sendChangesSoon(): void {
+    this.changesTimer ??= setTimeout(() => {
+      this.changesTimer = undefined;
+      this.broadcast({ type: 'changes', view: this.changesView() });
+    }, 250);
+  }
+
+  private changesView(): ChangesView {
+    const session = this.runtime.manager.active;
+    const root = session?.meta.cwd;
+    const branch = currentBranch(root);
+    return {
+      ...(branch ? { branch } : {}),
+      files: (session?.changes.list() ?? []).map((change) => changedFile(change, root)),
+      turns: session?.changes.restorableTurns() ?? [],
+    };
+  }
+
+  private async runChange(message: Extract<WebviewMessage, { type: 'change' }>): Promise<void> {
+    const session = this.runtime.manager.active;
+    if (!session) return;
+    if (message.op === 'restore') {
+      if (message.turn) await undoSince(session, message.turn);
+    } else if (message.op === 'undoAll') await undoAllChanges(session);
+    else if (message.op === 'keepAll') {
+      session.changes.keepAll();
+      session.changesTouched();
+    }
+    const change = message.path ? session.changes.get(message.path) : undefined;
+    // Only files the session changed: the view cannot name any other path.
+    if (!change) return;
+    if (message.op === 'keep') {
+      session.changes.keep(change.path, message.block);
+      session.changesTouched();
+    } else if (message.op === 'undo') {
+      if (message.block) await undoBlock(session, change.path, message.block);
+      else await undoChange(this.actions.documents, session, change);
+    } else if (message.op === 'diff') await openChangeDiff(this.actions.documents, session, change.path);
+    else if (message.op === 'open') await vscode.window.showTextDocument(vscode.Uri.file(change.path), { preview: true });
   }
 
   /** Shows a page (the account, the capabilities...) in the visible chat, opening the side bar if needed. */
@@ -119,22 +185,30 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     view.webview.options = this.webviewOptions();
     const surface = this.attach(view.webview, 'sidebar');
     view.onDidDispose(() => {
+      surface.disposed = true;
       this.surfaces.delete(surface);
       if (this.sidebar === view) this.sidebar = undefined;
     });
   }
 
   openInEditor(): void {
-    const panel = vscode.window.createWebviewPanel(
-      'alran.chatPanel',
-      'Alran Code',
-      vscode.ViewColumn.Beside,
-      { ...this.webviewOptions(), retainContextWhenHidden: true, enableFindWidget: true },
+    this.adoptPanel(
+      vscode.window.createWebviewPanel('alran.chatPanel', 'Alran Code', vscode.ViewColumn.Beside, {
+        ...this.webviewOptions(),
+        retainContextWhenHidden: true,
+        enableFindWidget: true,
+      }),
     );
+  }
+
+  /** A chat tab, new or one the editor brings back after a window reload. */
+  adoptPanel(panel: vscode.WebviewPanel): void {
+    panel.webview.options = this.webviewOptions();
     panel.iconPath = vscode.Uri.joinPath(this.runtime.extensionUri, 'media', 'icon.png');
     const surface = this.attach(panel.webview, 'panel');
     this.panels.add(panel);
     panel.onDidDispose(() => {
+      surface.disposed = true;
       this.surfaces.delete(surface);
       this.panels.delete(panel);
     });
@@ -148,7 +222,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   }
 
   private attach(webview: vscode.Webview, kind: 'sidebar' | 'panel'): ChatSurface {
-    const surface: ChatSurface = { webview, ready: false, page: 'chat' };
+    const surface: ChatSurface = { webview, ready: false, page: 'chat', disposed: false };
     this.surfaces.add(surface);
     webview.html = this.renderHtml(webview, kind);
     webview.onDidReceiveMessage((message: WebviewMessage) => {
@@ -161,15 +235,9 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     const nonce = randomBytes(16).toString('base64');
     const asset = (file: string) =>
       webview.asWebviewUri(vscode.Uri.joinPath(this.runtime.extensionUri, 'dist', 'webview', file));
-    const csp = [
-      "default-src 'none'",
-      `img-src ${webview.cspSource} data:`,
-      `style-src ${webview.cspSource}`,
-      `font-src ${webview.cspSource}`,
-      `script-src 'nonce-${nonce}'`,
-    ].join('; ');
+    const csp = contentSecurityPolicy(webview.cspSource, nonce);
     return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${/^[\w-]+$/u.test(vscode.env.language) ? vscode.env.language : 'en'}">
 <head>
 <meta charset="UTF-8" />
 <meta http-equiv="Content-Security-Policy" content="${csp}" />
@@ -185,7 +253,11 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   }
 
   private post(surface: ChatSurface, message: HostMessage): void {
-    void surface.webview.postMessage(message);
+    // A post to a disposed webview rejects; callers that hold a surface
+    // across an await (panel loads, mention searches, file pickers) can out
+    //live it, so check liveness and swallow the race regardless.
+    if (surface.disposed) return;
+    void Promise.resolve(surface.webview.postMessage(message)).catch(() => undefined);
   }
 
   private broadcast(message: HostMessage): void {
@@ -204,6 +276,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   private sendSnapshot(): void {
     this.pendingItems.clear();
     this.broadcast({ type: 'snapshot', snapshot: this.runtime.manager.active?.snapshot ?? null });
+    this.sendChangesSoon();
   }
 
   private activeFileLabel(): string | undefined {
@@ -258,6 +331,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     surface.ready = true;
     const { manager } = this.runtime;
     this.post(surface, { type: 'preferences', preferences: this.runtime.preferences() });
+    if (this.drafts) this.post(surface, { type: 'drafts', drafts: this.drafts.all() });
     this.post(surface, { type: 'connection', connection: manager.connection });
     this.post(surface, {
       type: 'tabs',
@@ -273,7 +347,15 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     if (this.runtime.configuration.get('autoConnect', true)) {
       // Startup failures are shown by the connection card in the webview.
       await this.runtime.startFirstSession();
+      // The earlier sessions are only known once the agent runs.
+      await this.sendStart(surface);
     }
+  }
+
+  private async sendStart(surface: ChatSurface): Promise<void> {
+    const { view, last } = await buildStartView(this.runtime);
+    this.offered = last;
+    this.post(surface, { type: 'start', view });
   }
 
   private async handle(surface: ChatSurface, message: WebviewMessage): Promise<void> {
@@ -288,6 +370,25 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     const { actions } = this;
     const session = this.runtime.manager.active;
     switch (message.type) {
+      case 'draft':
+        this.drafts?.set(message.key, message.draft);
+        for (const other of this.surfaces) {
+          if (other !== surface && other.ready) this.post(other, { type: 'draft', key: message.key, draft: message.draft });
+        }
+        return;
+      case 'startNeeded':
+        await this.sendStart(surface);
+        return;
+      case 'resume': {
+        const offered = this.offered;
+        if (offered?.id === message.id) await actions.openSession(offered.id, offered.cwd, offered.title);
+        return;
+      }
+      case 'editor':
+        await vscode.commands.executeCommand(
+          message.view === 'open-folder' ? 'workbench.action.files.openFolder' : 'workbench.view.scm',
+        );
+        return;
       case 'ready':
         await this.handleReady(surface);
         break;
@@ -335,10 +436,15 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
             ...this.pluginMentions().filter((plugin) =>
               plugin.label.toLowerCase().includes(message.query.toLowerCase()),
             ),
-            ...(await findFileMentions(message.query)),
+            ...(await findMentions(message.query)),
           ],
         });
         break;
+      case 'attachMention': {
+        const attachment = await mentionAttachment(message.kind, message.value);
+        if (attachment) this.post(surface, { type: 'addAttachments', attachments: [attachment] });
+        break;
+      }
       case 'pickAttachment': {
         const uris = await vscode.window.showOpenDialog({ canSelectMany: true, openLabel: 'Attach' });
         if (uris) this.post(surface, { type: 'addAttachments', attachments: await attachmentsFromUris(uris) });
@@ -407,6 +513,9 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
         break;
       case 'panelRow':
         await this.panelHost?.run(message.rowId, message.actionId);
+        break;
+      case 'change':
+        await this.runChange(message);
         break;
       case 'panelToolbar':
         await this.panelHost?.runToolbar(message.actionId);
@@ -534,6 +643,9 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
   private async pasteIntoTerminal(text: string): Promise<void> {
     const plan = planTerminalText(text);
     if (plan.kind === 'paste') {
+      // An empty block (e.g. ```` ```\n```` from model output) must not wipe
+      // the clipboard with '' and then claim it copied a multi-line command.
+      if (plan.text.trim() === '') return;
       await vscode.env.clipboard.writeText(plan.text);
       void vscode.window.showInformationMessage(
         'This command has more than one line, so it was copied instead of typed. Paste it into a terminal once you have read it.',

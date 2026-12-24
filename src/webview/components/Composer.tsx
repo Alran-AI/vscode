@@ -12,14 +12,15 @@ import type {
   SessionMeta,
 } from '../../shared/types';
 import { rankByQuery, splitMatch } from '../../shared/ui';
-import { composerEvents, draftKey, flushComposerQueue, post, readDraft, saveDraft } from '../store';
-import { Icon } from './Transcript';
+import { composerEvents, currentPage, draftKey, flushComposerQueue, openPage, post, readDraft, saveDraft } from '../store';
+import { t } from '../i18n';
+import { Icon, type IconName } from '../ui/icons';
 
 interface MenuEntry {
   readonly key: string;
   readonly label: string;
   readonly detail?: string;
-  readonly icon: string;
+  readonly icon: IconName;
   /** What was typed to find this entry; the matching part of the label is marked. */
   readonly query: string;
   apply(): void;
@@ -32,7 +33,7 @@ function Highlighted({ text, query }: { readonly text: string; readonly query: s
   return (
     <>
       {parts[0]}
-      <mark class="match">{parts[1]}</mark>
+      <mark>{parts[1]}</mark>
       {parts[2]}
     </>
   );
@@ -47,18 +48,17 @@ function newAttachmentId(): string {
   return `local-${String(attachmentCounter)}`;
 }
 
-function attachmentIcon(attachment: ComposerAttachment): string {
+function attachmentIcon(attachment: ComposerAttachment): IconName {
   switch (attachment.kind) {
     case 'file':
       return 'file';
     case 'selection':
-      return 'selection';
-    case 'image':
-      return 'file-media';
-    case 'plugin':
-      return 'extensions';
     case 'text':
-      return 'note';
+      return 'file-lines';
+    case 'image':
+      return 'image';
+    case 'plugin':
+      return 'plug';
   }
 }
 
@@ -77,6 +77,19 @@ function uriToPath(uri: string): string | undefined {
   }
 }
 
+const MENTION_ICONS = {
+  file: 'file',
+  plugin: 'plug',
+  folder: 'book',
+  symbol: 'split',
+  problems: 'info',
+  terminal: 'terminal',
+} as const;
+
+/** A paste longer than this becomes a chip, so that the message stays readable. */
+const PASTE_CHARS = 2000;
+const PASTE_LINES = 30;
+
 function readImage(file: File): Promise<ComposerAttachment | undefined> {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -87,7 +100,7 @@ function readImage(file: File): Promise<ComposerAttachment | undefined> {
           ? {
               kind: 'image',
               id: newAttachmentId(),
-              label: file.name || 'Pasted image',
+              label: file.name || t('composer.pastedImage'),
               mimeType: file.type,
               data,
             }
@@ -99,10 +112,13 @@ function readImage(file: File): Promise<ComposerAttachment | undefined> {
   });
 }
 
-function ConfigSelect({ option, icon }: { readonly option: ConfigOptionView; readonly icon: string }) {
+/** A choice shown as its value; `compact` ones keep only the icon in a narrow side bar. */
+function Picker({ option, icon, compact }: { readonly option: ConfigOptionView; readonly icon: IconName; readonly compact?: boolean }) {
+  const current = option.options.find((choice) => choice.value === option.currentValue)?.name ?? option.currentValue;
   return (
-    <label class="config-select" title={option.description ?? option.name}>
+    <label class={`a-pick${compact ? ' compact' : ''}`} title={`${option.name}: ${current}${option.description ? ` · ${option.description}` : ''}`}>
       <Icon name={icon} />
+      <span class="a-pick-label" aria-hidden="true">{current}</span>
       <select
         aria-label={option.name}
         value={option.currentValue}
@@ -176,6 +192,8 @@ export function Composer({
   const send = (value: string, alternate: boolean) => {
     const trimmed = value.trim();
     if (!trimmed && attachments.length === 0) return;
+    // Sending from another page shows the conversation it goes to.
+    if (currentPage() !== 'chat') openPage('chat');
     post({
       type: 'send',
       text: trimmed,
@@ -207,6 +225,14 @@ export function Composer({
       }
     };
     composerEvents.focus = () => textarea.current?.focus();
+    composerEvents.replaceDraft = (changed, draft) => {
+      if (changed !== key) return;
+      setText(draft.text);
+      setCursor(draft.text.length);
+      setAttachments([...draft.attachments]);
+      if (draft.includeActive !== undefined) setIncludeActive(draft.includeActive);
+      setMenuDismissed(true);
+    };
     composerEvents.mentions = (requestId, candidates) => {
       if (requestId === mentionRequest.current) {
         setMentions(candidates);
@@ -242,6 +268,12 @@ export function Composer({
     const next = `${text.slice(0, start)}${text.slice(cursor)}`;
     setText(next);
     setCursor(start);
+    textarea.current?.focus();
+    const { kind } = candidate;
+    if (kind === 'symbol' || kind === 'problems' || kind === 'terminal') {
+      post({ type: 'attachMention', kind, value: candidate.value });
+      return;
+    }
     setAttachments((previous) => [
       ...previous,
       candidate.kind === 'plugin'
@@ -253,7 +285,6 @@ export function Composer({
             label: candidate.detail ?? candidate.label,
           },
     ]);
-    textarea.current?.focus();
   };
 
   const applyCommand = (command: CommandView) => {
@@ -271,7 +302,7 @@ export function Composer({
           key: command.name,
           label: `/${command.name}${command.hint ? ` ${command.hint}` : ''}`,
           detail: command.description,
-          icon: command.source === 'skill' ? 'wand' : 'symbol-event',
+          icon: command.source === 'skill' ? ('wand' as const) : ('terminal' as const),
           query: slashQuery,
           apply: () => applyCommand(command),
         }));
@@ -281,7 +312,7 @@ export function Composer({
         key: `${candidate.kind}:${candidate.value}`,
         label: candidate.label,
         ...(candidate.detail ? { detail: candidate.detail } : {}),
-        icon: candidate.kind === 'plugin' ? 'extensions' : 'file',
+        icon: MENTION_ICONS[candidate.kind],
         query: mentionQuery,
         apply: () => applyMention(candidate),
       }));
@@ -300,6 +331,8 @@ export function Composer({
   }, [selected, menu]);
 
   const onKeyDown = (event: KeyboardEvent) => {
+    // Enter that confirms an input method's candidate is not a send.
+    if (event.isComposing) return;
     if (menuOpen) {
       if (event.key === 'ArrowDown') {
         event.preventDefault();
@@ -365,7 +398,17 @@ export function Composer({
 
   const onPaste = (event: ClipboardEvent) => {
     const files = [...(event.clipboardData?.files ?? [])].filter((file) => file.type.startsWith('image/'));
-    if (files.length === 0) return;
+    if (files.length === 0) {
+      const pasted = event.clipboardData?.getData('text/plain') ?? '';
+      const lines = pasted.split('\n').length;
+      if (pasted.length <= PASTE_CHARS && lines <= PASTE_LINES) return;
+      event.preventDefault();
+      setAttachments((previous) => [
+        ...previous,
+        { kind: 'text', id: newAttachmentId(), label: t('composer.pastedText', { lines }), text: pasted },
+      ]);
+      return;
+    }
     event.preventDefault();
     void Promise.all(files.map(readImage)).then((images) => {
       const valid = images.filter((image): image is ComposerAttachment => image !== undefined);
@@ -416,18 +459,22 @@ export function Composer({
     modifier,
   });
   const placeholder = disabled
-    ? 'Connect Alran Code above to start'
+    ? t('composer.connect')
     : busy
-      ? busyAction === 'steer'
-        ? 'Type to steer the running task'
-        : 'Type to queue for the next turn'
-      : preferences.sendShortcut === 'ctrlEnter'
-        ? `Ask Alran. @ for context, / for commands, ${modifier}+Enter to send`
-        : 'Ask Alran. @ for context, / for commands';
+      ? t(busyAction === 'steer' ? 'composer.steer' : 'composer.queue')
+      : currentPage() === 'changes'
+        ? t('composer.askChanges')
+        : preferences.sendShortcut === 'ctrlEnter'
+          ? t('composer.askShortcut', { key: `${modifier}+Enter` })
+          : t('composer.ask');
+  const sendLabel = busy ? t(busyAction === 'steer' ? 'composer.sendSteer' : 'composer.sendQueue') : t('composer.send');
+  const contextTitle = usage
+    ? t('composer.context', { used: usage.used.toLocaleString(), size: usage.size.toLocaleString() })
+    : '';
 
   return (
     <div
-      class="composer"
+      class={`a-composer${busy ? ' busy' : ''}`}
       onDrop={onDrop}
       onDragOver={(event) => event.preventDefault()}
       onDragEnter={() => {
@@ -440,11 +487,11 @@ export function Composer({
       }}
     >
       {menuOpen ? (
-        <div class="menu" role="listbox" aria-label={slashQuery !== undefined ? 'Commands' : 'Context'} ref={menuList}>
+        <div class="a-suggest" role="listbox" aria-label={t(slashQuery !== undefined ? 'composer.commands' : 'composer.contextMenu')} ref={menuList}>
           {menu.map((entry, index) => (
             <button
               key={entry.key}
-              class={`menu-item${index === selected ? ' selected' : ''}`}
+              class={`a-suggest-item${index === selected ? ' selected' : ''}`}
               role="option"
               aria-selected={index === selected}
               onMouseDown={(event) => {
@@ -453,140 +500,134 @@ export function Composer({
               }}
             >
               <Icon name={entry.icon} />
-              <span class="menu-label">
+              <span class="a-suggest-label">
                 <Highlighted text={entry.label} query={entry.query} />
               </span>
-              {entry.detail ? <span class="menu-detail">{entry.detail}</span> : null}
+              {entry.detail ? <span class="a-suggest-detail">{entry.detail}</span> : null}
             </button>
           ))}
         </div>
       ) : noCommand ? (
-        <div class="menu menu-empty" role="status">
-          <Icon name="search" /> No command matches <code>/{slashQuery}</code>. Enter sends it to Alran as typed.
+        <div class="a-suggest a-suggest-empty" role="status">
+          {t('composer.noCommand', { command: `/${slashQuery}` })}
         </div>
       ) : null}
-      <div class={`composer-box${dragging ? ' drag-over' : ''}`}>
+      <div class={`a-box${dragging ? ' drag-over' : ''}`}>
         {dragging ? (
-          <div class="drop-hint" aria-hidden="true">
-            <Icon name="cloud-upload" /> Drop files or images to add them
+          <div class="a-drop" aria-hidden="true">
+            <Icon name="upload" /> {t('composer.drop')}
           </div>
         ) : null}
         {attachments.length > 0 || (activeFile && includeActive) ? (
-          <div class="chips">
+          <div class="a-chips">
             {activeFile && includeActive ? (
-              <button class="chip chip-ghost" title="Current file is shared. Click to stop." onClick={() => setIncludeActive(false)}>
-                <Icon name="eye" /> {basename(activeFile)}
+              <button class="a-chip" title={t('composer.stopSharing', { file: basename(activeFile) })} onClick={() => setIncludeActive(false)}>
+                <Icon name="eye" /> <span class="a-chip-label">{basename(activeFile)}</span>
               </button>
             ) : null}
             {attachments.map((attachment) => (
-              <span class={`chip${attachment.kind === 'image' ? ' chip-image' : ''}`} key={attachment.id} title={attachment.label}>
+              <span class="a-chip" key={attachment.id} title={attachment.label}>
                 {attachment.kind === 'image' ? (
-                  <img class="chip-thumb" alt="" src={`data:${attachment.mimeType};base64,${attachment.data}`} />
+                  <img alt="" src={`data:${attachment.mimeType};base64,${attachment.data}`} />
                 ) : (
                   <Icon name={attachmentIcon(attachment)} />
-                )}{' '}
-                {attachment.label}
+                )}
+                <span class="a-chip-label">{attachment.label}</span>
                 <button
-                  class="chip-remove"
-                  title="Remove"
+                  class="a-chip-remove"
+                  title={t('composer.remove', { name: attachment.label })}
+                  aria-label={t('composer.remove', { name: attachment.label })}
                   onClick={() => setAttachments((previous) => previous.filter((item) => item.id !== attachment.id))}
                 >
-                  <Icon name="close" />
+                  <Icon name="close" size={11} />
                 </button>
               </span>
             ))}
           </div>
         ) : null}
-        <div class="composer-input-row">
-          <span class="composer-prompt" aria-hidden="true">&gt;</span>
-          <textarea
-            ref={textarea}
-            class="composer-input"
-            rows={1}
-            value={text}
-            disabled={disabled}
-            placeholder={placeholder}
-            aria-label="Message Alran"
-            onInput={(event) => {
-              const element = event.target as HTMLTextAreaElement;
-              setText(element.value);
-              setCursor(element.selectionStart);
-              setMenuDismissed(false);
-              setMenuIndex(0);
-              historyIndex.current = null;
-            }}
-            onKeyUp={(event) => setCursor((event.target as HTMLTextAreaElement).selectionStart)}
-            onClick={(event) => setCursor((event.target as HTMLTextAreaElement).selectionStart)}
-            onKeyDown={onKeyDown}
-            onPaste={onPaste}
-          />
-        </div>
-        <div class="composer-footer">
-          <button class="icon-button" title="Attach files or images" aria-label="Attach files or images" disabled={disabled} onClick={() => post({ type: 'pickAttachment' })}>
-            <Icon name="add" />
-          </button>
-          {activeFile && !includeActive ? (
-            <button class="icon-button" title="Share the current file" onClick={() => setIncludeActive(true)}>
-              <Icon name="eye-closed" />
+        <textarea
+          ref={textarea}
+          class="a-input"
+          rows={1}
+          value={text}
+          disabled={disabled}
+          placeholder={placeholder}
+          aria-label={t('composer.label')}
+          onInput={(event) => {
+            const element = event.target as HTMLTextAreaElement;
+            setText(element.value);
+            setCursor(element.selectionStart);
+            setMenuDismissed(false);
+            setMenuIndex(0);
+            historyIndex.current = null;
+          }}
+          onKeyUp={(event) => setCursor((event.target as HTMLTextAreaElement).selectionStart)}
+          onClick={(event) => setCursor((event.target as HTMLTextAreaElement).selectionStart)}
+          onKeyDown={onKeyDown}
+          onPaste={onPaste}
+        />
+        <div class="a-controls">
+          <div class="a-pickers">
+            <button class="a-pick" title={t('composer.attach')} aria-label={t('composer.attach')} disabled={disabled} onClick={() => post({ type: 'pickAttachment' })}>
+              <Icon name="plus" />
             </button>
-          ) : null}
-          {meta && meta.modes.length > 1 ? (
-            <button
-              class={`mode-toggle${currentMode === 'plan' ? ' active' : ''}`}
-              title="Toggle Plan Mode (Shift+Tab)"
-              onClick={() => post({ type: 'cycleMode' })}
-            >
-              <Icon name="checklist" /> Plan
-              {meta.pendingModeId ? <span class="pending-dot" title="Applies to the next prompt" /> : null}
-            </button>
-          ) : null}
-          {modelOption ? <ConfigSelect option={modelOption} icon="hubot" /> : null}
-          {effortOption ? <ConfigSelect option={effortOption} icon="lightbulb" /> : null}
-          {permissionOption ? <ConfigSelect option={permissionOption} icon="shield" /> : null}
-          <span class="spacer" />
-          {hint ? <span class="composer-hint">{hint}</span> : null}
+            {activeFile && !includeActive ? (
+              <button class="a-pick" title={t('composer.share')} aria-label={t('composer.share')} onClick={() => setIncludeActive(true)}>
+                <Icon name="eye" />
+              </button>
+            ) : null}
+            {meta && meta.modes.length > 1 ? (
+              <button
+                class={`a-pick compact${currentMode === 'plan' ? ' active' : ''}`}
+                title={t('composer.planHint')}
+                aria-pressed={currentMode === 'plan'}
+                onClick={() => post({ type: 'cycleMode' })}
+              >
+                <Icon name="plan" /> <span class="a-pick-label">{t('composer.plan')}</span>
+                {meta.pendingModeId ? <span class="a-pending" title={t('composer.planPending')} /> : null}
+              </button>
+            ) : null}
+            {modelOption ? <Picker option={modelOption} icon="model" /> : null}
+            {effortOption ? <Picker option={effortOption} icon="effort" compact /> : null}
+            {permissionOption ? <Picker option={permissionOption} icon="shield" compact /> : null}
+          </div>
           {meta?.outputRate ? (
             <span
-              class={`rate-meter${meta.outputRate.live ? ' live' : ''}`}
-              title={`${meta.outputRate.live ? 'Writing at' : 'Last answer was written at'} about ${formatTokensPerSecond(meta.outputRate.tokensPerSecond)} tokens per second (${meta.outputRate.estimated ? 'estimated from the text length' : 'as measured by Alran Code from the provider\'s token count'})`}
+              class="a-meter a-rate"
+              title={t(meta.outputRate.estimated ? 'composer.rateEstimated' : 'composer.rateMeasured', { rate: formatTokensPerSecond(meta.outputRate.tokensPerSecond) })}
             >
-              ⚡ {meta.outputRate.estimated ? '~' : ''}{formatTokensPerSecond(meta.outputRate.tokensPerSecond)} tok/s
+              {meta.outputRate.estimated ? '~' : ''}{formatTokensPerSecond(meta.outputRate.tokensPerSecond)} tok/s
             </span>
           ) : null}
           {usagePercent !== undefined && usage ? (
             usagePercent >= 80 ? (
               <button
-                class={`context-meter high${usagePercent >= 95 ? ' full' : ''}`}
-                style={{ '--usage': `${String(Math.min(100, usagePercent))}%` }}
-                title={`${usage.used.toLocaleString()} / ${usage.size.toLocaleString()} context tokens. The conversation is nearly full: click to compact it.`}
-                aria-label={`Context ${String(usagePercent)} percent full. Compact the conversation`}
+                class={`a-meter high${usagePercent >= 95 ? ' full' : ''}`}
+                title={`${contextTitle} ${t('composer.compact')}`}
+                aria-label={`${contextTitle} ${t('composer.compact')}`}
                 onClick={() => post({ type: 'command', command: 'alran.compact' })}
               >
-                <span class="context-ring" aria-hidden="true" /> {usagePercent}%
+                {usagePercent}%
               </button>
             ) : (
-              <span
-                class="context-meter"
-                style={{ '--usage': `${String(Math.min(100, usagePercent))}%` }}
-                title={`${usage.used.toLocaleString()} / ${usage.size.toLocaleString()} context tokens${usage.costUsd !== undefined ? ` · $${usage.costUsd.toFixed(4)}` : ''}`}
-              >
-                <span class="context-ring" aria-hidden="true" /> {usagePercent}%
+              <span class="a-meter" title={`${contextTitle}${usage.costUsd !== undefined ? ` · $${usage.costUsd.toFixed(4)}` : ''}`}>
+                {usagePercent}%
               </span>
             )
           ) : null}
           {busy ? (
-            <button class="icon-button stop" title="Stop (Esc)" aria-label="Stop" onClick={() => post({ type: 'cancel' })}>
-              <Icon name="debug-stop" />
+            <button class="a-stop" title={t('composer.stopHint')} aria-label={t('composer.stop')} onClick={() => post({ type: 'cancel' })}>
+              <Icon name="stop" size={15} />
             </button>
           ) : null}
           <button
-            class="icon-button send"
-            title={busy ? `Send (${busyAction})` : 'Send'}
-            aria-label="Send"
+            class="a-send"
+            title={hint ? `${sendLabel} · ${hint}` : sendLabel}
+            aria-label={sendLabel}
             disabled={disabled || (!text.trim() && attachments.length === 0)}
             onClick={() => send(text, false)}
           >
-            <Icon name="send" />
+            <Icon name="send" size={15} />
           </button>
         </div>
       </div>

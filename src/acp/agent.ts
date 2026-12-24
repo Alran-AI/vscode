@@ -4,6 +4,7 @@ import { Readable, Writable } from 'node:stream';
 import * as acp from '@agentclientprotocol/sdk';
 
 import { spawnCommand, type ResolvedCli } from './binary';
+import { StderrForwarder } from './stderr-forwarder';
 
 /** JSON-RPC code ACP uses when `alran login` has not been completed. */
 export const AUTH_REQUIRED_CODE = -32000;
@@ -37,6 +38,8 @@ const SIGKILL_AFTER_MS = 3_000;
  * settles regardless so a stuck pipe cannot hang the caller for ever.
  */
 const CLOSE_GRACE_MS = 5_000;
+/** Control calls are answered in seconds; thirty without an answer is a hung process, not a slow one. */
+const CONTROL_REQUEST_TIMEOUT_MS = 30_000;
 
 export interface AgentHandlers {
   onUpdate(params: acp.SessionNotification): void;
@@ -167,6 +170,27 @@ export class AlranAgent {
     return this.connection.agent;
   }
 
+  /**
+   * A request with a deadline. `initialize` carries its own in `start()`, and `prompt` runs for
+   * minutes by nature; everything routed through here is a control call the agent answers in
+   * seconds, so a process that hangs without exiting surfaces as an error instead of leaving the
+   * caller pending for ever. The underlying request keeps running; only the waiter gives up.
+   */
+  private request<T>(method: string, params: unknown): Promise<T> {
+    const call = this.agent.request(method, params) as Promise<T>;
+    let timer: NodeJS.Timeout | undefined;
+    const noAnswer = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(
+          new Error(
+            `The Alran agent did not answer ${method} within ${Math.round(CONTROL_REQUEST_TIMEOUT_MS / 1000)} seconds.`,
+          ),
+        );
+      }, CONTROL_REQUEST_TIMEOUT_MS);
+    });
+    return Promise.race([call, noAnswer]).finally(() => clearTimeout(timer));
+  }
+
   async start(): Promise<acp.InitializeResponse> {
     const { cli, cwd, env, globalArgs = [], acpArgs = [] } = this.options;
     const spawnSpec = spawnCommand(cli, [...globalArgs, 'acp', ...acpArgs]);
@@ -185,9 +209,13 @@ export class AlranAgent {
       });
     });
     child.stderr.setEncoding('utf8');
+    // A chatty CLI must not grow the OutputChannel without bound for the session's
+    // lifetime: rate-limit the forwarding. The 8 KB tail still keeps the raw bytes
+    // for crash diagnostics, and the handler contract is unchanged.
+    const stderrForwarder = new StderrForwarder((line) => this.handlers.onLog(line));
     child.stderr.on('data', (chunk: string) => {
       this.stderrTail = (this.stderrTail + chunk).slice(-STDERR_TAIL_BYTES);
-      for (const line of chunk.split(/\r?\n/u)) if (line.trim()) this.handlers.onLog(line);
+      for (const line of chunk.split(/\r?\n/u)) if (line.trim()) stderrForwarder.write(line);
     });
     const exited = new Promise<never>((_, reject) => {
       child.once('close', (code, signal) => {
@@ -342,23 +370,23 @@ export class AlranAgent {
   }
 
   newSession(cwd: string, mcpServers: acp.McpServer[]): Promise<acp.NewSessionResponse> {
-    return this.agent.request(acp.methods.agent.session.new, { cwd, mcpServers });
+    return this.request(acp.methods.agent.session.new, { cwd, mcpServers });
   }
 
   listSessions(params: { cwd?: string; cursor?: string }): Promise<acp.ListSessionsResponse> {
-    return this.agent.request(acp.methods.agent.session.list, params);
+    return this.request(acp.methods.agent.session.list, params);
   }
 
   loadSession(sessionId: string, cwd: string, mcpServers: acp.McpServer[]): Promise<acp.LoadSessionResponse> {
-    return this.agent.request(acp.methods.agent.session.load, { sessionId, cwd, mcpServers });
+    return this.request(acp.methods.agent.session.load, { sessionId, cwd, mcpServers });
   }
 
   forkSession(sessionId: string, cwd: string, mcpServers: acp.McpServer[]): Promise<acp.ForkSessionResponse> {
-    return this.agent.request(acp.methods.agent.session.fork, { sessionId, cwd, mcpServers });
+    return this.request(acp.methods.agent.session.fork, { sessionId, cwd, mcpServers });
   }
 
   closeSession(sessionId: string): Promise<acp.CloseSessionResponse> {
-    return this.agent.request(acp.methods.agent.session.close, { sessionId });
+    return this.request(acp.methods.agent.session.close, { sessionId });
   }
 
   prompt(sessionId: string, prompt: acp.ContentBlock[]): Promise<acp.PromptResponse> {
@@ -370,7 +398,7 @@ export class AlranAgent {
   }
 
   setMode(sessionId: string, modeId: string): Promise<acp.SetSessionModeResponse> {
-    return this.agent.request(acp.methods.agent.session.setMode, { sessionId, modeId });
+    return this.request(acp.methods.agent.session.setMode, { sessionId, modeId });
   }
 
   setConfigOption(
@@ -378,7 +406,7 @@ export class AlranAgent {
     configId: string,
     value: string,
   ): Promise<acp.SetSessionConfigOptionResponse> {
-    return this.agent.request(acp.methods.agent.session.setConfigOption, {
+    return this.request(acp.methods.agent.session.setConfigOption, {
       sessionId,
       configId,
       value,
@@ -386,7 +414,7 @@ export class AlranAgent {
   }
 
   activate(sessionId: string): Promise<unknown> {
-    return this.agent.request('alran/session/activate', { sessionId });
+    return this.request('alran/session/activate', { sessionId });
   }
 
   steer(
@@ -394,7 +422,7 @@ export class AlranAgent {
     text: string,
     clientRequestId?: string,
   ): Promise<{ turnId: string; mode: string }> {
-    return this.agent.request('alran/session/steer', {
+    return this.request('alran/session/steer', {
       sessionId,
       text,
       ...(clientRequestId ? { clientRequestId } : {}),
@@ -402,11 +430,11 @@ export class AlranAgent {
   }
 
   listQueued(sessionId: string): Promise<{ items: RuntimeQueueItem[] }> {
-    return this.agent.request('alran/session/queue/list', { sessionId });
+    return this.request('alran/session/queue/list', { sessionId });
   }
 
   enqueueQueued(sessionId: string, text: string): Promise<{ itemId: string; status?: string }> {
-    return this.agent.request('alran/session/queue/enqueue', { sessionId, text });
+    return this.request('alran/session/queue/enqueue', { sessionId, text });
   }
 
   updateQueued(
@@ -414,23 +442,23 @@ export class AlranAgent {
     itemId: string,
     text: string,
   ): Promise<{ item: RuntimeQueueItem | null }> {
-    return this.agent.request('alran/session/queue/update', { sessionId, itemId, text });
+    return this.request('alran/session/queue/update', { sessionId, itemId, text });
   }
 
   deleteQueued(sessionId: string, itemId: string): Promise<{ item: RuntimeQueueItem | null }> {
-    return this.agent.request('alran/session/queue/delete', { sessionId, itemId });
+    return this.request('alran/session/queue/delete', { sessionId, itemId });
   }
 
   steerQueued(sessionId: string, itemId: string): Promise<{ queueItemId: string; turnId: string }> {
-    return this.agent.request('alran/session/queue/steer', { sessionId, itemId });
+    return this.request('alran/session/queue/steer', { sessionId, itemId });
   }
 
   getGoal(sessionId: string): Promise<{ goal: unknown }> {
-    return this.agent.request('alran/session/goal/get', { sessionId });
+    return this.request('alran/session/goal/get', { sessionId });
   }
 
   createGoal(sessionId: string, objective: string, tokenBudget?: number | null): Promise<{ goal: unknown }> {
-    return this.agent.request('alran/session/goal/create', {
+    return this.request('alran/session/goal/create', {
       sessionId,
       objective,
       ...(tokenBudget !== undefined ? { tokenBudget } : {}),
@@ -438,19 +466,19 @@ export class AlranAgent {
   }
 
   patchGoal(sessionId: string, patch: GoalPatch): Promise<{ goal: unknown }> {
-    return this.agent.request('alran/session/goal/patch', { sessionId, ...patch });
+    return this.request('alran/session/goal/patch', { sessionId, ...patch });
   }
 
   clearGoal(sessionId: string): Promise<{ cleared: boolean }> {
-    return this.agent.request('alran/session/goal/clear', { sessionId });
+    return this.request('alran/session/goal/clear', { sessionId });
   }
 
   getDelegation(sessionId: string): Promise<{ snapshot: DelegationSnapshot }> {
-    return this.agent.request('alran/session/delegation/get', { sessionId });
+    return this.request('alran/session/delegation/get', { sessionId });
   }
 
   stopDelegation(sessionId: string): Promise<{ receipt: DelegationStopReceipt }> {
-    return this.agent.request('alran/session/delegation/stop', { sessionId });
+    return this.request('alran/session/delegation/stop', { sessionId });
   }
 }
 

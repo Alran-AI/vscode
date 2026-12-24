@@ -7,6 +7,7 @@ import {
   errorMessage,
   isAuthRequired,
   type AlranAgent,
+  type DelegatedAgent,
   type DelegationSnapshot,
   type GoalPatch,
   type RuntimeQueueItem,
@@ -15,7 +16,7 @@ import {
 } from '../acp/agent';
 import { describeFailure, type FailureView } from '../shared/errors';
 import { OutputRateTracker } from '../shared/rate';
-import { isRecord, SessionModel, toConfigViews, toModeViews } from '../shared/model';
+import { isRecord, SessionModel, toConfigViews, toModeViews, turnKeys } from '../shared/model';
 import { AGENT_HANDLED_COMMANDS, parseSlash } from '../shared/commands';
 import type {
   ComposerAttachment,
@@ -100,10 +101,17 @@ export class SessionController {
   private loading = false;
   /** Replaying history: updates rebuild the transcript without reaching the UI. */
   private replaying = false;
+  /** Resolves when the in-flight replay of `attach()` is done; prompts wait on it instead of polling. */
+  private replayDone: Promise<void> | undefined;
+  private releaseReplay: (() => void) | undefined;
   /** A turn the prompt request does not follow is running in the runtime. */
   private background = false;
   private resyncAttempts = 0;
   private detached = false;
+  /** The Session was closed; its in-flight turn must not report or queue anything. */
+  private closed = false;
+  /** markDetached already reported a crash mid-turn; finishTurn must not report it twice. */
+  private detachedMidTurn = false;
   private lastInput: PromptInput | undefined;
   private lastTurnEndedAt = 0;
   private resyncTimer: NodeJS.Timeout | undefined;
@@ -174,6 +182,9 @@ export class SessionController {
   async attach(options: { readonly silent?: boolean } = {}): Promise<void> {
     this.loading = options.silent !== true;
     this.replaying = true;
+    this.replayDone ??= new Promise<void>((resolve) => {
+      this.releaseReplay = resolve;
+    });
     this.refreshStatus();
     try {
       this.model.reset();
@@ -188,6 +199,9 @@ export class SessionController {
       this.model.restoreClientItems();
       this.loading = false;
       this.replaying = false;
+      this.releaseReplay?.();
+      this.releaseReplay = undefined;
+      this.replayDone = undefined;
       this.refreshStatus();
       this.services.listener.snapshot(this.id);
     }
@@ -214,6 +228,9 @@ export class SessionController {
     }
     if (this.promptActive) {
       this.promptActive = false;
+      // The pending prompt RPC rejects as the connection closes; that rejection is the
+      // same crash, so finishTurn must not push a second notice or attention event.
+      this.detachedMidTurn = true;
       this.emitItems(this.model.settle({ closeTools: true }));
       this.pushNotice('error', reason, { retryable: true });
       this.services.listener.turn(this.id, false);
@@ -240,7 +257,8 @@ export class SessionController {
   }
 
   handleUpdate(update: acp.SessionUpdate): void {
-    if (this.capture && update.sessionUpdate === 'agent_message_chunk') {
+    // A replay rebuilds the transcript; its chunks must never be swallowed by a capture.
+    if (this.capture && !this.replaying && update.sessionUpdate === 'agent_message_chunk') {
       if (update.content.type === 'text') this.capture.text += update.content.text;
       return;
     }
@@ -380,7 +398,14 @@ export class SessionController {
   private async resync(): Promise<void> {
     if (this.promptActive || this.replaying) return;
     if (this.interactions.size > 0) {
-      // Reattaching would deny the pending permission; wait for the answer.
+      // Reattaching would deny the pending permission; wait for the answer. A user who
+      // walks away must not leave an eternal timer, so this wait counts toward the cap.
+      this.resyncAttempts += 1;
+      if (this.resyncAttempts >= RESYNC_MAX_ATTEMPTS) {
+        this.background = false;
+        this.refreshStatus();
+        return;
+      }
       this.scheduleResync(RESYNC_INITIAL_DELAY_MS);
       return;
     }
@@ -475,8 +500,9 @@ export class SessionController {
 
   private async runPrompt(input: PromptInput): Promise<void> {
     this.promptActive = true;
-    // A background replay rebuilds the transcript; append only after it is done.
-    while (this.replaying) await delay(25);
+    // A background replay rebuilds the transcript; append only after it is done. The guard keeps
+    // the common no-replay case starting the prompt synchronously, as it always did.
+    if (this.replayDone) await this.replayDone;
     this.lastInput = input;
     this.meta.canRetry = false;
     this.meta.outputRate = undefined;
@@ -484,7 +510,10 @@ export class SessionController {
     this.outputRate.reset();
     this.background = false;
     clearTimeout(this.resyncTimer);
-    this.emitItems([this.model.addUser(toUserContent(input))]);
+    const message = this.model.addUser(toUserContent(input));
+    this.emitItems([message]);
+    const turn = turnKeys(this.model.items).get(message.id);
+    if (turn) this.changes.markTurn(turn);
     const slash = input.attachments.length === 0 ? parseSlash(input.text) : undefined;
     this.model.expectPlainReply = slash !== undefined && AGENT_HANDLED_COMMANDS.has(slash.name) && slash.name !== 'compact';
     this.refreshStatus();
@@ -521,6 +550,12 @@ export class SessionController {
   private finishTurn(stopReason: string | undefined, failure: unknown): void {
     this.promptActive = false;
     this.cancelling = false;
+    if (this.closed) {
+      // The Session is closed: stop watching the turn, but report nothing to a UI
+      // that no longer shows it and start no follow-up work.
+      this.services.listener.turn(this.id, false);
+      return;
+    }
     this.lastTurnEndedAt = Date.now();
     const finalRate = this.cliSuppliesRate()
       ? this.cliRate && { tokensPerSecond: this.cliRate.tokensPerSecond, estimated: this.cliRate.estimated, live: false }
@@ -537,13 +572,18 @@ export class SessionController {
       this.startDetachedSync();
     }
 
-    if (failure !== undefined) {
-      this.meta.canRetry = true;
+    if (failure !== undefined) this.meta.canRetry = true;
+    if (this.detachedMidTurn) {
+      // markDetached already settled the transcript and reported the crash that took
+      // the agent down; anything the closing connection now surfaces is the same event.
+      this.detachedMidTurn = false;
+    } else if (failure !== undefined) {
       if (isAuthRequired(failure)) {
         this.pushNotice('error', 'Sign in to Alran Code to continue.', {
           authRequired: true,
           failure: {
             kind: 'auth',
+            code: 'sessionEnded',
             title: 'Sign in to continue',
             detail: 'Alran needs your Ottili account, or a model provider with your own API key. Your message is kept.',
             actions: ['sign-in', 'provider-settings'],
@@ -588,6 +628,8 @@ export class SessionController {
   }
 
   private drainQueue(stopReason: string | undefined, failure: unknown): void {
+    // A closed Session starts no new turns.
+    if (this.closed) return;
     // A stop or failure leaves the queue in place for the user to decide.
     if (failure !== undefined || stopReason === 'cancelled' || this.promptActive) return;
     const runtimeQueueActive = this.runtimeQueue.some(
@@ -693,7 +735,14 @@ export class SessionController {
     const item = this.queue[index];
     if (!item) return;
     if (this.promptActive && !(await this.steer(item.input))) return;
-    this.queue.splice(index, 1);
+    // The item may have been shifted off the queue while the steer await was
+    // in flight (drainQueue dequeues the head of the queue). Re-locate it by
+    // identity instead of splicing the stale index: if the item is gone,
+    // drainQueue has already taken it and a stale splice would delete a
+    // different queued item instead.
+    const current = this.queue.indexOf(item);
+    if (current === -1) return;
+    this.queue.splice(current, 1);
     this.syncQueueView();
     if (!this.promptActive) await this.runPrompt(item.input);
   }
@@ -729,6 +778,9 @@ export class SessionController {
   async captureCommand(text: string): Promise<string> {
     if (this.promptActive) throw new Error('The agent is busy with this session.');
     this.promptActive = true;
+    // Chunks of a running replay belong to the transcript, not to this capture;
+    // wait for it to finish like runPrompt does.
+    while (this.replaying) await delay(25);
     this.capture = { text: '' };
     try {
       await this.services.agent().prompt(this.id, [{ type: 'text', text }]);
@@ -925,10 +977,16 @@ export class SessionController {
   }
 
   dispose(): void {
+    this.closed = true;
     clearTimeout(this.resyncTimer);
     for (const interaction of [...this.interactions.values()]) {
       interaction.answer({ optionId: null, label: 'Session closed', action: 'cancel' });
     }
+  }
+
+  /** The person kept or undid something: show and save the list as it is now. */
+  changesTouched(): void {
+    this.services.listener.changes(this.id);
   }
 
   /** Records a file changed on disk during this Session's running turn. */
@@ -1129,9 +1187,12 @@ export function toGoalView(goal: unknown): GoalView | null {
 
 export function toDelegationViews(snapshot: DelegationSnapshot): DelegationMemberView[] {
   // The snapshot arrives from the agent (or a session load); a malformed one
-  // shows no members instead of throwing inside the update path.
+  // shows no members instead of throwing inside the update path. A member
+  // entry that is not an object is skipped: one bad row must not take down
+  // the whole view (a throw here would kill the ACP connection).
   if (!isRecord(snapshot) || !Array.isArray(snapshot.members)) return [];
-  return snapshot.members.map((member) => ({
+  const members = (snapshot.members as readonly unknown[]).filter(isRecord) as unknown as DelegatedAgent[];
+  return members.map((member) => ({
     sessionId: member.sessionId,
     parentSessionId: member.parentSessionId,
     title: member.task?.trim() || member.agentName || 'Sub-agent',
