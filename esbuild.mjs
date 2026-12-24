@@ -13,7 +13,10 @@ const shared = {
   logLevel: 'warning',
   sourcemap: !production,
   minify: production,
-  legalComments: 'none',
+  // The bundles include Apache-2.0, BSD-3-Clause, MIT and CC-BY-4.0 code: their copyright and
+  // license notices must travel with the shipped file, so esbuild collects them at the end of
+  // each output instead of dropping them.
+  legalComments: 'eof',
 };
 
 const extension = {
