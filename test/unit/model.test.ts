@@ -31,6 +31,32 @@ describe('SessionModel', () => {
     expect(model.items[0]).toMatchObject({ kind: 'assistant', text: 'Hello', streaming: true });
   });
 
+  it('refreshes the streaming item timestamp on every appended chunk', () => {
+    const model = createModel();
+    model.apply({ sessionUpdate: 'agent_message_chunk', messageId: 'a', content: text('Hel') });
+    const created = (model.items[0] as { timestamp: number }).timestamp;
+    model.apply({ sessionUpdate: 'agent_message_chunk', messageId: 'a', content: text('') });
+    expect((model.items[0] as { timestamp: number }).timestamp).toBe(created);
+    model.apply({ sessionUpdate: 'agent_message_chunk', messageId: 'a', content: text('lo') });
+    // The live area's stall heuristic reads this timestamp; a reply that
+    // streams for minutes must not look "no output" while it writes.
+    expect((model.items[0] as { timestamp: number }).timestamp).toBeGreaterThan(created);
+  });
+
+  it('refreshes a tool timestamp when an update changes it, and not otherwise', () => {
+    const model = createModel();
+    model.apply({ sessionUpdate: 'tool_call', toolCallId: 't1', title: 'bash', status: 'in_progress' });
+    const created = (model.items[0] as ToolItem).timestamp;
+    model.apply({ sessionUpdate: 'tool_call_update', toolCallId: 't1' });
+    expect((model.items[0] as ToolItem).timestamp).toBe(created);
+    model.apply({
+      sessionUpdate: 'tool_call_update',
+      toolCallId: 't1',
+      content: [{ type: 'content', content: text('downloading…') }],
+    });
+    expect((model.items[0] as ToolItem).timestamp).toBeGreaterThan(created);
+  });
+
   it('starts a new item after a tool call, even for the same message', () => {
     const model = createModel();
     model.apply({ sessionUpdate: 'agent_message_chunk', messageId: 'a', content: text('before') });
