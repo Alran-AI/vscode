@@ -245,8 +245,11 @@ export const store = {
       runJson<RawListing>(context, ['skills', 'list', '--installed']),
     ]);
     const skillRows = normalizeListing(skills, 'skill');
+    // `--json` shapes drift between CLI versions. A missing or wrong-typed
+    // `installed` becomes an empty list instead of crashing the whole view.
+    const pluginRows = Array.isArray(plugins?.installed) ? plugins.installed : [];
     return {
-      items: [...plugins.installed.map(itemFromPluginInfo), ...skillRows.items],
+      items: [...pluginRows.map(itemFromPluginInfo), ...skillRows.items],
       notes: skillRows.notes,
     };
   },
