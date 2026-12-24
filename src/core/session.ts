@@ -735,7 +735,14 @@ export class SessionController {
     const item = this.queue[index];
     if (!item) return;
     if (this.promptActive && !(await this.steer(item.input))) return;
-    this.queue.splice(index, 1);
+    // The item may have been shifted off the queue while the steer await was
+    // in flight (drainQueue dequeues the head of the queue). Re-locate it by
+    // identity instead of splicing the stale index: if the item is gone,
+    // drainQueue has already taken it and a stale splice would delete a
+    // different queued item instead.
+    const current = this.queue.indexOf(item);
+    if (current === -1) return;
+    this.queue.splice(current, 1);
     this.syncQueueView();
     if (!this.promptActive) await this.runPrompt(item.input);
   }
