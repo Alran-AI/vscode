@@ -50,4 +50,20 @@ describe('locateFile', () => {
   it('allows any of several roots', async () => {
     expect((await locateFile(path.join(outside, 'secret'), workspace, [workspace, outside])).inside).toBe(true);
   });
+
+  it('treats names that merely start with two dots as inside', async () => {
+    writeFileSync(path.join(workspace, '..hidden'), '');
+    mkdirSync(path.join(workspace, '..data'));
+    writeFileSync(path.join(workspace, '..data', 'x'), '');
+    expect((await locateFile(path.join(workspace, '..hidden'), workspace, [workspace])).inside).toBe(true);
+    expect((await locateFile('..hidden', workspace, [workspace])).inside).toBe(true);
+    expect((await locateFile(path.join(workspace, '..data', 'x'), workspace, [workspace])).inside).toBe(true);
+    expect((await locateFile('..data/x', workspace, [workspace])).inside).toBe(true);
+  });
+
+  it('still flags the parent directory itself and same-prefix siblings as outside', async () => {
+    expect((await locateFile(path.join(workspace, '..'), workspace, [workspace])).inside).toBe(false);
+    mkdirSync(`${workspace}2`);
+    expect((await locateFile(`${workspace}2/x`, workspace, [workspace])).inside).toBe(false);
+  });
 });
