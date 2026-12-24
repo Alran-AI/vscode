@@ -106,6 +106,33 @@ describe('SessionModel', () => {
     expect(model.items.map((item) => item.kind)).toEqual(['user', 'notice', 'user']);
   });
 
+  it('keeps questionnaire items across a replay', () => {
+    // A questionnaire (ask_user) exists only on this client; without
+    // retention every history replay/reconnect would silently drop the Q&A.
+    const model = createModel();
+    const user = (id: string) => ({ sessionUpdate: 'user_message_chunk' as const, messageId: id, content: text(id) });
+    model.apply(user('m1'));
+    model.push({
+      kind: 'question',
+      id: 'question-1',
+      message: 'Pick one',
+      fields: [{ id: 'f1', title: 'Pick one', type: 'single', options: [{ value: 'a', label: 'A' }], required: true }],
+      resolution: 'A',
+      timestamp: 0,
+    });
+    model.apply(user('m2'));
+    model.reset();
+    expect(model.items).toEqual([]);
+    model.apply(user('m1'));
+    model.apply(user('m2'));
+    model.restoreClientItems();
+    const kinds = model.items.map((item) => item.kind);
+    expect(kinds).toEqual(['user', 'question', 'user']);
+    const question = model.items[1] as { id: string; resolution?: string };
+    expect(question.id).toBe('question-1');
+    expect(question.resolution).toBe('A');
+  });
+
   it('updates session metadata', () => {
     const model = createModel();
     model.apply({ sessionUpdate: 'session_info_update', title: 'Fix login' });

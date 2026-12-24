@@ -7,6 +7,7 @@ import {
   errorMessage,
   isAuthRequired,
   type AlranAgent,
+  type DelegatedAgent,
   type DelegationSnapshot,
   type GoalPatch,
   type RuntimeQueueItem,
@@ -1179,9 +1180,12 @@ export function toGoalView(goal: unknown): GoalView | null {
 
 export function toDelegationViews(snapshot: DelegationSnapshot): DelegationMemberView[] {
   // The snapshot arrives from the agent (or a session load); a malformed one
-  // shows no members instead of throwing inside the update path.
+  // shows no members instead of throwing inside the update path. A member
+  // entry that is not an object is skipped: one bad row must not take down
+  // the whole view (a throw here would kill the ACP connection).
   if (!isRecord(snapshot) || !Array.isArray(snapshot.members)) return [];
-  return snapshot.members.map((member) => ({
+  const members = (snapshot.members as readonly unknown[]).filter(isRecord) as unknown as DelegatedAgent[];
+  return members.map((member) => ({
     sessionId: member.sessionId,
     parentSessionId: member.parentSessionId,
     title: member.task?.trim() || member.agentName || 'Sub-agent',
