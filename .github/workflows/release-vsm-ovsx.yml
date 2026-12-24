@@ -23,14 +23,17 @@ jobs:
   publish:
     name: Publish the VSIX
     runs-on: ubuntu-latest
+    # A release is a gated act: once the environment has required reviewers or a wait
+    # timer configured, every publish (including a manual dispatch) waits for approval.
+    environment: release
     steps:
       - name: Check out
         uses: actions/checkout@v4
 
+      # No version input: action-setup v4 reads packageManager from package.json, so the
+      # release uses exactly the pnpm the lockfile was produced with.
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 10
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
