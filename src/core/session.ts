@@ -100,6 +100,9 @@ export class SessionController {
   private loading = false;
   /** Replaying history: updates rebuild the transcript without reaching the UI. */
   private replaying = false;
+  /** Resolves when the in-flight replay of `attach()` is done; prompts wait on it instead of polling. */
+  private replayDone: Promise<void> | undefined;
+  private releaseReplay: (() => void) | undefined;
   /** A turn the prompt request does not follow is running in the runtime. */
   private background = false;
   private resyncAttempts = 0;
@@ -174,6 +177,9 @@ export class SessionController {
   async attach(options: { readonly silent?: boolean } = {}): Promise<void> {
     this.loading = options.silent !== true;
     this.replaying = true;
+    this.replayDone ??= new Promise<void>((resolve) => {
+      this.releaseReplay = resolve;
+    });
     this.refreshStatus();
     try {
       this.model.reset();
@@ -188,6 +194,9 @@ export class SessionController {
       this.model.restoreClientItems();
       this.loading = false;
       this.replaying = false;
+      this.releaseReplay?.();
+      this.releaseReplay = undefined;
+      this.replayDone = undefined;
       this.refreshStatus();
       this.services.listener.snapshot(this.id);
     }
@@ -475,8 +484,9 @@ export class SessionController {
 
   private async runPrompt(input: PromptInput): Promise<void> {
     this.promptActive = true;
-    // A background replay rebuilds the transcript; append only after it is done.
-    while (this.replaying) await delay(25);
+    // A background replay rebuilds the transcript; append only after it is done. The guard keeps
+    // the common no-replay case starting the prompt synchronously, as it always did.
+    if (this.replayDone) await this.replayDone;
     this.lastInput = input;
     this.meta.canRetry = false;
     this.meta.outputRate = undefined;

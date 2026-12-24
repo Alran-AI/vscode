@@ -360,3 +360,28 @@ describe('malformed agent payloads', () => {
     expect(toDelegationViews(null as never)).toEqual([]);
   });
 });
+
+describe('prompts during a replay', () => {
+  it('holds the prompt until the replay of an attach finishes', async () => {
+    const context = createSession();
+    let releaseLoad: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      releaseLoad = resolve;
+    });
+    (context.loadSession as ReturnType<typeof vi.fn>).mockReturnValue(gate.then(() => ({})));
+
+    const attaching = context.session.attach();
+    const submitted = context.session.submit({ text: 'during replay', attachments: [] });
+    // Give the prompt a chance to run: it must not reach the agent while the transcript replays.
+    for (let i = 0; i < 20; i += 1) await Promise.resolve();
+    expect(context.prompt).not.toHaveBeenCalled();
+
+    releaseLoad();
+    await attaching;
+    // The waiting prompt resumes once the replay is done; give it a chance to reach the agent.
+    for (let i = 0; i < 50; i += 1) await Promise.resolve();
+    expect(context.prompt).toHaveBeenCalledTimes(1);
+    context.finish();
+    await submitted;
+  });
+});
