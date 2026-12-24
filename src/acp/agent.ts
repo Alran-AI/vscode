@@ -30,6 +30,14 @@ export interface AgentLaunchOptions {
 /** A cold start of the CLI is seconds; a minute without an answer is a hung process, not a slow one. */
 const DEFAULT_INITIALIZE_TIMEOUT_MS = 60_000;
 
+/** How long the process gets to honour SIGTERM before it is SIGKILLed. */
+const SIGKILL_AFTER_MS = 3_000;
+/**
+ * Node emits `close` only once the stdio streams are done with, and a descendant that inherited
+ * the piped stdio keeps them open after the SIGKILL; past this grace after the SIGKILL, `stop()`
+ * settles regardless so a stuck pipe cannot hang the caller for ever.
+ */
+const CLOSE_GRACE_MS = 5_000;
 /** Control calls are answered in seconds; thirty without an answer is a hung process, not a slow one. */
 const CONTROL_REQUEST_TIMEOUT_MS = 30_000;
 
@@ -340,17 +348,25 @@ export class AlranAgent {
     const child = this.child;
     if (!child) return;
     this.stopping = true;
-    // A process that already exited never emits close again; don't wait for it.
-    if (child.exitCode !== null) {
+    // A process that already exited never emits close again; don't wait for it. A process killed
+    // by a signal keeps `exitCode === null`, so check `signalCode` too.
+    if (child.exitCode !== null || child.signalCode !== null) {
       this.child = undefined;
       return;
     }
     const closed = new Promise<void>((resolve) => child.once('close', () => resolve()));
     this.connection?.close(new Error('The Alran agent is shutting down.'));
     child.kill('SIGTERM');
-    const timer = setTimeout(() => child.kill('SIGKILL'), 3_000);
-    await closed;
-    clearTimeout(timer);
+    const killTimer = setTimeout(() => child.kill('SIGKILL'), SIGKILL_AFTER_MS);
+    // A killed process whose descendants still hold the piped stdio never emits `close`
+    // (see src/core/cli.ts, which settles the same way); bound the wait so stop() always settles.
+    let graceTimer: NodeJS.Timeout | undefined;
+    const grace = new Promise<void>((resolve) => {
+      graceTimer = setTimeout(resolve, SIGKILL_AFTER_MS + CLOSE_GRACE_MS);
+    });
+    await Promise.race([closed, grace]);
+    clearTimeout(killTimer);
+    clearTimeout(graceTimer);
   }
 
   newSession(cwd: string, mcpServers: acp.McpServer[]): Promise<acp.NewSessionResponse> {
