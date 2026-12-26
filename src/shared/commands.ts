@@ -57,6 +57,18 @@ export const CLIENT_COMMANDS: readonly CommandView[] = [
   { name: 'exit', description: 'Close this session tab (alias of /quit)', source: 'client' },
 ];
 
+/** The slash commands whose description says they open the TUI, sorted by name and
+ * each prefixed with `/`. The "Run a TUI Command…" command offers exactly these:
+ * a command belongs in the picker when its own description ends with
+ * "(opens the TUI)". Commands the extension handles itself (`/tasks`, `/settings`,
+ * `/hotkeys`) are not among them. */
+export function tuiCommands(commands: readonly CommandView[] = CLIENT_COMMANDS): readonly string[] {
+  return commands
+    .filter((command) => /\(opens the TUI\)$/u.test(command.description))
+    .map((command) => `/${command.name}`)
+    .sort((left, right) => left.localeCompare(right));
+}
+
 /** Commands the agent answers itself must keep working through ACP. */
 export const AGENT_HANDLED_COMMANDS: ReadonlySet<string> = new Set([
   'help',

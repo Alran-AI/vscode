@@ -10,6 +10,7 @@ import {
   parseGoalArgs,
   parseSlash,
   parseTokenCount,
+  tuiCommands,
 } from '../../src/shared/commands';
 import { toPromptBlocks, toQuestionFields, flattenForSteer } from '../../src/core/session';
 import { parseMcpList } from '../../src/host/parseMcp';
@@ -49,6 +50,35 @@ describe('slash parsing', () => {
     expect(merged.find((command) => command.name === 'new')?.source).toBe('client');
     expect(merged.find((command) => command.name === 'compact')?.source).toBe('agent');
     expect(merged.at(-1)?.name).toBe('deploy');
+  });
+});
+
+describe('tuiCommands', () => {
+  it('offers exactly the client commands whose description says they open the TUI', () => {
+    const labels = tuiCommands();
+    expect(labels).toEqual([
+      '/add-dir',
+      '/edit',
+      '/feedback',
+      '/history',
+      '/link',
+      '/output-style',
+      '/ratelimit',
+      '/rename',
+      '/rewind',
+      '/statusline',
+      '/theme',
+    ]);
+  });
+
+  it('respects an overridden command list', () => {
+    expect(
+      tuiCommands([
+        { name: 'alpha', description: 'Alpha (opens the TUI)', source: 'client' },
+        { name: 'beta', description: 'Beta does nothing in the TUI', source: 'client' },
+        { name: 'gamma', description: 'Gamma (opens the TUI)', source: 'client' },
+      ]),
+    ).toEqual(['/alpha', '/gamma']);
   });
 });
 
