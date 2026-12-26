@@ -86,7 +86,7 @@ describe('TUI parity', () => {
   it('every client command has a handler', () => {
     const slash = read('src/host/slash.ts');
     const missing = CLIENT_COMMANDS.filter(
-      (command) => command.name !== 'init' && !new RegExp(`['\\s]${command.name}'?:`, 'u').test(slash),
+      (command) => !new RegExp(`['\\s]${command.name}'?:`, 'u').test(slash),
     );
     expect(missing.map((command) => command.name)).toEqual([]);
   });
