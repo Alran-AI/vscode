@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import * as cli from '../core/cli';
 import { itemFromPluginInfo, itemFromSelector } from '../core/store';
 import { describeFailure } from '../shared/errors';
+import { TUI_COMMANDS } from '../shared/commands';
 import type { ComposerAttachment } from '../shared/types';
 import type { AccountService } from './account';
 import type { AlranActions } from './actions';
@@ -425,9 +426,7 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
     'alran.openTui': () => actions.openTui(),
     'alran.tuiCommand': async () => {
       const picked = await vscode.window.showQuickPick(
-        ['/rewind', '/edit', '/rename', '/history', '/tasks', '/add-dir', '/feedback', '/settings', '/statusline', '/theme', '/hotkeys'].map(
-          (label) => ({ label }),
-        ),
+        TUI_COMMANDS.map((name) => ({ label: `/${name}` })),
         { placeHolder: 'Open this Session in the TUI with…' },
       );
       if (picked) await actions.openTui(picked.label);

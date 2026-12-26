@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AGENT_HANDLED_COMMANDS,
   CLIENT_COMMANDS,
+  TUI_COMMANDS,
   mergeCommands,
   parseGoalArgs,
   parseSlash,
@@ -89,6 +90,14 @@ describe('TUI parity', () => {
       (command) => command.name !== 'init' && !new RegExp(`['\\s]${command.name}'?:`, 'u').test(slash),
     );
     expect(missing.map((command) => command.name)).toEqual([]);
+  });
+
+  it('TUI_COMMANDS matches the commands slash.ts routes to the real TUI', () => {
+    const slash = read('src/host/slash.ts');
+    const routed = [
+      ...slash.matchAll(/^\s+'?([\w-]+)'?:\s+tui\('([a-z0-9_-]+)'\)/gmu),
+    ].map((match) => match[2]);
+    expect(routed.sort()).toEqual([...TUI_COMMANDS].sort());
   });
 });
 

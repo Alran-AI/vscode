@@ -70,6 +70,27 @@ export const AGENT_HANDLED_COMMANDS: ReadonlySet<string> = new Set([
   'compact',
 ]);
 
+/**
+ * Slash commands whose handler opens the current Session in the real TUI
+ * (see src/host/slash.ts). The editor's "Run a TUI Command…" command offers
+ * exactly these, so the quick pick stays in step with what slash.ts actually
+ * sends to the terminal instead of listing commands that run natively.
+ */
+export const TUI_COMMANDS: readonly string[] = [
+  'add-dir',
+  'ci',
+  'edit',
+  'feedback',
+  'history',
+  'link',
+  'output-style',
+  'ratelimit',
+  'rename',
+  'rewind',
+  'statusline',
+  'theme',
+].sort();
+
 export interface SlashInvocation {
   readonly name: string;
   readonly args: string;
