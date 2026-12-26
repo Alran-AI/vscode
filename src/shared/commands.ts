@@ -20,7 +20,6 @@ export const CLIENT_COMMANDS: readonly CommandView[] = [
   { name: 'review', description: 'Review staged, unstaged, and untracked local changes', source: 'client' },
   { name: 'diff', description: 'Review every file change in this session with diffs', source: 'client' },
   { name: 'ci', description: 'Set up and manage the CI Fixer for this repository', hint: '[init | status | doctor | disable]', source: 'client' },
-  { name: 'init', description: 'Analyze the codebase and generate AGENTS.md', source: 'client' },
   { name: 'retry', description: 'Resend the last message after a failed response', source: 'client' },
   { name: 'steer', description: 'Steer current work without interrupting it', hint: '<message>', source: 'client' },
   { name: 'queue', description: 'Queue a message to run after the current response', hint: '<message>', source: 'client' },
