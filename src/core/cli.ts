@@ -57,7 +57,12 @@ export function cliFailureMessage(result: CliResult, args: readonly string[]): s
         !/update available|alran update|npm install -g alran/iu.test(line),
     );
   const message = lines.slice(0, 4).join(' ');
-  return message || `\`alran ${args.join(' ')}\` failed (exit code ${String(result.code)}).`;
+  if (!message) {
+    return result.code === null
+      ? `\`alran ${args.join(' ')}\` failed.`
+      : `\`alran ${args.join(' ')}\` failed (exit code ${String(result.code)}).`;
+  }
+  return message;
 }
 
 /**

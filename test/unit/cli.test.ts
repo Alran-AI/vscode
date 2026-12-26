@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { pluginSelector, plugins, providers, runCli, type CliContext } from '../../src/core/cli';
+import { cliFailureMessage, type CliContext, type CliResult, pluginSelector, plugins, providers, runCli } from '../../src/core/cli';
 
 const script = path.resolve(__dirname, '..', 'fixtures', 'stubborn-cli.cjs');
 const context = (mode: string): CliContext => ({
@@ -60,5 +60,32 @@ describe('--json shape drift', () => {
     expect(pluginSelector({ name: 'demo' })).toBe('demo');
     expect(pluginSelector({ name: 'demo', marketplaceName: 'ottili' })).toBe('demo@ottili');
     expect(pluginSelector({ id: 'plug@in', name: 'plug' })).toBe('plug@in');
+  });
+});
+
+describe('cliFailureMessage', () => {
+  const result = (code: number | null, stderr = '', stdout = '', timedOut?: boolean): CliResult => ({
+    code,
+    stderr,
+    stdout,
+    timedOut,
+  });
+
+  it('says "failed" without an exit code when the process was killed by signal', () => {
+    expect(cliFailureMessage(result(null), ['login'])).toBe('`alran login` failed.');
+  });
+
+  it('keeps the CLI message when one is present even with a null exit code', () => {
+    expect(cliFailureMessage(result(null, 'permission denied'), ['login'])).toBe('permission denied');
+  });
+
+  it('reports the exit code when the process exited normally', () => {
+    expect(cliFailureMessage(result(1), ['provider', 'test'])).toBe(
+      '`alran provider test` failed (exit code 1).',
+    );
+  });
+
+  it('reports a timeout before the exit code wording', () => {
+    expect(cliFailureMessage(result(124, '', '', true), ['run'])).toBe('`alran run` did not finish in time.');
   });
 });
