@@ -229,11 +229,10 @@ export class AlranAgent {
         this.connection?.close(new Error('The Alran agent process exited.'));
         this.connection = undefined;
         this.handlers.onExit(info);
+        const codePart = code === null ? '' : ` (code ${String(code)})`;
         reject(
           new Error(
-            `The Alran agent exited during startup (code ${String(code)}).${
-              info.lastStderr ? `\n${info.lastStderr}` : ''
-            }`,
+            `The Alran agent exited during startup${codePart}.${info.lastStderr ? `\n${info.lastStderr}` : ''}`,
           ),
         );
       });

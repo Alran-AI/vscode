@@ -405,7 +405,7 @@ export class SessionManager {
     // Resetting on every successful connect would let an agent that crashes right after starting
     // respawn forever; the count only restarts after a stable run.
     if (this.connectedAt > 0 && Date.now() - this.connectedAt >= STABLE_AFTER_MS) this.restarts = 0;
-    const detail = `The Alran agent stopped unexpectedly (code ${String(info.code)}).`;
+    const detail = `The Alran agent stopped unexpectedly${info.code === null ? '' : ` (code ${String(info.code)})`}.`;
     const open = [...this.sessions.values()];
     for (const session of open) session.markDetached(detail);
     if (this.restarts >= MAX_AUTOMATIC_RESTARTS) {
