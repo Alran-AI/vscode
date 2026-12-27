@@ -976,6 +976,12 @@ export class SessionController {
     this.emitItems([notice]);
   }
 
+  /** Renames the session for the tree and tab titles. */
+  setTitle(title: string): void {
+    this.meta.title = title.trim();
+    this.emitMeta();
+  }
+
   dispose(): void {
     this.closed = true;
     clearTimeout(this.resyncTimer);

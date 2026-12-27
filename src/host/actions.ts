@@ -10,6 +10,7 @@ import { AlranCliError } from '../core/cli';
 import { AuthRequiredError } from '../core/manager';
 import type { SessionController } from '../core/session';
 import { parseGoalArgs } from '../shared/commands';
+import { cleanUserText, turnKeys } from '../shared/model';
 import { transcriptToMarkdown } from '../shared/markdown';
 import type { ComposerAttachment, ConfigOptionView, PromptInput } from '../shared/types';
 import { availabilityLabel, openExternalUrl, type AccountService } from './account';
@@ -604,6 +605,46 @@ export class AlranActions {
     }
     await vscode.env.clipboard.writeText(text);
     void vscode.window.setStatusBarMessage('Alran response copied', 2_000);
+  }
+
+  /** Renames the active session, which the tree and tab titles show next to its cwd. */
+  async rename(title: string): Promise<void> {
+    const session = this.active;
+    if (!session) {
+      this.notify('No active session to rename.', 'warning');
+      return;
+    }
+    session.setTitle(title.trim());
+    session.pushNotice('info', `Session renamed to “${session.meta.title}”.`);
+  }
+
+  /** Shows the recent session history (restorable turns) in a scratch editor. */
+  async showHistory(limit?: number): Promise<void> {
+    const session = this.active;
+    if (!session) {
+      this.notify('No active session to show history for.', 'warning');
+      return;
+    }
+    const keys = turnKeys(session.model.items);
+    const turns = session.changes.restorableTurns();
+    if (turns.length === 0) {
+      session.pushNotice('info', 'No turns to restore yet.');
+      return;
+    }
+    const trimmed = limit === undefined ? turns : limit === 0 ? [] : turns.slice(-limit);
+    const lines = trimmed.map((key) => {
+      const item = session.model.items.find(
+        (candidate) => candidate.kind === 'user' && keys.get(candidate.id) === key,
+      ) as { readonly timestamp: number; readonly content: readonly { readonly text: string }[] } | undefined;
+      const when = item ? new Date(item.timestamp).toLocaleString() : '-';
+      const goal = item ? cleanUserText(item.content.map((part) => part.text).join(' ')) : '';
+      return `- ${when} — “${goal}” — ${key}`;
+    });
+    const document = await vscode.workspace.openTextDocument({
+      content: [`# Session history`, '', ...lines, ''].join('\n'),
+      language: 'markdown',
+    });
+    await vscode.window.showTextDocument(document, { preview: false });
   }
 
   // TUI and account ---------------------------------------------------------

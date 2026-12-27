@@ -95,8 +95,23 @@ export class SlashRouter {
       feedback: tui('feedback'),
       rewind: tui('rewind'),
       edit: tui('edit'),
-      rename: tui('rename'),
-      history: tui('history'),
+      rename: async (text) => {
+        const title = text.trim();
+        if (!title) {
+          session()?.pushNotice('warning', 'Usage: /rename <title>');
+          return;
+        }
+        // AlranActions owns the single confirmation notice and reports a missing session.
+        await a.rename(title);
+      },
+      history: async (text) => {
+        const limit = text ? Number(text.trim()) : undefined;
+        if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
+          session()?.pushNotice('warning', 'Usage: /history [positive integer]');
+          return;
+        }
+        await a.showHistory(limit);
+      },
       'add-dir': tui('add-dir'),
       mascot: () => a.mascot(),
       quit: () => a.closeTab(),
