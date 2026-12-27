@@ -610,7 +610,10 @@ export class AlranActions {
   /** Renames the active session, which the tree and tab titles show next to its cwd. */
   async rename(title: string): Promise<void> {
     const session = this.active;
-    if (!session) return;
+    if (!session) {
+      this.notify('No active session to rename.', 'warning');
+      return;
+    }
     session.setTitle(title.trim());
     session.pushNotice('info', `Session renamed to “${session.meta.title}”.`);
   }
@@ -618,14 +621,17 @@ export class AlranActions {
   /** Shows the recent session history (restorable turns) in a scratch editor. */
   async showHistory(limit?: number): Promise<void> {
     const session = this.active;
-    if (!session) return;
+    if (!session) {
+      this.notify('No active session to show history for.', 'warning');
+      return;
+    }
     const keys = turnKeys(session.model.items);
     const turns = session.changes.restorableTurns();
     if (turns.length === 0) {
       session.pushNotice('info', 'No turns to restore yet.');
       return;
     }
-    const trimmed = limit === undefined ? turns : turns.slice(-limit);
+    const trimmed = limit === undefined ? turns : limit === 0 ? [] : turns.slice(-limit);
     const lines = trimmed.map((key) => {
       const item = session.model.items.find(
         (candidate) => candidate.kind === 'user' && keys.get(candidate.id) === key,
