@@ -166,6 +166,7 @@ export class AgentsTree extends RefreshableTree<AgentNode> {
     item.description = [member.agentName, member.status].filter(Boolean).join(' · ');
     item.iconPath = new vscode.ThemeIcon(AGENT_ICONS[member.status] ?? 'circle-outline');
     item.tooltip = member.sessionId;
+    item.contextValue = 'agent';
     return item;
   }
 

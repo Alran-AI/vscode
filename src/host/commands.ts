@@ -18,7 +18,7 @@ import { openChangeDiff } from './diff';
 import { undoAllChanges, undoBlock, undoChange } from './undo';
 import type { AlranRuntime } from './runtime';
 import type { StoreBrowser } from './store';
-import type { AgentsTree, CapabilitiesTree, CapabilityNode, ChangeNode, ChangesTree, SessionNode, SessionsTree } from './trees';
+import type { AgentsTree, AgentNode, CapabilitiesTree, CapabilityNode, ChangeNode, ChangesTree, SessionNode, SessionsTree } from './trees';
 
 export interface CommandDependencies {
   readonly runtime: AlranRuntime;
@@ -104,6 +104,7 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
       actions.openSession(node.session.sessionId, node.session.cwd, node.session.title),
     'alran.forkSession': (node?: SessionNode) => actions.fork(node?.session.sessionId),
     'alran.closeSession': (node?: SessionNode) => actions.closeTab(node?.session.sessionId),
+    'alran.stopAgent': (node?: AgentNode) => actions.stopAgent(node?.member.sessionId),
     'alran.refreshSessions': () => sessions.refresh(),
     'alran.sideQuestion': async () => {
       const question = await vscode.window.showInputBox({
