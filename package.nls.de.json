@@ -99,5 +99,7 @@
   "command.accountUsage": "Guthaben und Ausgaben anzeigen",
   "command.useWerk": "Zu Ottili Werk wechseln",
   "command.answerPermission": "Rückfrage beantworten",
-  "command.showSession": "Sitzung im Chat anzeigen"
+  "command.showSession": "Sitzung im Chat anzeigen",
+  "command.session.history": "Sitzungsverlauf anzeigen …",
+  "command.session.rename": "Sitzung umbenennen …"
 }

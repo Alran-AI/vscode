@@ -95,8 +95,28 @@ export class SlashRouter {
       feedback: tui('feedback'),
       rewind: tui('rewind'),
       edit: tui('edit'),
-      rename: tui('rename'),
-      history: tui('history'),
+      rename: async (text) => {
+        const title = text.trim();
+        if (!title) {
+          session()?.pushNotice('warning', 'Usage: /rename <title>');
+          return;
+        }
+        const session_ = session();
+        if (!session_) {
+          session()?.pushNotice('warning', 'No active session to rename.');
+          return;
+        }
+        await a.rename(title);
+        session_?.pushNotice('info', `Session renamed to “${title}”.`);
+      },
+      history: async (text) => {
+        const limit = text ? Number(text.trim()) : undefined;
+        if (limit !== undefined && (!Number.isInteger(limit) || limit < 0)) {
+          session()?.pushNotice('warning', 'Usage: /history [<limit>]');
+          return;
+        }
+        await a.showHistory(limit);
+      },
       'add-dir': tui('add-dir'),
       mascot: () => a.mascot(),
       quit: () => a.closeTab(),

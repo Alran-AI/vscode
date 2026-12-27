@@ -208,6 +208,18 @@
         "icon": "$(copy)"
       },
       {
+        "command": "alran.session.history",
+        "title": "%command.session.history%",
+        "category": "Alran",
+        "icon": "$(history)"
+      },
+      {
+        "command": "alran.session.rename",
+        "title": "%command.session.rename%",
+        "category": "Alran",
+        "icon": "$(edit)"
+      },
+      {
         "command": "alran.pickModel",
         "title": "%command.pickModel%",
         "category": "Alran",
