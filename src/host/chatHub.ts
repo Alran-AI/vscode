@@ -314,7 +314,7 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
       // sidebar and resolves its webview. The ready handshake then delivers focusComposer.
       await vscode.commands.executeCommand('workbench.view.extension.alran');
     }
-    this.broadcast({ type: 'focusComposer' });
+    this.deliver({ type: 'focusComposer' });
   }
 
   get isVisible(): boolean {
