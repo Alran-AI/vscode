@@ -7,6 +7,7 @@ const harness = vi.hoisted(() => {
     posted: [] as unknown[],
     clipboardWrites: [] as string[],
     infoMessages: [] as string[],
+    executeCommands: [] as string[],
     rejectPost: false,
     postListeners: [] as Array<(message: unknown) => void>,
     disposeView: [] as Array<() => void>,
@@ -56,6 +57,7 @@ vi.mock('vscode', () => {
         },
       }),
     },
+    commands: { executeCommand: async (command: unknown) => { state.executeCommands.push(String(command)); } },
     workspace: { onDidChangeConfiguration: () => disposable },
     env: {
       clipboard: {
@@ -121,6 +123,7 @@ afterEach(() => {
   state.posted.length = 0;
   state.clipboardWrites.length = 0;
   state.infoMessages.length = 0;
+  state.executeCommands.length = 0;
   state.rejectPost = false;
   state.postListeners.length = 0;
   state.disposeView.length = 0;
@@ -213,6 +216,40 @@ describe('ChatHub runInTerminal', () => {
     await onMessage?.({ type: 'runInTerminal', text: 'echo one\necho two' });
     expect(state.clipboardWrites).toEqual(['echo one\necho two']);
     expect(state.infoMessages).toHaveLength(1);
+    hub.dispose();
+  });
+});
+describe('ChatHub focus', () => {
+  it('reveals the activity-bar view when no chat surface exists yet', async () => {
+    const { state } = harness;
+    const hub = new ChatHub(fakeRuntime());
+    hub.actions = { reportError: async () => undefined } as never;
+    await hub.focus();
+    expect(state.executeCommands).toContain('workbench.view.extension.alran');
+    hub.dispose();
+  });
+
+  it('reveals an open editor tab panel instead of opening a new one', async () => {
+    const { state } = harness;
+    const hub = new ChatHub(fakeRuntime());
+    hub.actions = { reportError: async () => undefined } as never;
+    const panel = { visible: true, viewColumn: 2, reveal: () => undefined };
+    (hub as any).panels.add(panel as never);
+    await hub.focus();
+    expect(state.executeCommands).not.toContain('workbench.view.extension.alran');
+    hub.dispose();
+  });
+
+  it("reveals an open sidebar view instead of opening a new one", async () => {
+    const { state } = harness;
+    const hub = new ChatHub(fakeRuntime());
+    hub.actions = { reportError: async () => undefined } as never;
+    let shown = false;
+    const sidebar = { visible: true, show: () => { shown = true; } };
+    hub.resolveWebviewView({ ...sidebar, webview: fakeView().webview, onDidDispose: () => ({ dispose: () => undefined }) } as never);
+    await hub.focus();
+    expect(shown).toBe(true);
+    expect(state.executeCommands).not.toContain("workbench.view.extension.alran");
     hub.dispose();
   });
 });

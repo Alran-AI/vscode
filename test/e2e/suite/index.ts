@@ -94,7 +94,7 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
   [
     'boots the webview under its CSP and connects to the real agent',
     async (api) => {
-      await vscode.commands.executeCommand('alran.chat.focus');
+      await vscode.commands.executeCommand('workbench.view.extension.alran');
       await waitFor('webview ready', () => api.hub.readySurfaceCount > 0, 60_000);
       await waitFor('session', () => api.runtime.manager.active?.meta.status === 'idle', 60_000);
       assert.equal(api.runtime.manager.connection.state, 'connected');
@@ -452,7 +452,7 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
       const notice = session.model.items.findLast((item) => item.kind === 'notice');
       assert.equal(notice?.kind === 'notice' && notice.failure?.kind, 'credits');
       assert.deepEqual(notice?.kind === 'notice' ? notice.failure?.actions : undefined, ['use-werk', 'switch-model']);
-      await vscode.commands.executeCommand('alran.chat.focus');
+      await vscode.commands.executeCommand('workbench.view.extension.alran');
       await sleep(600);
       screenshot('12-failure-card');
     },
@@ -710,7 +710,7 @@ const steps: Array<[string, (api: AlranExtensionApi) => Promise<void>]> = [
 async function runWithoutCli(api: AlranExtensionApi): Promise<void> {
   await sleep(2_500);
   screenshot('00-no-cli-notice');
-  await vscode.commands.executeCommand('alran.chat.focus');
+  await vscode.commands.executeCommand('workbench.view.extension.alran');
   await waitFor('webview ready', () => api.hub.readySurfaceCount > 0, 60_000);
   await waitFor('missing binary', () => api.runtime.manager.connection.state === 'missing-binary', 30_000);
   await waitFor('account row', () => api.trees.account.getChildren().some((row) => row.id === 'account.nocli'), 30_000);

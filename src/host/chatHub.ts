@@ -309,7 +309,11 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
     const panel = [...this.panels].find((candidate) => candidate.visible);
     if (panel) panel.reveal(panel.viewColumn, false);
     else if (this.sidebar) this.sidebar.show(true);
-    else await vscode.commands.executeCommand('alran.chat.focus');
+    else {
+      // No chat surface exists yet: reveal the Alran activity-bar view, which opens the
+      // sidebar and resolves its webview. The ready handshake then delivers focusComposer.
+      await vscode.commands.executeCommand('workbench.view.extension.alran');
+    }
     this.broadcast({ type: 'focusComposer' });
   }
 

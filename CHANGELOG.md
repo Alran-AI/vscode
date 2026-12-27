@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Opening the chat (Ctrl+Alt+A / Cmd+Alt+A) now works from a fresh window: previously it ran an undeclared `alran.chat.focus` command that did nothing until a chat surface already existed. It now reveals the Alran activity-bar view, which opens the sidebar.
+
 ## 1.2.0
 
 A new interface in the chat view. The engine behind it is unchanged.
