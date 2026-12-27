@@ -172,6 +172,12 @@
         "icon": "$(comment)"
       },
       {
+        "command": "alran.stopAgent",
+        "title": "%command.stopAgent%",
+        "category": "Alran",
+        "icon": "$(debug-stop)"
+      },
+      {
         "command": "alran.cancel",
         "title": "%command.cancel%",
         "category": "Alran",

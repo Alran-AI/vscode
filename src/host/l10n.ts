@@ -10,6 +10,7 @@ const DE: Readonly<Record<string, string>> = {
   'Revert all changes': 'Alle Änderungen zurücksetzen',
   'Clear the list': 'Liste leeren',
   'Stop all sub-agents': 'Alle Unteragenten stoppen',
+  'Stop this agent': 'Diesen Agenten stoppen',
   'Plugin Store': 'Plugin Store',
   'Skill Library': 'Skill-Bibliothek',
   'Add credit and manage billing': 'Guthaben aufladen und Abrechnung',

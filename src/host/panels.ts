@@ -41,6 +41,7 @@ function groupRow(id: string, label: string, icon: string, children: PanelRow[])
 
 /** Inline buttons per `contextValue`: what the editor's tree views offered as inline commands. */
 const ROW_ACTIONS: Readonly<Record<string, readonly (readonly [string, string, string])[]>> = {
+  agent: [['alran.stopAgent', 'debug-stop', 'Stop this agent']],
   session: [['alran.forkSession', 'repo-forked', 'Fork this session']],
   'session.open': [
     ['alran.forkSession', 'repo-forked', 'Fork this session'],
@@ -363,6 +364,7 @@ function argsFor(command: string, node: unknown): readonly unknown[] {
   switch (command) {
     case 'alran.forkSession':
     case 'alran.closeSession':
+    case 'alran.stopAgent':
     case 'alran.pluginInstall':
     case 'alran.pluginUninstall':
     case 'alran.pluginEnable':

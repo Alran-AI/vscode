@@ -267,6 +267,12 @@ export class AlranActions {
     if (id) await this.runtime.manager.closeSession(id);
   }
 
+  /** Stops a single sub-agent (a delegation member) without closing a user session tab. */
+  async stopAgent(sessionId?: string): Promise<void> {
+    if (!sessionId) return;
+    await this.runtime.manager.stopAgentSession(sessionId);
+  }
+
   async cancel(): Promise<void> {
     await this.active?.cancel();
   }

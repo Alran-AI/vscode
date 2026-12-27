@@ -15,6 +15,7 @@
   "command.closeSession": "Sitzungs-Tab schließen",
   "command.refreshSessions": "Sitzungen neu laden",
   "command.sideQuestion": "Nebenfrage stellen (/btw)…",
+  "command.stopAgent": "Diesen Agenten stoppen",
   "command.cancel": "Laufende Antwort stoppen",
   "command.retry": "Letzte Nachricht wiederholen",
   "command.compact": "Gespräch zusammenfassen",

@@ -320,6 +320,17 @@ export class SessionManager {
     this.emitTabs();
   }
 
+  /** Stops a single sub-agent (a delegation member) without closing a user session tab. */
+  async stopAgentSession(sessionId: string): Promise<void> {
+    const agent = this.agent;
+    if (!agent?.running) throw new Error('Alran is not connected; cannot stop this sub-agent.');
+    const session = this.sessions.get(sessionId);
+    if (session) await session.cancel().catch(() => undefined);
+    // Let the remote stop failure reach the command's guarded error handler. Reporting
+    // success when ACP rejected the request leaves a running sub-agent behind.
+    await agent.closeSession(sessionId);
+  }
+
   /** Releases the ACP attachment so another Alran process can own the Session. */
   async detachForTui(id: string): Promise<void> {
     const session = this.sessions.get(id);

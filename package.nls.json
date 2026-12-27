@@ -15,6 +15,7 @@
   "command.closeSession": "Close Session Tab",
   "command.refreshSessions": "Refresh Sessions",
   "command.sideQuestion": "Ask a Side Question (/btw)…",
+  "command.stopAgent": "Stop this agent",
   "command.cancel": "Stop Running Turn",
   "command.retry": "Retry Last Message",
   "command.compact": "Compact Conversation",
