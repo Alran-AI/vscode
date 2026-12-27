@@ -226,6 +226,12 @@ describe('ChatHub focus', () => {
     hub.actions = { reportError: async () => undefined } as never;
     await hub.focus();
     expect(state.executeCommands).toContain('workbench.view.extension.alran');
+
+    // The command resolves the view asynchronously. Focus must be queued until the
+    // newly-created webview completes its ready handshake, not broadcast and lost.
+    hub.resolveWebviewView(fakeView() as never);
+    await state.postListeners[0]?.({ type: 'ready' });
+    expect(state.posted).toContainEqual({ type: 'focusComposer' });
     hub.dispose();
   });
 
