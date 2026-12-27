@@ -337,3 +337,38 @@ describe('reopening the tabs of a window', () => {
     expect(manager.activeId).toBe('session-1');
   });
 });
+
+
+describe('SessionManager stopping an individual sub-agent', () => {
+  it('sends a stop request for the selected delegation session', async () => {
+    const { manager, agents } = createManager();
+    await manager.connect();
+
+    await manager.stopAgentSession('delegation-session-7');
+
+    expect(agents[0]?.closeSession).toHaveBeenCalledOnce();
+    expect(agents[0]?.closeSession).toHaveBeenCalledWith('delegation-session-7');
+    await manager.dispose();
+  });
+
+  it('surfaces a rejected remote stop instead of reporting success', async () => {
+    const { manager, agents } = createManager();
+    await manager.connect();
+    const failure = new Error('ACP stop request rejected');
+    const closeSession = vi.fn().mockRejectedValue(failure);
+    (agents[0] as unknown as { closeSession: typeof closeSession }).closeSession = closeSession;
+
+    await expect(manager.stopAgentSession('delegation-session-8')).rejects.toThrow('ACP stop request rejected');
+    expect(closeSession).toHaveBeenCalledWith('delegation-session-8');
+    await manager.dispose();
+  });
+
+  it('refuses to report success when the ACP agent is disconnected', async () => {
+    const { manager } = createManager();
+
+    await expect(manager.stopAgentSession('delegation-session-9')).rejects.toThrow(
+      'Alran is not connected; cannot stop this sub-agent.',
+    );
+    await manager.dispose();
+  });
+});
