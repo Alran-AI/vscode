@@ -348,6 +348,16 @@ export const telemetry = {
   preview: (context: CliContext) => runChecked(context, ['telemetry', 'preview']),
 };
 
+/** `alran ci` subcommands that are safe to run headless: status and doctor are read-only,
+ *  disable turns the CI Fixer off (the user confirms first in the host). `ci init` stays in
+ *  the TUI because it is an interactive setup flow. */
+export const ci = {
+  status: (context: CliContext) => runChecked(context, ['ci', 'status']),
+  doctor: (context: CliContext) => runChecked(context, ['ci', 'doctor']),
+  disable: (context: CliContext) =>
+    runChecked(context, ['ci', 'disable'], { timeoutMs: 120_000 }),
+};
+
 export function pluginSelector(plugin: PluginInfo): string {
   const id = plugin.id ?? plugin.pluginId ?? plugin.name;
   // A malformed entry degrades to an empty selector instead of throwing.

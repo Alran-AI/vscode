@@ -58,18 +58,10 @@ For each feature: current route, target route, what to implement, acceptance cri
   - Unit test for the new handler path.
 - **Depends on:** confirming the exact `alran feedback` subcommand/flags against the installed CLI (`alran feedback --help`).
 
-### 2. Port now — `/ci` headless subcommands (CLI → Native + TUI fallback)
+### 2. Port now — `/ci` headless subcommands (CLI → Native + TUI fallback) — done
 
-- **Current:** `tui('ci')` — opens the interactive CI Fixer setup/management flow in the TUI.
-- **Target:** Native for the non-interactive subcommands; TUI remains for the interactive setup flow.
-- **What to implement:**
-  - Wrap `alran ci status`, `alran ci doctor`, `alran ci disable` (confirm exact subcommands) via `runCli`, surface results in a notification / output channel.
-  - Keep `alran ci init` (interactive setup) opening the TUI as today.
-  - Slash `/ci [init | status | doctor | disable]` routes accordingly; palette entries as appropriate.
-- **Acceptance criteria:**
-  - `/ci status` and `/ci doctor` run headless and show the CLI output in the extension.
-  - `/ci init` still opens the TUI.
-  - No terminal flashes for status/doctor/disable.
+- **Status:** implemented. `src/core/cli.ts` wraps `alran ci status`, `alran ci doctor`, `alran ci disable` (via `runChecked`); `src/host/actions.ts` adds `ciStatus()`, `ciDoctor()`, `ciDisable()` (disable with a confirmation warning). `src/host/slash.ts` routes `/ci status|doctor|disable` headlessly; `/ci init` still opens the TUI. Palette commands `alran.ciStatus`, `alran.ciDoctor`, `alran.ciDisable`.
+- **Acceptance criteria:** `/ci status` and `/ci doctor` run headless and show CLI output in the extension; `/ci init` still opens the TUI; no terminal flashes for status/doctor/disable.
 
 ### 3. Port now — `/output-style` (CLI → Native setting)
 

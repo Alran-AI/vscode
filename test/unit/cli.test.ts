@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { cliFailureMessage, type CliContext, type CliResult, pluginSelector, plugins, providers, runCli } from '../../src/core/cli';
+import { cliFailureMessage, ci, type CliContext, type CliResult, pluginSelector, plugins, providers, runCli } from '../../src/core/cli';
 
 const script = path.resolve(__dirname, '..', 'fixtures', 'stubborn-cli.cjs');
 const context = (mode: string): CliContext => ({
@@ -60,6 +60,23 @@ describe('--json shape drift', () => {
     expect(pluginSelector({ name: 'demo' })).toBe('demo');
     expect(pluginSelector({ name: 'demo', marketplaceName: 'ottili' })).toBe('demo@ottili');
     expect(pluginSelector({ id: 'plug@in', name: 'plug' })).toBe('plug@in');
+  });
+});
+
+describe('ci', () => {
+  it('status runs headlessly and returns CLI output', async () => {
+    const output = await ci.status(context('ok'));
+    expect(output).toContain('ok');
+  });
+
+  it('doctor runs headlessly and returns CLI output', async () => {
+    const output = await ci.doctor(context('ok'));
+    expect(output).toContain('ok');
+  });
+
+  it('disable runs headlessly with an extended timeout', async () => {
+    const output = await ci.disable(context('ok'));
+    expect(output).toContain('ok');
   });
 });
 

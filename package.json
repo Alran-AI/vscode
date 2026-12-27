@@ -379,6 +379,21 @@
         "category": "Alran"
       },
       {
+        "command": "alran.ciStatus",
+        "title": "%command.ciStatus%",
+        "category": "Alran"
+      },
+      {
+        "command": "alran.ciDoctor",
+        "title": "%command.ciDoctor%",
+        "category": "Alran"
+      },
+      {
+        "command": "alran.ciDisable",
+        "title": "%command.ciDisable%",
+        "category": "Alran"
+      },
+      {
         "command": "alran.context",
         "title": "%command.context%",
         "category": "Alran"

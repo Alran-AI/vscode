@@ -27,7 +27,7 @@ The agent is always the Alran Code runtime (`alran acp`). This page records how 
 | `/review` | ACP | Sends the TUI's review prompt |
 | `/diff` | Native | Focuses the Changes view with every file change of the session |
 | `/init` | ACP | Runs the runtime `init` Skill |
-| `/ci` | TUI | Opens the interactive CI Fixer setup and management flow |
+| `/ci` | CLI, Native | `ci status` and `ci doctor` run headless (`/ci status`, `/ci doctor`, palette **Alran: Show CI Fixer Status / Check CI Fixer Configuration**); `ci disable` turns it off with confirmation (`/ci disable`, **Alran: Turn Off CI Fixer**). Interactive setup `/ci init` stays in the TUI |
 | `/steer` | ACP | Enter during a turn, or `/steer <message>` |
 | `/queue` | ACP, Native | Persistent Runtime queue for text-only messages; local fallback for attachments and older CLIs |
 | `/stop` | ACP | Stop button or `Esc` |
