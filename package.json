@@ -226,6 +226,12 @@
         "icon": "$(edit)"
       },
       {
+        "command": "alran.session.restoreTurn",
+        "title": "%command.session.restoreTurn%",
+        "category": "Alran",
+        "icon": "$(undo)"
+      },
+      {
         "command": "alran.pickModel",
         "title": "%command.pickModel%",
         "category": "Alran",

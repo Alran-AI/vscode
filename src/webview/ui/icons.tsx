@@ -168,6 +168,7 @@ const PATHS = {
     </>
   ),
   upload: <path d="M9 12V3.5M5.5 7L9 3.5 12.5 7M3.5 14.5h11" />,
+  undo: <path d="M3 10.5a6 6 0 1 1 6-6M9 4.5l-3 3 3 3" />,
   split: <path d="M3 4.5h12v9H3zM9 4.5v9" />,
 } as const;
 

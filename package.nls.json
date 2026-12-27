@@ -102,5 +102,6 @@
   "command.answerPermission": "Answer Permission Request",
   "command.showSession": "Show Session in Chat",
   "command.session.history": "Show Session History…",
-  "command.session.rename": "Rename Session…"
+  "command.session.rename": "Rename Session…",
+  "command.session.restoreTurn": "Restore Changes Since Turn…",
 }

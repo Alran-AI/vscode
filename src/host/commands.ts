@@ -121,6 +121,7 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
     'alran.copyLastResponse': () => actions.copyLastResponse(),
     'alran.session.history': async (limit?: number) => actions.showHistory(limit),
     'alran.session.rename': async (title?: string) => actions.rename(title ?? ''),
+    'alran.session.restoreTurn': async () => actions.restoreTurn(),
 
     // Controls
     'alran.pickModel': (sessionId?: string) => {

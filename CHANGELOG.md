@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **Restore changes since a turn**: the command palette (`alran.session.restoreTurn`) and the Changes page toolbar now take the files Alran edited back to how they stood when one of your messages started; your own edits and the conversation stay untouched.
+
 ### Fixed
 
 - Opening the chat (Ctrl+Alt+A / Cmd+Alt+A) now works from a fresh window: previously it ran an undeclared `alran.chat.focus` command that did nothing until a chat surface already existed. It now reveals the Alran activity-bar view, which opens the sidebar.

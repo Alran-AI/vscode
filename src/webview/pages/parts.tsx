@@ -34,6 +34,7 @@ const ICONS: Readonly<Record<string, IconName>> = {
   'link-external': 'arrow-right',
   gift: 'sparkle',
   clock: 'history',
+  undo: 'undo',
   warning: 'info',
 };
 

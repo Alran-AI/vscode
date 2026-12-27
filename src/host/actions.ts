@@ -15,6 +15,7 @@ import { transcriptToMarkdown } from '../shared/markdown';
 import type { ComposerAttachment, ConfigOptionView, PromptInput } from '../shared/types';
 import { availabilityLabel, openExternalUrl, type AccountService } from './account';
 import { VirtualDocuments } from './diff';
+import { undoSince } from './undo';
 import type { AlranRuntime } from './runtime';
 
 export const REVIEW_PROMPT = 'Please review my uncommitted changes.';
@@ -652,7 +653,38 @@ export class AlranActions {
     });
     await vscode.window.showTextDocument(document, { preview: false });
   }
-
+  /**
+   * Undoes the file changes Alran made since one of the person's messages: files are taken back
+   * to how they stood when that turn started, while the person's own edits and the conversation
+   * stay untouched. Runs from the command palette and from the Changes page toolbar.
+   */
+  async restoreTurn(): Promise<void> {
+    const session = this.active;
+    if (!session) {
+      this.notify('No active session to restore changes for.', 'warning');
+      return;
+    }
+    const keys = turnKeys(session.model.items);
+    const turns = session.changes.restorableTurns();
+    if (turns.length === 0) {
+      session.pushNotice('info', 'No turns to restore yet.');
+      return;
+    }
+    const items = turns.map((key) => {
+      const item = session.model.items.find(
+        (candidate) => candidate.kind === 'user' && keys.get(candidate.id) === key,
+      ) as { readonly timestamp: number; readonly content: readonly { readonly text: string }[] } | undefined;
+      const when = item ? new Date(item.timestamp).toLocaleString() : '-';
+      const goal = item ? cleanUserText(item.content.map((part) => part.text).join(' ')) : '';
+      return { label: goal ? '"' + goal + '"' : key, description: when, key };
+    });
+    const picked = await vscode.window.showQuickPick(items, {
+      title: 'Restore changes since a turn',
+      placeHolder: 'Pick the message whose file changes Alran should undo',
+    });
+    if (!picked) return;
+    await undoSince(session, picked.key);
+  }
   // TUI and account ---------------------------------------------------------
 
   /** Runs an interactive Alran command in a terminal. */
