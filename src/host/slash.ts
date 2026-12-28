@@ -40,7 +40,25 @@ export class SlashRouter {
       plan: (args) => a.plan(args),
       review: () => a.review(),
       diff: () => this.views.focusChanges(),
-      ci: tui('ci'),
+      ci: async (args) => {
+        const command = args.trim().toLowerCase();
+        switch (command) {
+          case 'status':
+            await a.ciStatus();
+            break;
+          case 'doctor':
+            await a.ciDoctor();
+            break;
+          case 'disable':
+            await a.ciDisable();
+            break;
+          case 'init':
+            await tui('ci')('init');
+            break;
+          default:
+            session()?.pushNotice('warning', 'Usage: /ci [status | doctor | disable] — `/ci init` runs only in the TUI');
+        }
+      },
       retry: () => a.retry(),
       stop: () => a.cancel(),
       steer: async (text) => {

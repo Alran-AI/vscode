@@ -58,4 +58,79 @@ describe('native editor slash commands', () => {
       { level: 'warning', message: 'Usage: /history [positive integer]' },
     ]);
   });
+
+  it('routes /ci status, doctor and disable to the actions headlessly', async () => {
+    const calls: string[] = [];
+    const notices: Array<{ level: string; message: string }> = [];
+    const actions = {
+      active: { pushNotice: (level: string, message: string) => notices.push({ level, message }) },
+      guarded: async (operation: () => Promise<void>) => operation(),
+      ciStatus: async () => calls.push('status'),
+      ciDoctor: async () => calls.push('doctor'),
+      ciDisable: async () => calls.push('disable'),
+    } as never;
+    const router = new SlashRouter(
+      actions,
+      {
+        focusCapabilities: async () => undefined,
+        focusAgents: async () => undefined,
+        focusChanges: async () => undefined,
+      },
+      { open: async () => undefined } as never,
+    );
+
+    await router.dispatch({ name: 'ci', args: 'status' } as never);
+    await router.dispatch({ name: 'ci', args: 'doctor' } as never);
+    await router.dispatch({ name: 'ci', args: 'disable' } as never);
+
+    expect(calls).toEqual(['status', 'doctor', 'disable']);
+    expect(notices).toEqual([]);
+  });
+
+  it('warns for unknown /ci subcommands', async () => {
+    const notices: Array<{ level: string; message: string }> = [];
+    const actions = {
+      active: { pushNotice: (level: string, message: string) => notices.push({ level, message }) },
+      guarded: async (operation: () => Promise<void>) => operation(),
+    } as never;
+    const router = new SlashRouter(
+      actions,
+      {
+        focusCapabilities: async () => undefined,
+        focusAgents: async () => undefined,
+        focusChanges: async () => undefined,
+      },
+      { open: async () => undefined } as never,
+    );
+
+    await router.dispatch({ name: 'ci', args: 'bogus' } as never);
+
+    expect(notices).toEqual([
+      { level: 'warning', message: 'Usage: /ci [status | doctor | disable] — `/ci init` runs only in the TUI' },
+    ]);
+  });
+
+  it('keeps /ci init in the TUI', async () => {
+    const notices: Array<{ level: string; message: string }> = [];
+    const openTui = vi.fn(async (_command: string) => undefined);
+    const actions = {
+      openTui,
+      active: { pushNotice: (level: string, message: string) => notices.push({ level, message }) },
+      guarded: async (operation: () => Promise<void>) => operation(),
+    } as never;
+    const router = new SlashRouter(
+      actions,
+      {
+        focusCapabilities: async () => undefined,
+        focusAgents: async () => undefined,
+        focusChanges: async () => undefined,
+      },
+      { open: async () => undefined } as never,
+    );
+
+    await router.dispatch({ name: 'ci', args: 'init' } as never);
+
+    expect(openTui).toHaveBeenCalledWith('/ci init');
+    expect(notices).toEqual([]);
+  });
 });

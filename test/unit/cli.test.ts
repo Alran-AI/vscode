@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { cliFailureMessage, type CliContext, type CliResult, feedback, pluginSelector, plugins, providers, runCli } from '../../src/core/cli';
+import { cliFailureMessage, ci, type CliContext, type CliResult, feedback, pluginSelector, plugins, providers, runCli } from '../../src/core/cli';
 
 const script = path.resolve(__dirname, '..', 'fixtures', 'stubborn-cli.cjs');
 const context = (mode: string): CliContext => ({
@@ -66,6 +66,23 @@ describe('--json shape drift', () => {
 describe('cli.feedback', () => {
   it('runs the CLI with the feedback message and succeeds on exit 0', async () => {
     await expect(feedback.send(context('ok'), 'Great tool!')).resolves.toBe('ok\n');
+  });
+});
+
+describe('ci', () => {
+  it('status runs headlessly and returns CLI output', async () => {
+    const output = await ci.status(context('ok'));
+    expect(output).toContain('ok');
+  });
+
+  it('doctor runs headlessly and returns CLI output', async () => {
+    const output = await ci.doctor(context('ok'));
+    expect(output).toContain('ok');
+  });
+
+  it('disable runs headlessly with an extended timeout', async () => {
+    const output = await ci.disable(context('ok'));
+    expect(output).toContain('ok');
   });
 });
 
