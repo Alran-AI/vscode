@@ -50,6 +50,12 @@ describe('slash parsing', () => {
     expect(merged.find((command) => command.name === 'compact')?.source).toBe('agent');
     expect(merged.at(-1)?.name).toBe('deploy');
   });
+
+  it('documents the goal budget syntax as budget=<n>', () => {
+    const goal = CLIENT_COMMANDS.find((command) => command.name === 'goal');
+    expect(goal?.hint).toContain('budget=');
+    expect(goal?.hint).not.toContain('budget=>');
+  });
 });
 
 describe('TUI parity', () => {

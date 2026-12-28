@@ -15,7 +15,7 @@ export const CLIENT_COMMANDS: readonly CommandView[] = [
   { name: 'side', description: 'Ask a side question (alias of /btw)', hint: '[question]', source: 'client' },
   { name: 'parent', description: 'Return from a side conversation to its parent', source: 'client' },
   { name: 'link', description: 'Message other Alran sessions: peers, messages and held approvals (opens the TUI)', hint: '[list|send <session> <text>|held|approve <id>|deny <id>|name <name>|inbound <policy>|log]', source: 'client' },
-  { name: 'goal', description: 'Start or manage the current Session Goal', hint: '<objective | pause | resume | edit | clear | budget=>', source: 'client' },
+  { name: 'goal', description: 'Start or manage the current Session Goal', hint: '<objective | pause | resume | edit | clear | budget=<n>>', source: 'client' },
   { name: 'plan', description: 'Switch Plan Mode or view the latest Plan', hint: '[on | off | status | view]', source: 'client' },
   { name: 'review', description: 'Review staged, unstaged, and untracked local changes', source: 'client' },
   { name: 'diff', description: 'Review every file change in this session with diffs', source: 'client' },
