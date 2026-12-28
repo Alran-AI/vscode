@@ -103,5 +103,5 @@
   "command.showSession": "Sitzung im Chat anzeigen",
   "command.session.history": "Sitzungsverlauf anzeigen …",
   "command.session.rename": "Sitzung umbenennen …",
-  "command.session.restoreTurn": "Änderungen seit einem Schritt zurücknehmen",
+  "command.session.restoreTurn": "Änderungen seit einem Schritt zurücknehmen"
 }
