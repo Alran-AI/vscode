@@ -110,7 +110,7 @@ export class SlashRouter {
         );
       },
       reload: () => a.restartAgent(),
-      feedback: tui('feedback'),
+      feedback: (args) => a.feedback(args),
       rewind: tui('rewind'),
       edit: tui('edit'),
       rename: async (text) => {

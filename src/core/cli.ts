@@ -348,6 +348,12 @@ export const telemetry = {
   preview: (context: CliContext) => runChecked(context, ['telemetry', 'preview']),
 };
 
+export const feedback = {
+  /** `alran feedback <message>` — sends product feedback headlessly, no terminal. */
+  send: (context: CliContext, message: string) =>
+    runChecked(context, ['feedback', message]),
+};
+
 /** `alran ci` subcommands that are safe to run headless: status and doctor are read-only,
  *  disable turns the CI Fixer off (the user confirms first in the host). `ci init` stays in
  *  the TUI because it is an interactive setup flow. */

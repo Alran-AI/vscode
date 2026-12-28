@@ -7,7 +7,7 @@ import { errorMessage } from '../acp/agent';
 import { AlranCliNotFoundError } from '../acp/binary';
 import { formatModelPrice, modelKeyFromConfigValue } from '../core/account';
 import * as cli from '../core/cli';
-import { AlranCliError } from '../core/cli';
+import { AlranCliError, runChecked } from '../core/cli';
 import { AuthRequiredError } from '../core/manager';
 import type { SessionController } from '../core/session';
 import { parseGoalArgs } from '../shared/commands';
@@ -272,6 +272,11 @@ export class AlranActions {
   async stopAgent(sessionId?: string): Promise<void> {
     if (!sessionId) return;
     await this.runtime.manager.stopAgentSession(sessionId);
+  }
+
+  /** Stops the sub-agents of every open session, not only the active one. */
+  async stopAllAgents(): Promise<void> {
+    await this.runtime.manager.stopAllAgentSessions();
   }
 
   async cancel(): Promise<void> {
@@ -652,6 +657,16 @@ export class AlranActions {
       language: 'markdown',
     });
     await vscode.window.showTextDocument(document, { preview: false });
+  }
+
+  /** Sends product feedback headlessly via `alran feedback <message>`, no terminal. */
+  async feedback(message: string): Promise<void> {
+    if (!message?.trim()) {
+      this.notify('Usage: /feedback <message>', 'warning');
+      return;
+    }
+    await runChecked(await this.runtime.cliContext(), ['feedback', message.trim()]);
+    this.notify('Feedback sent — thanks!');
   }
 
   // TUI and account ---------------------------------------------------------

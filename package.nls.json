@@ -91,6 +91,7 @@
   "command.telemetryPreview": "Preview Telemetry Payload",
   "command.showLogs": "Show Logs",
   "command.mascot": "Visit the Mascot",
+  "command.feedback": "Send Product Feedback…",
   "command.loginOptions": "Sign In… (Browser, Code, API Key, Own Provider)",
   "command.loginWithDeviceCode": "Sign In with a Code",
   "command.loginWithApiKey": "Sign In with an Ottili API Key…",
