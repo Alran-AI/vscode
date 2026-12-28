@@ -53,7 +53,7 @@ export class SlashRouter {
             await a.ciDisable();
             break;
           case 'init':
-            session()?.pushNotice('info', '`/ci init` is an interactive setup flow. Use “Alran: Open Session in TUI” or run `alran ci init` in the terminal.');
+            await tui('ci')('init');
             break;
           default:
             session()?.pushNotice('warning', 'Usage: /ci [status | doctor | disable] — `/ci init` runs only in the TUI');
