@@ -40,6 +40,9 @@ const AGENT_SETTINGS = [
   'alran.systemPromptFile',
   'alran.appendSystemPrompt',
   'alran.appendSystemPromptFile',
+  'alran.outputStyle',
+  'alran.outputStyleCustom',
+  'alran.rateLimit',
   'alran.mcpServers',
 ];
 

@@ -133,4 +133,49 @@ describe('native editor slash commands', () => {
     expect(openTui).toHaveBeenCalledWith('/ci init');
     expect(notices).toEqual([]);
   });
+
+  it('routes /output-style to pickOutputStyle headlessly', async () => {
+    const picked: string[] = [];
+    const actions = {
+      active: { pushNotice: () => undefined },
+      guarded: async (operation: () => Promise<void>) => operation(),
+      pickOutputStyle: async (text?: string) => picked.push(text || '(picker)'),
+    } as never;
+    const router = new SlashRouter(
+      actions,
+      {
+        focusCapabilities: async () => undefined,
+        focusAgents: async () => undefined,
+        focusChanges: async () => undefined,
+      },
+      { open: async () => undefined } as never,
+    );
+
+    await router.dispatch({ name: 'output-style', args: 'concise' } as never);
+    await router.dispatch({ name: 'output-style', args: '' } as never);
+
+    expect(picked).toEqual(['concise', '(picker)']);
+  });
+  it('routes /ratelimit to pickRateLimit headlessly', async () => {
+    const picked: string[] = [];
+    const actions = {
+      active: { pushNotice: () => undefined },
+      guarded: async (operation: () => Promise<void>) => operation(),
+      pickRateLimit: async (mode?: string) => picked.push(mode || '(picker)'),
+    } as never;
+    const router = new SlashRouter(
+      actions,
+      {
+        focusCapabilities: async () => undefined,
+        focusAgents: async () => undefined,
+        focusChanges: async () => undefined,
+      },
+      { open: async () => undefined } as never,
+    );
+
+    await router.dispatch({ name: 'ratelimit', args: 'once' } as never);
+    await router.dispatch({ name: 'ratelimit', args: '' } as never);
+
+    expect(picked).toEqual(['once', '(picker)']);
+  });
 });

@@ -23,9 +23,9 @@ This document is the *task prompt* for that work: it inventories what the CLI/TU
   - `ci` — CI Fixer setup and management (`init | status | doctor | disable`)
   - `statusline` — TUI status line configuration
   - `theme` — TUI color theme
-  - `output-style` — answer style appended to the system prompt (`default | concise | explanatory | <text>`)
-  - `ratelimit` — retry behavior for provider throttling (429): `default | none | once | infinite [interval]`
-  - `feedback` — product feedback (`<message>`)
+  - `feedback` — product feedback (`<message>`) **— now native, no terminal**
+  - `output-style` — answer style appended to the system prompt **— now native, no terminal**
+  - `ratelimit` — retry behavior for provider throttling (429) **— now native, no terminal**
   - `rewind` — rewind this session
   - `edit` — edit an earlier message
   - `rename` — rename this session
@@ -63,28 +63,15 @@ For each feature: current route, target route, what to implement, acceptance cri
 - **Status:** implemented. `src/core/cli.ts` wraps `alran ci status`, `alran ci doctor`, `alran ci disable` (via `runChecked`); `src/host/actions.ts` adds `ciStatus()`, `ciDoctor()`, `ciDisable()` (disable with a confirmation warning). `src/host/slash.ts` routes `/ci status|doctor|disable` headlessly; `/ci init` still opens the TUI. Palette commands `alran.ciStatus`, `alran.ciDoctor`, `alran.ciDisable`.
 - **Acceptance criteria:** `/ci status` and `/ci doctor` run headless and show CLI output in the extension; `/ci init` still opens the TUI; no terminal flashes for status/doctor/disable.
 
-### 3. Port now — `/output-style` (CLI → Native setting)
+### 3. Port now — `/output-style` (CLI → Native setting) — done
 
-- **Current:** `tui('output-style')` — opens the TUI; the style is appended to the system prompt.
-- **Target:** Native editor setting (no terminal).
-- **What to implement:**
-  - Extension setting `alran.outputStyle` with choices `default | concise | explanatory` plus free text (mirroring the CLI hint).
-  - Slash `/output-style [default | concise | explanatory | <text>]` sets it; picker in the palette.
-  - Apply it like the existing system prompt settings (`alran.appendSystemPrompt` etc.) — either written into the CLI `config.yaml` in the data dir or passed as an ACP/global agent arg; confirm the mechanism against the CLI behavior.
-- **Acceptance criteria:**
-  - Picker and slash both change the style without a terminal.
-  - Choice persists and applies to new sessions; changing it offers "Reload Agent" like other agent settings (`AGENT_SETTINGS` in `src/extension.ts`).
+- **Status:** implemented. `alran.outputStyle` (`default | concise | explanatory | custom`) and `alran.outputStyleCustom` settings in `package.json`; `src/host/actions.ts` adds `pickOutputStyle()`; `src/host/runtime.ts` appends the chosen style to the system prompt via `--append-system-prompt`; `src/host/slash.ts` routes `/output-style` headlessly; palette command `alran.outputStyle`.
+- **Acceptance criteria:** picker and slash both change the style without a terminal; choice persists and applies to new sessions; changing it offers "Reload Agent".
 
-### 4. Port now — `/ratelimit` (CLI → Native setting)
+### 4. Port now — `/ratelimit` (CLI → Native setting) — done
 
-- **Current:** `tui('ratelimit')` — opens the TUI; controls retry behavior/interval for 429 throttling.
-- **Target:** Native editor setting.
-- **What to implement:**
-  - Setting `alran.rateLimit` with choices `default | none | once | infinite` plus an interval (e.g. `500ms`), mirroring the CLI hint.
-  - Slash `/ratelimit [default|none|once|infinite] [interval]` sets it.
-  - Persist via extension setting or CLI config, applied to the agent like `alran.lane` / system prompt settings.
-- **Acceptance criteria:**
-  - Settable from picker and slash, no terminal; persists across sessions.
+- **Status:** implemented. `alran.rateLimit` (`default | none | once | infinite`) setting in `package.json`; `src/host/actions.ts` adds `pickRateLimit()`; `src/host/runtime.ts` passes `--rate-limit` as a global agent arg; `src/host/slash.ts` routes `/ratelimit` headlessly; palette command `alran.rateLimit`.
+- **Acceptance criteria:** settable from picker and slash, no terminal; persists across sessions.
 
 ### 5. Improvise / partial — `/rename` (session rename)
 

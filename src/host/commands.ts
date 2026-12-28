@@ -128,6 +128,8 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
       });
       if (message !== undefined) await actions.feedback(message);
     },
+    'alran.outputStyle': (text?: string) => actions.pickOutputStyle(text),
+    'alran.rateLimit': (mode?: string) => actions.pickRateLimit(mode),
     'alran.session.restoreTurn': async () => actions.restoreTurn(),
 
     // Controls

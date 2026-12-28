@@ -701,6 +701,86 @@ export class AlranActions {
     this.notify('Feedback sent — thanks!');
   }
 
+  /**
+   * Chooses or sets the answer style appended to the system prompt, without opening the TUI.
+   * `text` is either `default`, `concise`, `explanatory` or free custom text (from a slash command).
+   */
+  async pickOutputStyle(text?: string): Promise<void> {
+    const config = vscode.workspace.getConfiguration('alran');
+    const apply = async (style: string, custom?: string) => {
+      await config.update('outputStyle', style, vscode.ConfigurationTarget.Global);
+      if (style === 'custom' && custom !== undefined) {
+        await config.update('outputStyleCustom', custom.trim(), vscode.ConfigurationTarget.Global);
+      }
+      this.notify(`Answer style set to “${style}”.`);
+    };
+    const named = ['default', 'concise', 'explanatory'];
+    if (text) {
+      await apply(named.includes(text) ? text : 'custom', named.includes(text) ? undefined : text);
+      return;
+    }
+    const styles = [
+      { label: 'Default', description: "The CLI's default answer style", value: 'default' },
+      { label: 'Concise', description: 'Append “Be concise.” to the system prompt', value: 'concise' },
+      { label: 'Explanatory', description: 'Append “Be explanatory and thorough.” to the system prompt', value: 'explanatory' },
+      { label: 'Custom', description: 'Use your own answer style text', value: 'custom' },
+    ];
+    const picked = await vscode.window.showQuickPick(styles, {
+      title: 'Choose Answer Style',
+      placeHolder: 'Pick the answer style appended to the system prompt',
+    });
+    if (!picked) return;
+    if (picked.value === 'custom') {
+      const custom = await vscode.window.showInputBox({
+        prompt: 'Custom answer style text',
+        placeHolder: 'for example: answer in short paragraphs',
+        value: config.get<string>('outputStyleCustom', ''),
+      });
+      if (custom === undefined) return;
+      await apply('custom', custom);
+      return;
+    }
+    await apply(picked.value);
+  }
+
+  /**
+   * Chooses or sets the retry behavior after provider throttling (429) or server errors (5xx),
+   * passed to the agent as `--rate-limit`, without opening the TUI.
+   */
+  async pickRateLimit(mode?: string): Promise<void> {
+    const config = vscode.workspace.getConfiguration('alran');
+    const modes = ['default', 'none', 'once', 'infinite'] as const;
+    const apply = async (chosen: string) => {
+      await config.update('rateLimit', chosen, vscode.ConfigurationTarget.Global);
+      this.notify(`Retry behavior set to “${chosen}”.`);
+    };
+    if (mode) {
+      const chosen = modes.includes(mode as any) ? mode : 'default';
+      await apply(chosen);
+      return;
+    }
+    const picked = await vscode.window.showQuickPick(
+      modes.map((chosen) => ({
+        label: chosen.charAt(0).toUpperCase() + chosen.slice(1),
+        description:
+          chosen === 'default'
+            ? "The CLI's default retry behavior"
+            : chosen === 'none'
+            ? 'Never retry on throttling or server errors'
+            : chosen === 'once'
+            ? 'Retry once, then report the failure'
+            : 'Retry indefinitely until the provider recovers',
+        value: chosen,
+      })),
+      {
+        title: 'Set Retry Behavior',
+        placeHolder: 'Pick what happens after provider throttling (429) or server errors (5xx)',
+      },
+    );
+    if (!picked) return;
+    await apply(picked.value);
+  }
+
   // TUI and account ---------------------------------------------------------
 
   /** Runs an interactive Alran command in a terminal. */

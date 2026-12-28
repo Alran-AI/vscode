@@ -92,6 +92,8 @@
   "command.showLogs": "Show Logs",
   "command.mascot": "Visit the Mascot",
   "command.feedback": "Send Product Feedback…",
+  "command.outputStyle": "Choose Answer Style…",
+  "command.rateLimit": "Set Retry Behavior…",
   "command.loginOptions": "Sign In… (Browser, Code, API Key, Own Provider)",
   "command.loginWithDeviceCode": "Sign In with a Code",
   "command.loginWithApiKey": "Sign In with an Ottili API Key…",
