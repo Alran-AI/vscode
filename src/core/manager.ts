@@ -331,6 +331,23 @@ export class SessionManager {
     await agent.closeSession(sessionId);
   }
 
+  /**
+   * Stops the sub-agents of every open session, not only the active one.
+   * A session whose delegation fails is logged and skipped: one session must
+   * not take the others down with it.
+   */
+  async stopAllAgentSessions(): Promise<void> {
+    await Promise.all(
+      [...this.sessions.values()].map((session) =>
+        session.meta.delegation.length > 0
+          ? session.stopDelegation().catch((error) => {
+              this.listener.log(`stop all sub-agents: ${session.id}: ${error instanceof Error ? error.message : String(error)}`);
+            })
+          : undefined,
+      ),
+    );
+  }
+
   /** Releases the ACP attachment so another Alran process can own the Session. */
   async detachForTui(id: string): Promise<void> {
     const session = this.sessions.get(id);

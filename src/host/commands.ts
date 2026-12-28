@@ -146,7 +146,7 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
     'alran.goalResume': () => actions.goal('resume'),
     'alran.goalClear': () => actions.goal('clear'),
     'alran.agentsStop': async () => {
-      await runtime.manager.active?.stopDelegation();
+      await actions.stopAllAgents();
       agents.refresh();
     },
 
