@@ -9,6 +9,7 @@ const DE: Readonly<Record<string, string>> = {
   Refresh: 'Neu laden',
   'Revert all changes': 'Alle Änderungen zurücksetzen',
   'Clear the list': 'Liste leeren',
+  'Restore changes since a turn': 'Änderungen seit einem Schritt zurücknehmen',
   'Stop all sub-agents': 'Alle Unteragenten stoppen',
   'Stop this agent': 'Diesen Agenten stoppen',
   'Plugin Store': 'Plugin Store',

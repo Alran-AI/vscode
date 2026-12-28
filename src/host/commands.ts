@@ -128,6 +128,7 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
       });
       if (message !== undefined) await actions.feedback(message);
     },
+    'alran.session.restoreTurn': async () => actions.restoreTurn(),
 
     // Controls
     'alran.pickModel': (sessionId?: string) => {

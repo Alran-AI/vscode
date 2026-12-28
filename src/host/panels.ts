@@ -90,6 +90,7 @@ const TOOLBARS: Readonly<Record<PanelPage, readonly (readonly [string, string, s
     ['alran.revertAllChanges', 'discard', 'Revert all changes'],
     ['alran.clearChanges', 'clear-all', 'Clear the list'],
     ['alran.refreshChanges', 'refresh', 'Refresh'],
+    ['alran.session.restoreTurn', 'undo', 'Restore changes since a turn'],
   ],
   agents: [['alran.agentsStop', 'debug-stop', 'Stop all sub-agents']],
   capabilities: [
