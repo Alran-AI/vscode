@@ -436,9 +436,16 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
     'alran.openTui': () => actions.openTui(),
     'alran.tuiCommand': async () => {
       const picked = await vscode.window.showQuickPick(
-        ['/rewind', '/edit', '/rename', '/history', '/tasks', '/add-dir', '/feedback', '/settings', '/statusline', '/theme', '/hotkeys'].map(
-          (label) => ({ label }),
-        ),
+        [
+          { label: '/feedback', description: 'Review and submit redacted product feedback' },
+          { label: '/history', description: 'Browse session history' },
+          { label: '/output-style', description: 'Choose the answer style' },
+          { label: '/ratelimit', description: 'Set retry behavior for provider throttling' },
+          { label: '/rename', description: 'Rename this session' },
+          { label: '/rewind', description: 'Rewind this session' },
+          { label: '/statusline', description: 'Configure the TUI status line' },
+          { label: '/theme', description: 'Choose the TUI color theme' },
+        ],
         { placeHolder: 'Open this Session in the TUI with…' },
       );
       if (picked) await actions.openTui(picked.label);
