@@ -24,6 +24,10 @@ describe('mergeText', () => {
     expect(mergeText(base, 'one\nmine\nthree\nfour\nfive\n', 'one\ntwo\ntheirs\nfour\nfive\n')).toBe('one\nmine\ntheirs\nfour\nfive\n');
   });
 
+  it('refuses two different insertions at the same line boundary', () => {
+    expect(mergeText(base, 'one\\nmine\\ntwo\\nthree\\nfour\\nfive\\n', 'one\\ntheirs\\ntwo\\nthree\\nfour\\nfive\\n')).toBeUndefined();
+  });
+
   it('refuses to guess when both changed the same line', () => {
     expect(mergeText(base, 'one\nmine\nthree\nfour\nfive\n', 'one\ntheirs\nthree\nfour\nfive\n')).toBeUndefined();
   });
