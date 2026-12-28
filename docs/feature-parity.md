@@ -50,7 +50,8 @@ The agent is always the Alran Code runtime (`alran acp`). This page records how 
 | `/suggestions` | Not applicable | Alran does not generate prompt suggestions for ACP clients |
 | `/output-style` | TUI | The answer style appended to the system prompt opens in the real TUI |
 | `/ratelimit` | TUI | Retry behavior and interval for provider throttling (429) open in the real TUI |
-| `/rewind`, `/edit`, `/rename`, `/history`, `/add-dir`, `/feedback`, `/statusline`, `/theme` | TUI | ACP has no equivalent |
+| `/rewind`, `/edit`, `/rename`, `/history`, `/add-dir`, `/statusline`, `/theme` | TUI | ACP has no equivalent |
+| `/feedback` | Native | Prompt input box sends `alran feedback <message>` to the CLI, no terminal opened |
 
 Skills appear as slash commands, as in the TUI. Built-in names take priority over Skills with the same name.
 

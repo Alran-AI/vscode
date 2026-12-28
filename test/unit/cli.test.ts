@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { cliFailureMessage, type CliContext, type CliResult, pluginSelector, plugins, providers, runCli } from '../../src/core/cli';
+import { cliFailureMessage, type CliContext, type CliResult, feedback, pluginSelector, plugins, providers, runCli } from '../../src/core/cli';
 
 const script = path.resolve(__dirname, '..', 'fixtures', 'stubborn-cli.cjs');
 const context = (mode: string): CliContext => ({
@@ -60,6 +60,12 @@ describe('--json shape drift', () => {
     expect(pluginSelector({ name: 'demo' })).toBe('demo');
     expect(pluginSelector({ name: 'demo', marketplaceName: 'ottili' })).toBe('demo@ottili');
     expect(pluginSelector({ id: 'plug@in', name: 'plug' })).toBe('plug@in');
+  });
+});
+
+describe('cli.feedback', () => {
+  it('runs the CLI with the feedback message and succeeds on exit 0', async () => {
+    await expect(feedback.send(context('ok'), 'Great tool!')).resolves.toBe('ok\n');
   });
 });
 

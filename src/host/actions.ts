@@ -6,7 +6,7 @@ import * as vscode from 'vscode';
 import { errorMessage } from '../acp/agent';
 import { AlranCliNotFoundError } from '../acp/binary';
 import { formatModelPrice, modelKeyFromConfigValue } from '../core/account';
-import { AlranCliError } from '../core/cli';
+import { AlranCliError, runChecked } from '../core/cli';
 import { AuthRequiredError } from '../core/manager';
 import type { SessionController } from '../core/session';
 import { parseGoalArgs } from '../shared/commands';
@@ -651,6 +651,16 @@ export class AlranActions {
       language: 'markdown',
     });
     await vscode.window.showTextDocument(document, { preview: false });
+  }
+
+  /** Sends product feedback headlessly via `alran feedback <message>`, no terminal. */
+  async feedback(message: string): Promise<void> {
+    if (!message?.trim()) {
+      this.notify('Usage: /feedback <message>', 'warning');
+      return;
+    }
+    await runChecked(await this.runtime.cliContext(), ['feedback', message.trim()]);
+    this.notify('Feedback sent — thanks!');
   }
 
   // TUI and account ---------------------------------------------------------

@@ -121,6 +121,13 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
     'alran.copyLastResponse': () => actions.copyLastResponse(),
     'alran.session.history': async (limit?: number) => actions.showHistory(limit),
     'alran.session.rename': async (title?: string) => actions.rename(title ?? ''),
+    'alran.feedback': async () => {
+      const message = await vscode.window.showInputBox({
+        prompt: 'Enter your feedback',
+        placeHolder: 'What would you like to tell us?',
+      });
+      if (message !== undefined) await actions.feedback(message);
+    },
 
     // Controls
     'alran.pickModel': (sessionId?: string) => {

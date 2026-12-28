@@ -88,6 +88,7 @@
   "command.telemetryPreview": "Telemetrie-Daten ansehen",
   "command.showLogs": "Protokolle anzeigen",
   "command.mascot": "Maskottchen besuchen",
+  "command.feedback": "Produkt-Feedback senden…",
   "command.loginOptions": "Anmelden… (Browser, Code, API-Schlüssel, eigener Anbieter)",
   "command.loginWithDeviceCode": "Mit einem Code anmelden",
   "command.loginWithApiKey": "Mit einem Ottili-API-Schlüssel anmelden…",
