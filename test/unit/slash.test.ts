@@ -112,7 +112,9 @@ describe('native editor slash commands', () => {
 
   it('keeps /ci init in the TUI', async () => {
     const notices: Array<{ level: string; message: string }> = [];
+    const openTui = vi.fn(async (_command: string) => undefined);
     const actions = {
+      openTui,
       active: { pushNotice: (level: string, message: string) => notices.push({ level, message }) },
       guarded: async (operation: () => Promise<void>) => operation(),
     } as never;
@@ -128,11 +130,7 @@ describe('native editor slash commands', () => {
 
     await router.dispatch({ name: 'ci', args: 'init' } as never);
 
-    expect(notices).toEqual([
-      {
-        level: 'info',
-        message: '`/ci init` is an interactive setup flow. Use “Alran: Open Session in TUI” or run `alran ci init` in the terminal.',
-      },
-    ]);
+    expect(openTui).toHaveBeenCalledWith('/ci init');
+    expect(notices).toEqual([]);
   });
 });
