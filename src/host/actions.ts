@@ -624,6 +624,48 @@ export class AlranActions {
     session.pushNotice('info', `Session renamed to “${session.meta.title}”.`);
   }
 
+  /**
+   * Chooses or sets the answer style appended to the system prompt, without opening the TUI.
+   * `text` is either `default`, `concise`, `explanatory` or free custom text (from a slash command).
+   */
+  async pickOutputStyle(text?: string): Promise<void> {
+    const config = vscode.workspace.getConfiguration('alran');
+    const apply = async (style: string, custom?: string) => {
+      await config.update('outputStyle', style, vscode.ConfigurationTarget.Global);
+      if (style === 'custom' && custom !== undefined) {
+        await config.update('outputStyleCustom', custom.trim(), vscode.ConfigurationTarget.Global);
+      }
+      this.notify(`Answer style set to “${style}”.`);
+    };
+    const named = ['default', 'concise', 'explanatory'];
+    if (text) {
+      await apply(named.includes(text) ? text : 'custom', named.includes(text) ? undefined : text);
+      return;
+    }
+    const styles = [
+      { label: 'Default', description: "The CLI's default answer style", value: 'default' },
+      { label: 'Concise', description: 'Append “Be concise.” to the system prompt', value: 'concise' },
+      { label: 'Explanatory', description: 'Append “Be explanatory and thorough.” to the system prompt', value: 'explanatory' },
+      { label: 'Custom', description: 'Use your own answer style text', value: 'custom' },
+    ];
+    const picked = await vscode.window.showQuickPick(styles, {
+      title: 'Choose Answer Style',
+      placeHolder: 'Pick the answer style appended to the system prompt',
+    });
+    if (!picked) return;
+    if (picked.value === 'custom') {
+      const custom = await vscode.window.showInputBox({
+        prompt: 'Custom answer style text',
+        placeHolder: 'for example: answer in short paragraphs',
+        value: config.get<string>('outputStyleCustom', ''),
+      });
+      if (custom === undefined) return;
+      await apply('custom', custom);
+      return;
+    }
+    await apply(picked.value);
+  }
+
   /** Shows the recent session history (restorable turns) in a scratch editor. */
   async showHistory(limit?: number): Promise<void> {
     const session = this.active;

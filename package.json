@@ -232,6 +232,12 @@
         "icon": "$(hubot)"
       },
       {
+        "command": "alran.outputStyle",
+        "title": "%command.outputStyle%",
+        "category": "Alran",
+        "icon": "$(edit)"
+      },
+      {
         "command": "alran.pickEffort",
         "title": "%command.pickEffort%",
         "category": "Alran",
@@ -917,6 +923,28 @@
           "type": "string",
           "default": "",
           "markdownDescription": "File added after the identity prompt (`--append-system-prompt-file`)."
+        },
+        "alran.outputStyle": {
+          "type": "string",
+          "enum": [
+            "default",
+            "concise",
+            "explanatory",
+            "custom"
+          ],
+          "enumDescriptions": [
+            "The CLI's default answer style.",
+            "Append a short, concise answer style to the system prompt.",
+            "Append an explanatory, thorough answer style to the system prompt.",
+            "Use the custom text in `alran.outputStyleCustom`."
+          ],
+          "default": "default",
+          "markdownDescription": "The answer style appended to the system prompt (`default | concise | explanatory | <custom text>`). Choose it with **Alran: Choose Answer Style…** or `/output-style`. Takes effect for new sessions after reloading the agent."
+        },
+        "alran.outputStyleCustom": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Custom answer style text appended to the system prompt, used when `alran.outputStyle` is `custom`."
         },
         "alran.mcpServers": {
           "type": "array",

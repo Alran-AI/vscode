@@ -198,16 +198,38 @@ export class AlranRuntime implements vscode.Disposable {
 
   systemPromptArgs(): string[] {
     const config = this.configuration;
+    const args: string[] = [];
     const pairs: ReadonlyArray<readonly [string, string]> = [
       ['--system-prompt', 'systemPrompt'],
       ['--system-prompt-file', 'systemPromptFile'],
       ['--append-system-prompt', 'appendSystemPrompt'],
       ['--append-system-prompt-file', 'appendSystemPromptFile'],
     ];
-    return pairs.flatMap(([flag, key]) => {
+    for (const [flag, key] of pairs) {
       const value = config.get<string>(key, '').trim();
-      return value ? [flag, value] : [];
-    });
+      if (value) args.push(flag, value);
+    }
+    const style = this.outputStyleAppendText();
+    if (style) args.push('--append-system-prompt', style);
+    return args;
+  }
+
+  /** The answer style the user chose, rendered as text appended to the system prompt. */
+  private outputStyleAppendText(): string | undefined {
+    const config = this.configuration;
+    const style = config.get<'default' | 'concise' | 'explanatory' | 'custom'>('outputStyle', 'default');
+    switch (style) {
+      case 'concise':
+        return 'Be concise.';
+      case 'explanatory':
+        return 'Be explanatory and thorough.';
+      case 'custom': {
+        const text = config.get<string>('outputStyleCustom', '').trim();
+        return text || undefined;
+      }
+      default:
+        return undefined;
+    }
   }
 
   mcpServers(): acp.McpServer[] {

@@ -41,7 +41,7 @@ export const CLIENT_COMMANDS: readonly CommandView[] = [
   { name: 'suggestions', description: 'Next-message suggestions (TUI only)', hint: '[on | off]', source: 'client' },
   { name: 'statusline', description: 'Configure the TUI status line (opens the TUI)', source: 'client' },
   { name: 'theme', description: 'Choose the TUI color theme (opens the TUI)', source: 'client' },
-  { name: 'output-style', description: 'Choose the answer style appended to the system prompt (opens the TUI)', hint: '[default | concise | explanatory | <style text>]', source: 'client' },
+  { name: 'output-style', description: 'Choose the answer style appended to the system prompt (native editor setting)', hint: '[default | concise | explanatory | <style text>]', source: 'client' },
   { name: 'ratelimit', description: 'Choose retry behavior or a fixed retry interval for provider throttling (opens the TUI)', hint: '[default|none|once|infinite] [interval, e.g. 500ms]', source: 'client' },
   { name: 'hotkeys', description: 'Open keyboard shortcuts', source: 'client' },
   { name: 'reload', description: 'Restart the agent and reload configuration (new chats load new Plugins and Skills)', source: 'client' },

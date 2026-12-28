@@ -114,3 +114,50 @@ describe('AlranRuntime CLI resolution cache', () => {
     runtime.dispose();
   });
 });
+
+describe('AlranRuntime system prompt arguments', () => {
+  beforeEach(() => {
+    settings.clear();
+  });
+
+  function appendArgs(runtime: AlranRuntime): string[] {
+    return runtime.systemPromptArgs();
+  }
+
+  it('appends no style text when outputStyle is default', () => {
+    settings.set('outputStyle', 'default');
+    const runtime = new AlranRuntime(createContext() as never);
+    expect(appendArgs(runtime)).toHaveLength(0);
+    runtime.dispose();
+  });
+
+  it('appends “Be concise.” for concise', () => {
+    settings.set('outputStyle', 'concise');
+    const runtime = new AlranRuntime(createContext() as never);
+    expect(appendArgs(runtime)).toEqual(['--append-system-prompt', 'Be concise.']);
+    runtime.dispose();
+  });
+
+  it('appends “Be explanatory and thorough.” for explanatory', () => {
+    settings.set('outputStyle', 'explanatory');
+    const runtime = new AlranRuntime(createContext() as never);
+    expect(appendArgs(runtime)).toEqual(['--append-system-prompt', 'Be explanatory and thorough.']);
+    runtime.dispose();
+  });
+
+  it('appends the custom text for custom', () => {
+    settings.set('outputStyle', 'custom');
+    settings.set('outputStyleCustom', 'answer in short paragraphs');
+    const runtime = new AlranRuntime(createContext() as never);
+    expect(appendArgs(runtime)).toEqual(['--append-system-prompt', 'answer in short paragraphs']);
+    runtime.dispose();
+  });
+
+  it('ignores empty custom text', () => {
+    settings.set('outputStyle', 'custom');
+    settings.set('outputStyleCustom', '   ');
+    const runtime = new AlranRuntime(createContext() as never);
+    expect(appendArgs(runtime)).toHaveLength(0);
+    runtime.dispose();
+  });
+});

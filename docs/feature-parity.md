@@ -48,7 +48,7 @@ The agent is always the Alran Code runtime (`alran acp`). This page records how 
 | `/changelog` | Native, TUI | Opens the packaged changelog, or the TUI panel |
 | `/quit`, `/exit` | Native | Closes the Session tab |
 | `/suggestions` | Not applicable | Alran does not generate prompt suggestions for ACP clients |
-| `/output-style` | TUI | The answer style appended to the system prompt opens in the real TUI |
+| `/output-style` | Native | The answer style appended to the system prompt; choose it with `alran.outputStyle`, `/output-style`, or the **Alran: Choose Answer Style…** command |
 | `/ratelimit` | TUI | Retry behavior and interval for provider throttling (429) open in the real TUI |
 | `/rewind`, `/edit`, `/rename`, `/history`, `/add-dir`, `/feedback`, `/statusline`, `/theme` | TUI | ACP has no equivalent |
 
