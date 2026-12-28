@@ -19,8 +19,12 @@ describe('mergeText', () => {
     expect(mergeText(base, changed, changed)).toBe(changed);
   });
 
-  it('refuses to guess when both changed the same or neighbouring lines', () => {
+  it('merges edits on different lines even when they are neighbours', () => {
+    // Line 2 and line 3 are different lines: both changes apply.
+    expect(mergeText(base, 'one\nmine\nthree\nfour\nfive\n', 'one\ntwo\ntheirs\nfour\nfive\n')).toBe('one\nmine\ntheirs\nfour\nfive\n');
+  });
+
+  it('refuses to guess when both changed the same line', () => {
     expect(mergeText(base, 'one\nmine\nthree\nfour\nfive\n', 'one\ntheirs\nthree\nfour\nfive\n')).toBeUndefined();
-    expect(mergeText(base, 'one\nmine\nthree\nfour\nfive\n', 'one\ntwo\ntheirs\nfour\nfive\n')).toBeUndefined();
   });
 });

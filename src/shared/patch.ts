@@ -219,14 +219,14 @@ const sameEdit = (a: Edit, b: Edit) => a.start === b.start && a.end === b.end &&
 
 /**
  * Applies both the changes from `base` to `ours` and from `base` to `theirs`, line by line.
- * `undefined` when the two touch the same or neighbouring lines in different ways: nothing is
- * guessed then.
+ * `undefined` when the two touch the same lines in different ways: nothing is guessed then.
+ * Edits that merely abut (one ends where the other begins) are different lines and can merge.
  */
 export function mergeText(base: string, ours: string, theirs: string): string | undefined {
   const edits = editsFrom(base, ours);
   for (const edit of editsFrom(base, theirs)) {
     if (edits.some((other) => sameEdit(other, edit))) continue;
-    if (edits.some((other) => other.start <= edit.end && edit.start <= other.end)) return undefined;
+    if (edits.some((other) => other.start < edit.end && edit.start < other.end)) return undefined;
     edits.push(edit);
   }
   const lines = base.split('\n');
