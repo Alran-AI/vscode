@@ -226,7 +226,10 @@ export function mergeText(base: string, ours: string, theirs: string): string | 
   const edits = editsFrom(base, ours);
   for (const edit of editsFrom(base, theirs)) {
     if (edits.some((other) => sameEdit(other, edit))) continue;
-    if (edits.some((other) => other.start < edit.end && edit.start < other.end)) return undefined;
+    if (edits.some((other) =>
+      (other.start < edit.end && edit.start < other.end)
+      || (other.start === other.end && edit.start === edit.end && other.start === edit.start)
+    )) return undefined;
     edits.push(edit);
   }
   const lines = base.split('\n');
