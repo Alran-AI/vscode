@@ -273,6 +273,11 @@ export class AlranActions {
     await this.runtime.manager.stopAgentSession(sessionId);
   }
 
+  /** Stops the sub-agents of every open session, not only the active one. */
+  async stopAllAgents(): Promise<void> {
+    await this.runtime.manager.stopAllAgentSessions();
+  }
+
   async cancel(): Promise<void> {
     await this.active?.cancel();
   }
