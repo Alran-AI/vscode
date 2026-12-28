@@ -6,6 +6,10 @@
 
 - **Restore changes since a turn**: the command palette (`alran.session.restoreTurn`) and the Changes page toolbar now take the files Alran edited back to how they stood when one of your messages started; your own edits and the conversation stay untouched.
 
+### Changed
+
+- “Alran: Run a TUI Command…” now offers every command that opens the session in the TUI (`/add-dir`, `/ci`, `/edit`, `/feedback`, `/link`, `/output-style`, `/ratelimit`, `/rewind`, `/statusline`, `/theme`) instead of a fixed outdated subset, and stays in step with the slash router as commands change.
+
 ### Fixed
 
 - Opening the chat (Ctrl+Alt+A / Cmd+Alt+A) now works from a fresh window: previously it ran an undeclared `alran.chat.focus` command that did nothing until a chat surface already existed. It now reveals the Alran activity-bar view, which opens the sidebar.

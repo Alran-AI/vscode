@@ -56,6 +56,24 @@ export const CLIENT_COMMANDS: readonly CommandView[] = [
   { name: 'exit', description: 'Close this session tab (alias of /quit)', source: 'client' },
 ];
 
+/**
+ * Client commands whose slash handler opens the current Session in the real TUI
+ * (the `tui(` handlers in src/host/slash.ts). The editor's "Alran: Run a TUI
+ * Command…" command offers exactly these, so the quick pick stays in step with
+ * the slash router instead of listing a hardcoded, outdated subset.
+ */
+export const TUI_COMMANDS: readonly string[] = [
+  'add-dir',
+  'ci',
+  'edit',
+  'link',
+  'output-style',
+  'ratelimit',
+  'rewind',
+  'statusline',
+  'theme',
+].sort();
+
 /** Commands the agent answers itself must keep working through ACP. */
 export const AGENT_HANDLED_COMMANDS: ReadonlySet<string> = new Set([
   'help',
