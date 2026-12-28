@@ -6,6 +6,7 @@ import * as vscode from 'vscode';
 import { errorMessage } from '../acp/agent';
 import { AlranCliNotFoundError } from '../acp/binary';
 import { formatModelPrice, modelKeyFromConfigValue } from '../core/account';
+import * as cli from '../core/cli';
 import { AlranCliError, runChecked } from '../core/cli';
 import { AuthRequiredError } from '../core/manager';
 import type { SessionController } from '../core/session';
@@ -768,6 +769,37 @@ export class AlranActions {
         await this.account.refresh();
       });
     });
+  }
+
+  // CI Fixer ----------------------------------------------------------------
+  async ciStatus(): Promise<void> {
+    const output = await cli.ci.status(await this.runtime.cliContext());
+    this.runtime.output.info(output);
+    this.runtime.output.show();
+    this.notify(output.trim() || 'CI Fixer: no output.');
+  }
+
+  async ciDoctor(): Promise<void> {
+    const output = await cli.ci.doctor(await this.runtime.cliContext());
+    this.runtime.output.info(output);
+    this.runtime.output.show();
+    this.notify(output.trim() || 'CI Fixer doctor: no output.');
+  }
+
+  async ciDisable(): Promise<void> {
+    const turnOff = 'Turn Off';
+    const confirmed = await vscode.window.showWarningMessage(
+      'Turn off the CI Fixer for this repository? It will stop monitoring CI runs and remove its workflow.',
+      { modal: true },
+      turnOff,
+    );
+    if (confirmed !== turnOff) {
+      return;
+    }
+    const output = await cli.ci.disable(await this.runtime.cliContext());
+    this.runtime.output.info(output);
+    this.runtime.output.show();
+    this.notify(output.trim() || 'CI Fixer turned off.');
   }
 
   async mascot(): Promise<void> {

@@ -450,6 +450,15 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
       runtime.output.info(await cli.telemetry.preview(await runtime.cliContext()));
       runtime.output.show();
     },
+    'alran.ciStatus': async () => {
+      await actions.ciStatus();
+    },
+    'alran.ciDoctor': async () => {
+      await actions.ciDoctor();
+    },
+    'alran.ciDisable': async () => {
+      await actions.ciDisable();
+    },
     'alran.showLogs': () => runtime.output.show(),
     'alran.mascot': () => actions.mascot(),
   };
