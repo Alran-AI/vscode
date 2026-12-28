@@ -337,6 +337,8 @@ export class SessionManager {
    * not take the others down with it.
    */
   async stopAllAgentSessions(): Promise<void> {
+    const agent = this.agent;
+    if (!agent?.running) throw new Error('Alran is not connected; cannot stop these sub-agents.');
     await Promise.all(
       [...this.sessions.values()].map((session) =>
         session.meta.delegation.length > 0

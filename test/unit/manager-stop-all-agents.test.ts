@@ -124,4 +124,22 @@ describe('SessionManager.stopAllAgentSessions', () => {
 
     expect(agent.stopDelegation).not.toHaveBeenCalled();
   });
+
+  it('throws when the agent is not connected instead of silently stopping nothing', async () => {
+    const delegation = new Map<string, DelegationSnapshot>();
+    delegation.set('s1', delegationOf('s1', { sessionId: 'sub-1', agentName: 'Builder', status: 'running', task: 'build' }));
+    const { manager, agent } = createManager(delegation);
+    await manager.connect();
+    await manager.openSession('s1', '/workspace');
+    // The person's Alran process went away while sessions stayed open.
+    (agent as { running: boolean }).running = false;
+
+    await expect(manager.stopAllAgentSessions()).rejects.toThrow(
+      'Alran is not connected; cannot stop these sub-agents.',
+    );
+
+    // No session was touched: a disconnected agent has nothing to stop, and
+    // the person gets the same feedback as stopping a single sub-agent.
+    expect(agent.stopDelegation).not.toHaveBeenCalled();
+  });
 });
