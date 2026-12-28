@@ -226,6 +226,12 @@
         "icon": "$(edit)"
       },
       {
+        "command": "alran.feedback",
+        "title": "%command.feedback%",
+        "category": "Alran",
+        "icon": "$(comment)"
+      },
+      {
         "command": "alran.session.restoreTurn",
         "title": "%command.session.restoreTurn%",
         "category": "Alran",
