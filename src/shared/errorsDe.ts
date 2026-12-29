@@ -20,7 +20,10 @@ export const GERMAN_FAILURES: Readonly<Record<FailureView['code'], Text>> = {
     'Dieses Modell braucht gekauftes Guthaben',
     'Das Startguthaben gilt für Ottili Werk. Zu Werk wechseln oder Guthaben für Claude aufladen.',
   ],
-  providerCredit: (provider) => [`${provider} meldet, dass das Konto kein Guthaben mehr hat`],
+  providerCredit: (provider) => [
+    `${provider} meldet, dass das Konto kein Guthaben mehr hat`,
+    'Guthaben für diesen Anbieter aufladen oder ein anderes Modell wählen.',
+  ],
   ottiliCredit: () => ['Das Ottili-Guthaben ist aufgebraucht', 'Guthaben aufladen oder die Ausgaben dieses Monats ansehen.'],
   providerAuth: (provider) => [`${provider} hat den API-Schlüssel abgelehnt`, 'Schlüssel und Adresse des Anbieters prüfen, dann erneut senden.'],
   sessionEnded: () => ['Die Ottili-Anmeldung ist abgelaufen', 'Zum Fortfahren erneut anmelden. Die Nachricht bleibt erhalten.'],
@@ -46,8 +49,14 @@ export const GERMAN_FAILURES: Readonly<Record<FailureView['code'], Text>> = {
     provider ? `${provider} ist vorübergehend nicht verfügbar` : 'Das Modell ist vorübergehend nicht verfügbar',
     'Gleich noch einmal versuchen.',
   ],
-  invalidRequest: (provider) => [provider ? `${provider} hat die Anfrage abgelehnt` : 'Das Modell hat die Anfrage abgelehnt'],
-  unknown: () => ['Die Antwort ist fehlgeschlagen'],
+  invalidRequest: (provider) => [
+    provider ? `${provider} hat die Anfrage abgelehnt` : 'Das Modell hat die Anfrage abgelehnt',
+    'Die Anfrage war ungültig. Versuchen Sie es mit einem anderen Modell oder kürzerem Text.',
+  ],
+  unknown: () => [
+    'Die Antwort ist fehlgeschlagen',
+    'Alran konnte die Antwort nicht verarbeiten. Versuchen Sie es erneut, oder zeigen Sie die Protokolle an.',
+  ],
 };
 
 /** The title and explanation of a failure in German; the raw reason stays under the details. */
