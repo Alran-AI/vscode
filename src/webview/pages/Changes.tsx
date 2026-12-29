@@ -109,6 +109,11 @@ export function ChangesPage({ view }: { readonly view: ChangesView | undefined }
             ))}
           </ul>
           <footer class="a-page-foot">
+            {view.turns.length > 0 ? (
+              <button class="a-button" onClick={() => post({ type: 'command', command: 'alran.session.restoreTurn' })}>
+                {t('changes.restoreTurn')}
+              </button>
+            ) : null}
             {files.some((file) => file.canUndo) ? (
               <button class="a-button" onClick={() => change('undoAll')}>
                 {t('changes.undoAll')}

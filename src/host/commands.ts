@@ -437,7 +437,10 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
     'alran.openTui': () => actions.openTui(),
     'alran.tuiCommand': async () => {
       const picked = await vscode.window.showQuickPick(
-        TUI_COMMANDS.map((name) => ({ label: `/${name}` })),
+        TUI_COMMANDS.map(({ name, args, description }) => ({
+          label: `/${name}${args ? ` ${args}` : ''}`,
+          description,
+        })),
         { placeHolder: 'Open this Session in the TUI with…' },
       );
       if (picked) await actions.openTui(picked.label);

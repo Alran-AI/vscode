@@ -57,22 +57,21 @@ export const CLIENT_COMMANDS: readonly CommandView[] = [
 ];
 
 /**
- * Client commands whose slash handler opens the current Session in the real TUI
- * (the `tui(` handlers in src/host/slash.ts). The editor's "Alran: Run a TUI
- * Command…" command offers exactly these, so the quick pick stays in step with
- * the slash router instead of listing a hardcoded, outdated subset.
+ * Commands whose slash handler reopens the current Session in the terminal TUI.
+ * Keep names in sync with the `tui()` handlers in src/host/slash.ts; /ci is
+ * listed with its required `init` argument because the other /ci actions are native.
  */
-export const TUI_COMMANDS: readonly string[] = [
-  'add-dir',
-  'ci',
-  'edit',
-  'link',
-  'output-style',
-  'ratelimit',
-  'rewind',
-  'statusline',
-  'theme',
-].sort();
+export const TUI_COMMANDS = [
+  { name: 'add-dir', description: 'Add a directory to the current session' },
+  { name: 'ci', args: 'init', description: 'Initialize the CI Fixer in the TUI' },
+  { name: 'edit', description: 'Edit a file from this session in the TUI' },
+  { name: 'link', description: 'Manage links between Alran sessions' },
+  { name: 'output-style', description: 'Choose the answer style' },
+  { name: 'ratelimit', description: 'Set retry behavior for provider throttling' },
+  { name: 'rewind', description: 'Rewind this session' },
+  { name: 'statusline', description: 'Configure the TUI status line' },
+  { name: 'theme', description: 'Choose the TUI color theme' },
+] as const;
 
 /** Commands the agent answers itself must keep working through ACP. */
 export const AGENT_HANDLED_COMMANDS: ReadonlySet<string> = new Set([

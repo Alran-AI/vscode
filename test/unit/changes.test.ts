@@ -111,6 +111,15 @@ describe('ChangeTracker', () => {
     expect(readFileSync(file, 'utf8')).toBe('a\nb\nc\nd\nE\n');
   });
 
+  it('reverts Alran’s edit while keeping the person’s edit on the neighbouring line', async () => {
+    await edited('a\nb\nc\nd\ne\n', 'a\nB\nc\nd\ne\n');
+    // The person edits the line right next to Alran’s change: different lines, must merge.
+    writeFileSync(file, 'a\nB\nmine\nd\ne\n');
+    expect(await tracker.revert(file)).toBe('reverted');
+    expect(readFileSync(file, 'utf8')).toBe('a\nb\nmine\nd\ne\n');
+    expect(tracker.list()).toEqual([]);
+  });
+
   it('writes nothing when both changed the same lines, unless told to overwrite', async () => {
     await edited('a\nb\n', 'alran\nb\n');
     writeFileSync(file, 'mine\nb\n');

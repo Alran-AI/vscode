@@ -84,15 +84,18 @@ describe('TUI parity', () => {
     expect(snapshot).toEqual(readTuiCommands());
   });
 
-  it('every slash command that opens the TUI is listed in TUI_COMMANDS', () => {
+  it('every slash command that reopens the TUI is listed with its argument contract', () => {
     const slash = read('src/host/slash.ts');
-    const handledByTui = [...slash.matchAll(/tui\('([a-z][a-z-]*)'\)/gu)].map((match) => match[1]).sort();
-    expect(handledByTui).toEqual([...TUI_COMMANDS].sort());
+    const handledByTui = [...slash.matchAll(/tui\\('([a-z][a-z-]*)'\\)/gu)]
+      .map((match) => match[1] ?? '')
+      .sort();
+    expect(TUI_COMMANDS.map(({ name }) => name).sort()).toEqual(handledByTui);
+    expect(TUI_COMMANDS.find(({ name }) => name === 'ci')).toMatchObject({ args: 'init' });
   });
 
-  it('the "Run a TUI Command…" quick pick builds its list from TUI_COMMANDS', () => {
+  it('the TUI command quick pick is built from the described shared list', () => {
     const source = read('src/host/commands.ts');
-    expect(source).toContain('TUI_COMMANDS.map((name) => ({ label: `/${name}` }))');
+    expect(source).toContain('TUI_COMMANDS.map(({ name, args, description })');
   });
 
   it('every client command has a handler', () => {
