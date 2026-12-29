@@ -86,7 +86,7 @@ describe('TUI parity', () => {
 
   it('every slash command that reopens the TUI is listed with its argument contract', () => {
     const slash = read('src/host/slash.ts');
-    const handledByTui = [...slash.matchAll(/tui\\('([a-z][a-z-]*)'\\)/gu)]
+    const handledByTui = [...slash.matchAll(/tui\('([a-z][a-z-]*)'\)/gu)]
       .map((match) => match[1] ?? '')
       .sort();
     expect(TUI_COMMANDS.map(({ name }) => name).sort()).toEqual(handledByTui);
