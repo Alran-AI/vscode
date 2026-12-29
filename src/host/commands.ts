@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import * as cli from '../core/cli';
+import { TUI_COMMANDS } from '../shared/commands';
 import { itemFromPluginInfo, itemFromSelector } from '../core/store';
 import { describeFailure } from '../shared/errors';
 import type { ComposerAttachment } from '../shared/types';
@@ -436,16 +437,10 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
     'alran.openTui': () => actions.openTui(),
     'alran.tuiCommand': async () => {
       const picked = await vscode.window.showQuickPick(
-        [
-          { label: '/feedback', description: 'Review and submit redacted product feedback' },
-          { label: '/history', description: 'Browse session history' },
-          { label: '/output-style', description: 'Choose the answer style' },
-          { label: '/ratelimit', description: 'Set retry behavior for provider throttling' },
-          { label: '/rename', description: 'Rename this session' },
-          { label: '/rewind', description: 'Rewind this session' },
-          { label: '/statusline', description: 'Configure the TUI status line' },
-          { label: '/theme', description: 'Choose the TUI color theme' },
-        ],
+        TUI_COMMANDS.map(({ name, args, description }) => ({
+          label: `/${name}${args ? ` ${args}` : ''}`,
+          description,
+        })),
         { placeHolder: 'Open this Session in the TUI with…' },
       );
       if (picked) await actions.openTui(picked.label);

@@ -56,6 +56,29 @@ export const CLIENT_COMMANDS: readonly CommandView[] = [
   { name: 'exit', description: 'Close this session tab (alias of /quit)', source: 'client' },
 ];
 
+/**
+ * Commands whose slash handler reopens the current Session in the terminal TUI.
+ * Keep names in sync with the `tui()` handlers in src/host/slash.ts; /ci is
+ * listed with its required `init` argument because the other /ci actions are native.
+ */
+export interface TuiCommandChoice {
+  readonly name: string;
+  readonly args?: string;
+  readonly description: string;
+}
+
+export const TUI_COMMANDS: readonly TuiCommandChoice[] = [
+  { name: 'add-dir', description: 'Add a directory to the current session' },
+  { name: 'ci', args: 'init', description: 'Initialize the CI Fixer in the TUI' },
+  { name: 'edit', description: 'Edit a file from this session in the TUI' },
+  { name: 'link', description: 'Manage links between Alran sessions' },
+  { name: 'output-style', description: 'Choose the answer style' },
+  { name: 'ratelimit', description: 'Set retry behavior for provider throttling' },
+  { name: 'rewind', description: 'Rewind this session' },
+  { name: 'statusline', description: 'Configure the TUI status line' },
+  { name: 'theme', description: 'Choose the TUI color theme' },
+];
+
 /** Commands the agent answers itself must keep working through ACP. */
 export const AGENT_HANDLED_COMMANDS: ReadonlySet<string> = new Set([
   'help',

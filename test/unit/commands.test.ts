@@ -10,6 +10,7 @@ import {
   parseGoalArgs,
   parseSlash,
   parseTokenCount,
+  TUI_COMMANDS,
 } from '../../src/shared/commands';
 import { toPromptBlocks, toQuestionFields, flattenForSteer } from '../../src/core/session';
 import { parseMcpList } from '../../src/host/parseMcp';
@@ -81,6 +82,20 @@ describe('TUI parity', () => {
     }
     const snapshot = JSON.parse(read('test/fixtures/tui-commands.json')) as Record<string, unknown>;
     expect(snapshot).toEqual(readTuiCommands());
+  });
+
+  it('every slash command that reopens the TUI is listed with its argument contract', () => {
+    const slash = read('src/host/slash.ts');
+    const handledByTui = [...slash.matchAll(/tui\('([a-z][a-z-]*)'\)/gu)]
+      .map((match) => match[1] ?? '')
+      .sort();
+    expect(TUI_COMMANDS.map(({ name }) => name).sort()).toEqual(handledByTui);
+    expect(TUI_COMMANDS.find(({ name }) => name === 'ci')).toMatchObject({ args: 'init' });
+  });
+
+  it('the TUI command quick pick is built from the described shared list', () => {
+    const source = read('src/host/commands.ts');
+    expect(source).toContain('TUI_COMMANDS.map(({ name, args, description })');
   });
 
   it('every client command has a handler', () => {
