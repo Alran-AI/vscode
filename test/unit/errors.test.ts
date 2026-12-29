@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeFailure, describeStartupFailure, stripFailurePrefixes } from '../../src/shared/errors';
+import { describeFailure, describeStartupFailure, stripFailurePrefixes, type FailureView } from '../../src/shared/errors';
 import { germanFailure } from '../../src/shared/errorsDe';
 
 const byok = (detail: string) =>
@@ -115,5 +115,51 @@ describe('German failure texts', () => {
     expect(view.code).toBe('rateLimit');
     expect(germanFailure(view).title).toBe('Gerade zu viele Anfragen');
     expect(germanFailure(describeFailure('something odd')).title).toBe('Die Antwort ist fehlgeschlagen');
+  });
+
+  it('gives every situation a German detail instead of leaving it in English', () => {
+    const codes: FailureView['code'][] = [
+      'anthropicBilling',
+      'anthropicKeyRejected',
+      'anthropicKeyMissing',
+      'purchasedCredit',
+      'providerCredit',
+      'ottiliCredit',
+      'providerAuth',
+      'sessionEnded',
+      'accessDenied',
+      'rateLimit',
+      'contextLimit',
+      'outputLimit',
+      'safety',
+      'network',
+      'unavailable',
+      'invalidRequest',
+      'unknown',
+    ];
+    for (const code of codes) {
+      const view = describeFailure(`Internal error: Alran Code Runtime failed: something odd for ${code}`);
+      const german = germanFailure(view);
+      expect(german.title, code).not.toBe(view.title);
+      expect(german.detail, code).toBeTruthy();
+    }
+  });
+
+  it('gives provider out of credit a German explanation', () => {
+    const view = describeFailure(byok('402 insufficient balance'));
+    expect(view.code).toBe('providerCredit');
+    expect(germanFailure(view).detail).toContain('Guthaben');
+  });
+
+  it('gives an invalid request a German explanation', () => {
+    const view = describeFailure(byok('400 bad request'));
+    expect(view.code).toBe('invalidRequest');
+    expect(germanFailure(view).detail).toContain('ungültig');
+  });
+
+  it('gives an unknown failure a German explanation', () => {
+    const view = describeFailure('Internal error: Alran Code Runtime failed: something odd');
+    expect(view.code).toBe('unknown');
+    expect(germanFailure(view).detail).toContain('Protokolle');
   });
 });
