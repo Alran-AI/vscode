@@ -1,4 +1,5 @@
-import { readFile, realpath } from 'node:fs/promises';
+import { mkdirSync } from 'node:fs';
+import { readFile, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import * as vscode from 'vscode';
@@ -851,10 +852,23 @@ export class AlranActions {
   async openConfigFile(): Promise<void> {
     const uri = vscode.Uri.file(path.join(this.dataDir(), 'config.yaml'));
     try {
-      await vscode.window.showTextDocument(uri);
+      await vscode.workspace.fs.stat(uri);
     } catch {
-      void vscode.window.showWarningMessage(`Could not open ${uri.fsPath}. Start Alran once to create it.`);
+      // config.yaml does not exist yet: create it with a header comment so the
+      // person sees what Alran reads from it rather than an empty file.
+      try {
+        mkdirSync(path.dirname(uri.fsPath), { recursive: true });
+        await writeFile(
+          uri.fsPath,
+          '# Alran Code configuration\n# Edit by hand or use the Alran settings UI.\n',
+          'utf8',
+        );
+      } catch {
+        void vscode.window.showWarningMessage(`Could not create ${uri.fsPath}.`);
+        return;
+      }
     }
+    await vscode.window.showTextDocument(uri);
   }
 
   async openSettings(): Promise<void> {
