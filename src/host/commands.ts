@@ -436,6 +436,15 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
     'alran.openSettings': () => actions.openSettings(),
     'alran.openTui': () => actions.openTui(),
     'alran.tuiCommand': async () => {
+      if (!actions.active) {
+        const start = 'New Session';
+        const choice = await vscode.window.showInformationMessage(
+          'No Alran session is open. Start one first, then run a TUI command.',
+          start,
+        );
+        if (choice !== start) return;
+        await actions.newSession();
+      }
       const picked = await vscode.window.showQuickPick(
         TUI_COMMANDS.map(({ name, args, description }) => ({
           label: `/${name}${args ? ` ${args}` : ''}`,
