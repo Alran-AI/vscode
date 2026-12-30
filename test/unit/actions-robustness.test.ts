@@ -42,12 +42,23 @@ function fakeSession(modes: readonly Mode[] = []) {
     modes: [...modes],
     currentModeId: modes[0]?.id,
     pendingModeId: undefined as string | undefined,
+    title: undefined as string | undefined,
     cwd: '/tmp/workspace',
   };
   const setMode = vi.fn(async (modeId: string) => {
     meta.currentModeId = modeId;
   });
-  return { id: 'session-1', busy: false, meta, model: { items: [] }, setMode };
+  return {
+    id: 'session-1',
+    busy: false,
+    meta,
+    model: { items: [], push: vi.fn(), allocateId: () => 'notice-1' },
+    setMode,
+    setTitle: vi.fn((title: string) => {
+      meta.title = title.trim();
+    }),
+    pushNotice: vi.fn(),
+  };
 }
 
 function fakeManager(session?: ReturnType<typeof fakeSession>) {
@@ -145,6 +156,62 @@ describe('AlranActions robustness', () => {
       close?.(second);
       expect(manager.reattachSession).toHaveBeenCalledTimes(1);
       expect(manager.reattachSession).toHaveBeenCalledWith('session-1');
+    });
+  });
+
+  describe('rename', () => {
+    it('renames the session and posts an info notice', async () => {
+      const session = fakeSession();
+      const actions = makeActions(fakeManager(session));
+      await actions.rename('Pairing session');
+      expect(session.setTitle).toHaveBeenCalledWith('Pairing session');
+      expect(session.pushNotice).toHaveBeenCalledWith('info', 'Session renamed to “Pairing session”.');
+    });
+
+    it('trims whitespace around the new title', async () => {
+      const session = fakeSession();
+      const actions = makeActions(fakeManager(session));
+      await actions.rename('  Pairing session  ');
+      expect(session.setTitle).toHaveBeenCalledWith('Pairing session');
+      expect(session.pushNotice).toHaveBeenCalledWith('info', 'Session renamed to “Pairing session”.');
+    });
+
+    it('refuses an empty title without renaming', async () => {
+      const session = fakeSession();
+      session.meta.title = 'Current title';
+      const actions = makeActions(fakeManager(session));
+      await actions.rename('');
+      expect(session.setTitle).not.toHaveBeenCalled();
+      expect(session.pushNotice).toHaveBeenCalledWith('warning', 'Usage: /rename <title>');
+      expect(session.meta.title).toBe('Current title');
+    });
+
+    it('refuses a whitespace-only title without renaming', async () => {
+      const session = fakeSession();
+      session.meta.title = 'Current title';
+      const actions = makeActions(fakeManager(session));
+      await actions.rename('   ');
+      expect(session.setTitle).not.toHaveBeenCalled();
+      expect(session.pushNotice).toHaveBeenCalledWith('warning', 'Usage: /rename <title>');
+      expect(session.meta.title).toBe('Current title');
+    });
+
+    it('refuses a missing title from the command palette without renaming', async () => {
+      const session = fakeSession();
+      session.meta.title = 'Current title';
+      const actions = makeActions(fakeManager(session));
+      await actions.rename(undefined as unknown as string);
+      expect(session.setTitle).not.toHaveBeenCalled();
+      expect(session.pushNotice).toHaveBeenCalledWith('warning', 'Usage: /rename <title>');
+      expect(session.meta.title).toBe('Current title');
+    });
+
+    it('warns when there is no active session', async () => {
+      const actions = makeActions(fakeManager());
+      await actions.rename('Anything');
+      expect(harness.state.showInformationMessage).toHaveBeenCalledWith(
+        'No active session to rename.',
+      );
     });
   });
 });
