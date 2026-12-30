@@ -9,6 +9,7 @@
 ### Changed
 
 - “Alran: Run a TUI Command…” now offers only handlers that reopen the session in the terminal TUI, with descriptions. The CI initializer is listed as `/ci init` because `/ci status`, `/ci doctor` and `/ci disable` are handled natively in the editor.
+- **`/output-style` and `/ratelimit` now run in the editor, not the TUI**: choosing the answer style (`alran.outputStyle`: `default | compact | verbose`) and the provider retry limit (`alran.rateLimit`, e.g. `50rpm`) no longer opens the terminal TUI. Use the palette commands **Alran: Choose Output Style…** / **Alran: Choose Rate Limit…**, or the slash commands `/output-style` and `/ratelimit`; the setting persists and applies to new sessions.
 
 ### Fixed
 
