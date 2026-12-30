@@ -86,19 +86,19 @@ For each feature: current route, target route, what to implement, acceptance cri
 - **Acceptance criteria:**
   - Settable from picker and slash, no terminal; persists across sessions.
 
-### 5. Improvise / partial — `/rename` (session rename)
+### 5. Implemented — `/rename` (session rename)
 
-- **Current:** `tui('rename')`.
-- **Target:** Native rename in the Sessions view/tree if the CLI exposes a rename subcommand; otherwise editor-only rename of the session's display name.
-- **What to implement:** rename action on a session in the Sessions tree; wrap `alran session rename <id> <name>` if it exists, else rename locally and document that the CLI-side name is unchanged.
-- **Acceptance criteria:** session name updates in the tree and tab without opening the TUI.
+- **Current:** Native. `actions.rename()` renames the active session; exposed as slash `/rename <title>` and palette command **Alran: Rename Session…** (no terminal).
+- **Target:** Native. Done.
+- **What to implement:** None — already implemented. `actions.rename()` (src/host/actions.ts:624) renames the active session and pushes an info notice; slash handler in src/host/slash.ts:116; palette command `alran.session.rename`.
+- **Acceptance criteria:** `/rename <title>` renames the active session without opening the TUI and shows a confirmation notice.
 
-### 6. Improvise / partial — `/history` (session history)
+### 6. Implemented — `/history` (session history)
 
-- **Current:** `tui('history')`.
-- **Target:** Point at existing native coverage; document the gap.
-- **What to implement:** The Sessions view and `/transcript` already surface session history and conversation. Add a "History" entry that opens the Sessions view / transcript, and document that full CLI-side history browsing needs ACP support that does not exist yet.
-- **Acceptance criteria:** `/history` no longer opens the TUI; it opens the Sessions view or transcript.
+- **Current:** Native. `actions.showHistory()` opens restorable session history in a scratch editor; exposed as slash `/history [limit]` and palette command **Alran: Show Session History…** (no terminal).
+- **Target:** Native. Done.
+- **What to implement:** None — already implemented. `actions.showHistory()` (src/host/actions.ts:635) lists restorable turns in a scratch editor; slash handler in src/host/slash.ts:125; palette command `alran.session.history`.
+- **Acceptance criteria:** `/history [limit]` opens session history in a scratch editor without opening the TUI.
 
 ### 7. Optional — headless `alran exec` wrapper
 
