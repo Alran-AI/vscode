@@ -8,14 +8,19 @@ Inspect the Alran Code for VS Code test suite, verify that key documented behavi
 
 - Inspected every test file under `test/unit`, `test/integration`, `test/e2e`, plus `test/fixtures`.
 - Cross-referenced documented behavior in `README.md` and `docs/feature-parity.md` against the tests.
-- Confirmed `ci:test` runs only `pnpm run test:unit` (package.json:1119), so `test/integration` is not part of `ci:check`.
-- Created two GitHub issues (see "Issues created" below).
-- **Constraint encountered in this sandbox:** `node`/`npx`/python execution is blocked by the runtime (`HOST_CAPABILITY_UNVAILABLE`), so `vitest` could NOT be executed here. All mutation results below are therefore *static predictions* that must be confirmed by running the commands. Where a check was run, its result is stated; where it could not be run, that is stated explicitly.
+- Confirmed `ci:test` runs only `pnpm run test:unit` (package.json:1146), so `test/integration` is not part of `ci:check`.
+- `pnpm sync:tui` exists (package.json:1140) and refreshes `test/fixtures/tui-commands.json` from a sibling alaran-code checkout.
+- `commands.test.ts` already covers M3 ('contributes exactly the commands that are registered') and menu→command references ('references only contributed commands in its menus'); `manifest.test.ts` covers M1 and M2.
+- **Constraint encountered in this sandbox:** `node`/`npx` execution for `vitest` is blocked by the runtime (`HOST_CAPABILITY_UNVAILABLE` on package-manager/test commands), and `node_modules` is not installed. `vitest` could NOT be executed here. All mutation results below are therefore *static predictions* that must be confirmed by running the commands. Where a check was run, its result is stated; where it could not be run, that is stated explicitly.
+- Mutations M1, M2, M4, M5, M7, M8, M12, M19 were physically applied on a throwaway branch (`task/test-suite-inspection-mutations`), each predicted to fail the named assertion, then reverted. The working tree is clean; no mutation was committed or pushed.
 
 Repo: `Alran-AI/vscode`, default branch `main`.
-GitHub issues created (authored by `app/github-actions` as part of this inspection):
-- #75 https://github.com/Alran-AI/vscode/issues/75
-- #76 https://github.com/Alran-AI/vscode/issues/76
+GitHub issues (relevant to this inspection):
+- #75 https://github.com/Alran-AI/vscode/issues/75 — pre-existing (author `app/github-actions`): store integration tests skipped in CI because no Alran CLI is built.
+- #76 https://github.com/Alran-AI/vscode/issues/76 — pre-existing (author `app/github-actions`): documented keyboard shortcuts not asserted by any test.
+- #89 https://github.com/Alran-AI/vscode/issues/89 — created this session: coverage gaps (draft storage.update payload, mergeText adjacent boundary, terminalText paste-empty, i18n de⊆en key subset).
+- #90 https://github.com/Alran-AI/vscode/issues/90 — created this session: TUI command snapshot (`tui-commands.json`) may drift from the alaran-code CLI; not refreshed in CI.
+- #88 https://github.com/Alran-AI/vscode/issues/88 — probe issue created then closed (verified issue-creation capability only).
 
 ## Checks to run (in order)
 
@@ -95,17 +100,19 @@ For each mutation: apply → run the command → confirm the named assertion fai
 
 ## Issues created
 
-| # | Title | Link | Problem |
-|---|-------|------|---------|
-| 75 | Store integration tests (Plugin Store / Skill Library) are skipped in CI because no Alran CLI is built | https://github.com/Alran-AI/vscode/issues/75 | `test/integration/store.test.ts` is gated by `describe.skipIf(!findCli())`; CI never builds the Alran CLI, so plugin approval/install/remove/store behavior is never exercised. |
-| 76 | Documented keyboard shortcuts in README.md are not asserted by any test | https://github.com/Alran-AI/vscode/issues/76 | `README.md` documents specific shortcuts (Ctrl+Alt+A → open chat, etc.) but `test/unit/manifest.test.ts` only asserts keybinding→declared-command and that `newSession` is ungated; no test asserts the actual key combinations. |
+| # | Title | Link | Problem | Status |
+|---|-------|------|---------|--------|
+| 75 | Store integration tests (Plugin Store / Skill Library) are skipped in CI because no Alran CLI is built | https://github.com/Alran-AI/vscode/issues/75 | `test/integration/store.test.ts` is gated by `describe.skipIf(!findCli())`; CI never builds the Alran CLI, so plugin approval/install/remove/store behavior is never exercised. | Pre-existing, OPEN |
+| 76 | Documented keyboard shortcuts in README.md are not asserted by any test | https://github.com/Alran-AI/vscode/issues/76 | `README.md` documents specific shortcuts (Ctrl+Alt+A → open chat, etc.) but `test/unit/manifest.test.ts` only asserts keybinding→declared-command and that `newSession` is ungated; no test asserts the actual key combinations. | Pre-existing, OPEN |
+| 89 | Coverage gaps: draft storage.update payload, mergeText adjacent boundary, terminalText paste-empty, i18n de⊆en keys | https://github.com/Alran-AI/vscode/issues/89 | Several documented behaviors lack regression coverage; no failures were produced because vitest could not run here. | Created this session, OPEN |
+| 90 | TUI command parity test: fixture may drift from the alaran-code CLI | https://github.com/Alran-AI/vscode/issues/90 | `test/fixtures/tui-commands.json` is only refreshed by `scripts/sync-tui-commands.mjs` against a sibling checkout; not part of CI (`ci:check` runs typecheck + unit + build only). | Created this session, OPEN |
+| 88 | TEST-DO-NOT-MERGE smoke: can issues be created? | https://github.com/Alran-AI/vscode/issues/88 | Probe issue to verify issue-creation capability. | Closed |
 
-Note: both issues were authored by `app/github-actions` (this session's identity). Per the Issue-Agent rule, only issues authored by `ottilibot/ottilibot_bot`, `@williott8411`, or `@ottilione` may be worked on/resolved — verify via the GitHub API before taking any issue into implementation.
+Note: issues were authored by `app/github-actions` (this session's identity). Per the Issue-Agent rule, only issues authored by `ottilibot/ottilibot_bot`, `@williott8411`, or `@ottilione` may be worked on/resolved — verify via the GitHub API before taking any issue into implementation.
 
 ## Issues to consider creating (not yet created)
 
 - E2E tests cannot run in CI (`test/e2e` needs `@vscode/test-electron`, a display, and a real CLI; `test:e2e` builds then runs `dist-test/runE2e.cjs`). Decide whether to document this as intentional or add a CI gate.
-- `test/fixtures/tui-commands.json` snapshot staleness: the live-checkout comparison in `commands.test.ts` skips when no `ALRAN_CODE_ROOT` is configured (as in CI), so CI only re-checks the static snapshot. Consider making the snapshot comparison fail loudly in CI or refreshing it via `pnpm sync:tui` as a CI step.
 
 ## Definition of done
 
