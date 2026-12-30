@@ -265,6 +265,31 @@ export class AlranActions {
     this.sideParents.delete(side.id);
   }
 
+  /** `/steer`: deliver text into the running turn without interrupting it. */
+  async steer(message: string): Promise<void> {
+    const session = this.active;
+    if (!session) return;
+    if (!message.trim()) {
+      this.notify('Usage: /steer <message>', 'warning');
+      return;
+    }
+    if (!(await session.steer({ text: message, attachments: [] }))) {
+      this.notify('No running turn to steer.', 'warning');
+    }
+  }
+
+  /** `/queue`: queue a message to run after the current turn finishes. */
+  async queue(message: string): Promise<void> {
+    const session = this.active;
+    if (!session) return;
+    if (!message.trim()) {
+      this.notify('Queued messages are listed above the composer.', 'info');
+      return;
+    }
+    if (session.busy) await session.enqueue({ text: message, attachments: [] });
+    else await session.submit({ text: message, attachments: [] });
+  }
+
   async closeTab(id = this.active?.id): Promise<void> {
     if (id) await this.runtime.manager.closeSession(id);
   }

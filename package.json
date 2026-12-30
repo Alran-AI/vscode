@@ -711,6 +711,21 @@
         "command": "alran.showSession",
         "title": "%command.showSession%",
         "category": "Alran"
+      },
+      {
+        "command": "alran.returnToParent",
+        "title": "%command.returnToParent%",
+        "category": "Alran"
+      },
+      {
+        "command": "alran.steer",
+        "title": "%command.steer%",
+        "category": "Alran"
+      },
+      {
+        "command": "alran.queue",
+        "title": "%command.queue%",
+        "category": "Alran"
       }
     ],
     "keybindings": [

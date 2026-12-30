@@ -105,6 +105,9 @@
   "command.useWerk": "Switch to Ottili Werk",
   "command.answerPermission": "Answer Permission Request",
   "command.showSession": "Show Session in Chat",
+  "command.returnToParent": "Return to Parent Session",
+  "command.steer": "Steer Running Turn…",
+  "command.queue": "Queue Message…",
   "command.session.history": "Show Session History…",
   "command.session.rename": "Rename Session…",
   "command.session.restoreTurn": "Restore Changes Since Turn…"

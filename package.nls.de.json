@@ -105,6 +105,9 @@
   "command.useWerk": "Zu Ottili Werk wechseln",
   "command.answerPermission": "Rückfrage beantworten",
   "command.showSession": "Sitzung im Chat anzeigen",
+  "command.returnToParent": "Zurück zur übergeordneten Sitzung",
+  "command.steer": "Laufende Antwort steuern…",
+  "command.queue": "Nachricht in die Warteschlange stellen…",
   "command.session.history": "Sitzungsverlauf anzeigen …",
   "command.session.rename": "Sitzung umbenennen …",
   "command.session.restoreTurn": "Änderungen seit einem Schritt zurücknehmen"
