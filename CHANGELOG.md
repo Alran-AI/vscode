@@ -15,6 +15,7 @@
 - Opening the chat (Ctrl+Alt+A / Cmd+Alt+A) now works from a fresh window: previously it ran an undeclared `alran.chat.focus` command that did nothing until a chat surface already existed. It now reveals the Alran activity-bar view, which opens the sidebar.
 - **"Stop all sub-agents" now stops sub-agents of every open session.** Previously it stopped only the active session's sub-agents, so sub-agents of other sessions kept running with no way to stop them from the editor.
 - Error cards in German now always explain what happened in German. Provider out of credit, invalid requests and unknown failures previously showed a German heading with an English explanation; they now carry a German detail too.
+- **`/rename` with an empty title no longer clobbers the session name.** It now posts `Usage: /rename <title>` instead of renaming the session to an empty string. Whitespace-only titles are treated the same way.
 
 ## 1.2.0
 

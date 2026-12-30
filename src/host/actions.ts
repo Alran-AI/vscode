@@ -627,7 +627,12 @@ export class AlranActions {
       this.notify('No active session to rename.', 'warning');
       return;
     }
-    session.setTitle(title.trim());
+    const name = (title ?? '').trim();
+    if (!name) {
+      session.pushNotice('warning', 'Usage: /rename <title>');
+      return;
+    }
+    session.setTitle(name);
     session.pushNotice('info', `Session renamed to “${session.meta.title}”.`);
   }
 
