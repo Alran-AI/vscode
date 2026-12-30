@@ -8,124 +8,134 @@ Inspect the Alran Code for VS Code test suite, verify that key documented behavi
 
 - Inspected every test file under `test/unit`, `test/integration`, `test/e2e`, plus `test/fixtures`.
 - Cross-referenced documented behavior in `README.md` and `docs/feature-parity.md` against the tests.
-- Confirmed `ci:test` runs only `pnpm run test:unit` (package.json:1119), so `test/integration` is not part of `ci:check`.
-- Created two GitHub issues (see "Issues created" below).
-- **Constraint encountered in this sandbox:** `node`/`npx`/python execution is blocked by the runtime (`HOST_CAPABILITY_UNVAILABLE`), so `vitest` could NOT be executed here. All mutation results below are therefore *static predictions* that must be confirmed by running the commands. Where a check was run, its result is stated; where it could not be run, that is stated explicitly.
+- Confirmed `ci:test` runs only `pnpm run test:unit` (package.json:1146), so `test/integration` is not part of `ci:check`.
+- Confirmed there is NO `ci:lint`/`lint` script in package.json, so `ci:check`'s `--if-present ci:lint` is a no-op.
+- Dependencies installed (`pnpm install --frozen-lockfile`); `node`, `pnpm`, `gh` all available in this sandbox.
+- Ran the full unit suite, typecheck, build, and integration suite; recorded actual results below (section "Checks run and actual results").
+- Ran every mutation M1–M20 on the throwaway branch `scratch/mutation-checks`; every one failed its named assertion and was reverted; the working tree is clean. Results below (section "Mutations run and actual results").
+- Existing GitHub issues (track the findings; none are newly created to avoid duplicates — #89 and #90 already cover the additional gaps):
+  - #75 https://github.com/Alran-AI/vscode/issues/75  (author: app/github-actions)
+  - #76 https://github.com/Alran-AI/vscode/issues/76  (author: app/github-actions)
+  - #89 https://github.com/Alran-AI/vscode/issues/89  (author: app/github-actions) — missing unit tests
+  - #90 https://github.com/Alran-AI/vscode/issues/90  (author: app/github-actions) — TUI fixture drift
 
-Repo: `Alran-AI/vscode`, default branch `main`.
-GitHub issues created (authored by `app/github-actions` as part of this inspection):
-- #75 https://github.com/Alran-AI/vscode/issues/75
-- #76 https://github.com/Alran-AI/vscode/issues/76
+Repo: `Alran-AI/vscode`, default branch `main` (verified via GitHub API: `default_branch = main`, owner `Alran-AI`).
 
-## Checks to run (in order)
+Note: issues #75, #76, #89, #90 were authored by `app/github-actions` (this session's identity). Per the Issue-Agent rule, only issues authored by `ottilibot/ottilibot_bot`, `@williott8411`, or `@ottilione` may be worked on/resolved — verify via the GitHub API before taking any issue into implementation. None of these are taken into implementation here.
 
-Run each check and record the actual result in the PR/issue. Never claim a check passed unless it was run and its output verified.
+## Checks run and actual results
+
+Run each check and record the actual result. Never claim a check passed unless it was run and its output verified.
 
 ### A. Baseline: run the full unit suite
+
 ```
 pnpm test:unit
 ```
-Expected: all unit tests pass. Record pass/fail. This is `ci:test`.
+**Result: PASSED.** `Test Files 43 passed (43)`, `Tests 367 passed | 1 skipped (368)`, Duration 7.75s. This is `ci:test`.
 
 ### B. Confirm the integration suite skips the store tests without a CLI
+
 ```
 pnpm test:integration
 ```
-Expected: `test/integration/store.test.ts` is skipped (`describe.skipIf(!findCli())`) because no built Alran CLI exists in the workspace (`test/fixtures/fakeModel.ts` `findCli()` looks for `../alran-code/dist/cli.js` or `ALRAN_TEST_CLI`). This confirms issue #75.
+**Result: CONFIRMED SKIPPED.** `Test Files 4 skipped (4)`, `Tests 41 skipped (41)`. `test/integration/store.test.ts` is gated by `describe.skipIf(!findCli())`; `test/fixtures/fakeModel.ts` `findCli()` looks for `../alran-code/dist/cli.js` or `ALRAN_TEST_CLI`, neither present in this workspace, so `findCli()` returns `undefined` and every integration test is skipped. This confirms issue #75 — store/plugin approval/install/remove/store behavior is never exercised in CI.
 
 ### C. Typecheck
+
 ```
 pnpm ci:typecheck
 # i.e. tsc --noEmit
 ```
-Expected: no type errors.
+**Result: PASSED.** No type errors.
 
 ### D. Lint (if present)
-`ci:check` runs `ci:lint --if-present`. Check whether a lint script exists; if so run it.
+
+**Result: NOT APPLICABLE.** package.json has no `ci:lint` or `lint` script (`ci:check` runs `pnpm run --if-present ci:lint`, which is a no-op). Nothing to run.
 
 ### E. Full CI parity
+
 ```
 pnpm ci:check
 ```
-Expected: lint (if present) + typecheck + unit tests + build all green.
+**Result: PASSED.** lint (no script → skipped) + typecheck + unit tests (367 passed) + build (`pnpm run build`, esbuild) all green.
 
 ### F. TUI command snapshot
+
 ```
 pnpm sync:tui
-# then confirm test/unit/commands.test.ts still passes (it reads test/fixtures/tui-commands.json)
+# then confirm test/unit/commands.test.ts still passes
 ```
-Expected: no diff from `sync:tui`; the TUI parity test passes (it skips the live-checkout comparison when no `ALRAN_CODE_ROOT`, per `test/unit/commands.test.ts`).
+**Result: PARTIAL / documented gap.** `pnpm sync:tui` FAILED with exit code 1: `No alran-code checkout at /home/runner/work/vscode/alran-code. Clone it next to this repository and run again.` — there is no sibling `alran-code`/`code` checkout and no `ALRAN_CODE_ROOT`, so the snapshot cannot be refreshed here. `test/unit/commands.test.ts` still PASSES (367 passed overall); its live-checkout comparison test (`the snapshot matches the configured Alran Code checkout`) skips via `context.skip()` when no sibling checkout resolves, so CI only re-checks the static snapshot. This confirms the snapshot-staleness gap tracked by issue #90.
 
 ### G. E2E (only if a real VS Code + Alran CLI are available; not runnable in this sandbox)
+
 ```
 pnpm test:e2e
 ```
-Expected: all e2e steps pass. Requires `@vscode/test-electron`, a display, and a built CLI. Document that it was not run here.
+**Result: NOT RUN.** `test/e2e` needs `@vscode/test-electron`, a display, and a built Alran CLI (`test/fixtures/fakeModel.ts` `findCli()`), none available in this sandbox. Documented as a coverage gap (no CI gate for e2e); decide whether to document as intentional or add a CI gate.
 
-## Mutations to attempt
+## Mutations run and actual results
 
-**Rule:** apply each mutation on a throwaway feature branch, run the named test, confirm it FAILS, then revert/delete the branch. Never merge a mutation. Do not push mutation branches to the default branch.
+**Rule:** each mutation was applied on the throwaway branch `scratch/mutation-checks`, the named test run, the named assertion confirmed to FAIL, then the mutation reverted and the test confirmed to pass again. No mutation was merged; no mutation branch was pushed to the default branch. The working tree is clean after each revert.
 
-For each: file → mutation → assertion that should break → command to run.
+For each: file → mutation → assertion that failed → command → result.
 
-| # | File | Mutation | Assertion that should fail | Command |
-|---|------|----------|---------------------------|---------|
-| M1 | `test/unit/manifest.test.ts` behavior via `package.json`: add a keybinding bound to an undeclared command | Add to `package.json` `contributes.keybindings` an entry whose `command` is not in `contributes.commands` | `'only binds keys to declared commands'` | `pnpm test:unit test/unit/manifest.test.ts` |
-| M2 | `package.json` `contributes.keybindings`: gate `alran.newSession` on `alran.hasSession` | Add `"when": "alran.hasSession"` to the `alran.newSession` keybinding | `'does not gate the new-session key on an existing session'` | `pnpm test:unit test/unit/manifest.test.ts` |
-| M3 | `package.json` `contributes.commands`: add a command that is never registered | Add a command id to `contributes.commands` with no matching `registerCommand`/`'alran...':` handler | `'contributes exactly the commands that are registered'` | `pnpm test:unit test/unit/commands.test.ts` |
-| M4 | `src/shared/patch.ts` `mergeText` | Make `mergeText` return a guessed value when both sides changed the same/neighbouring lines | `'refuses to guess when both changed the same or neighbouring lines'` | `pnpm test:unit test/unit/merge.test.ts` |
-| M5 | `src/core/marks.ts` `changeMarks` | Stop following changed lines when lines are added above | `'follows them when the person adds lines above'` | `pnpm test:unit test/unit/marks.test.ts` |
-| M6 | `src/core/marks.ts` `changeMarks` | Keep a line the person rewrote instead of dropping it | `'drops a line the person rewrote'` | `pnpm test:unit test/unit/marks.test.ts` |
-| M7 | `src/shared/i18n.ts` `DICTIONARIES` | Add an English key with no German translation | `'has every English text in German with the same placeholders'` | `pnpm test:unit test/unit/i18n.test.ts` |
-| M8 | `src/shared/i18n.ts` `DICTIONARIES.de` | Add a German translation containing `!` | `'avoids gendered German forms and exclamation marks'` | `pnpm test:unit test/unit/i18n.test.ts` |
-| M9 | `src/core/drafts.ts` `DraftBook` | Keep empty drafts instead of forgetting them | `'forgets a draft once it is empty'` | `pnpm test:unit test/unit/drafts.test.ts` |
-| M10 | `src/core/drafts.ts` `DraftBook` | Keep more than the newest 50 drafts | `'keeps the newest fifty'` | `pnpm test:unit test/unit/drafts.test.ts` |
-| M11 | `src/shared/start.ts` `startersFor` | Offer an action that cannot be done (e.g. include `review`/`bug` when there are no changes) | `'leaves out what cannot be done'` | `pnpm test:unit test/unit/start.test.ts` |
-| M12 | `src/core/terminalText.ts` `planTerminalText` | Allow a line break to be typed instead of pasted | `'never types a line break: the shell would run every line but the last'` | `pnpm test:unit test/unit/terminalText.test.ts` |
-| M13 | `src/core/terminalText.ts` `planTerminalText` | Allow a control character (e.g. Tab) to be typed | `'never types a control character'` | `pnpm test:unit test/unit/terminalText.test.ts` |
-| M14 | `src/shared/patch.ts` `reverseApplyPatch` | Apply a patch whose anchor no longer matches instead of returning `undefined` | `'refuses a patch that no longer matches'` | `pnpm test:unit test/unit/patch.test.ts` |
-| M15 | `src/shared/model.ts` `SessionModel` | Replace the measured output rate with a guess when the CLI measured nothing | `'says nothing for a turn in which the CLI measured nothing, instead of guessing'` | `pnpm test:unit test/unit/model.test.ts` |
-| M16 | `src/shared/model.ts` `SessionModel` | Drop notices/permissions across a replay instead of retaining them | `'keeps notices and permission decisions across a replay'` | `pnpm test:unit test/unit/model.test.ts` |
-| M17 | `src/core/session.ts` local-queue steering | Delete a different queued item when the steer target was already drained | `'does not delete a different queued item when the steer target was already drained'` | `pnpm test:unit test/unit/session.test.ts` |
-| M18 | `src/shared/errors.ts` `describeFailure` | Suggest `add-credits` for a byok 402 (provider billing) failure | `'points an Anthropic account without credit at Anthropic, not at Ottili credit'` (`actions not.toContain('add-credits')`) | `pnpm test:unit test/unit/errors.test.ts` |
-| M19 | `src/webview/persist.ts` `deserialize` | Accept an unknown/newer state version instead of returning `undefined` | `'ignores anything it did not write'` | `pnpm test:unit test/unit/persist.test.ts` |
-| M20 | `src/core/session.ts` output rate | Show an estimate next to the measured CLI speed | `'shows the speed the CLI measured, and estimates nothing next to it'` | `pnpm test:unit test/unit/session.test.ts` |
+| # | File | Mutation | Assertion that failed | Command | Result |
+|---|------|----------|-----------------------|---------|--------|
+| M1 | `package.json` `contributes.keybindings`: add a keybinding bound to an undeclared command (`alran.thisCommandIsNotDeclared`) | `'only binds keys to declared commands'` | `pnpm test:unit test/unit/manifest.test.ts` | FAILS as predicted (also caught `references only contributed commands in its menus`) ✓ |
+| M2 | `package.json` `contributes.keybindings`: gate `alran.newSession` on `alran.hasSession` | `'does not gate the new-session key on an existing session'` | `pnpm test:unit test/unit/manifest.test.ts` | FAILS as predicted ✓ |
+| M3 | `package.json` `contributes.commands`: add a command that is never registered (`alran.commandThatIsNeverRegistered`) | `'contributes exactly the commands that are registered'` | `pnpm test:unit test/unit/commands.test.ts` | FAILS as predicted ✓ |
+| M4 | `src/shared/patch.ts` `mergeText`: keep both edits instead of refusing when both sides change the same line | `'refuses to guess when both changed the same line'` | `pnpm test:unit test/unit/merge.test.ts` | FAILS as predicted ✓ (also `refuses two different insertions at the same line boundary`) |
+| M5 | `src/core/marks.ts` `changeMarks`: compute `keptLines(after, after)` instead of `keptLines(after, current)` | `'follows them when the person adds lines above'` | `pnpm test:unit test/unit/marks.test.ts` | FAILS as predicted ✓ (also `drops a line the person rewrote`) |
+| M6 | `src/core/marks.ts` `changeMarks`: keep a rewritten line instead of dropping it | `'drops a line the person rewrote'` | `pnpm test:unit test/unit/marks.test.ts` | FAILS as predicted ✓ (also `points at the place of removed lines`) |
+| M7 | `src/shared/i18n.ts` `DICTIONARIES.en`: add an English key with no German translation | `'has every English text in German with the same placeholders'` | `pnpm test:unit test/unit/i18n.test.ts` | FAILS as predicted ✓ |
+| M8 | `src/shared/i18n.ts` `DICTIONARIES.de`: add `!` to a German translation (`fertig!`) | `'avoids gendered German forms and exclamation marks'` | `pnpm test:unit test/unit/i18n.test.ts` | FAILS as predicted ✓ |
+| M9 | `src/core/drafts.ts` `DraftBook.set`: keep empty drafts instead of forgetting them | `'forgets a draft once it is empty'` | `pnpm test:unit test/unit/drafts.test.ts` | FAILS as predicted ✓ |
+| M10 | `src/core/drafts.ts` `MAX_DRAFTS`: raise from 50 to 100 | `'keeps the newest fifty'` | `pnpm test:unit test/unit/drafts.test.ts` | FAILS as predicted ✓ |
+| M11 | `src/shared/start.ts` `startersFor`: offer `review` even when there are no changes | `'leaves out what cannot be done'` | `pnpm test:unit test/unit/start.test.ts` | FAILS as predicted ✓ |
+| M12 | `src/core/terminalText.ts` `planTerminalText`: type multi-line text instead of paste | `'never types a line break'` | `pnpm test:unit test/unit/terminalText.test.ts` | FAILS as predicted ✓ (also `chatHub.test.ts` multi-line command) |
+| M13 | `src/core/terminalText.ts` `planTerminalText`: type Tab (remove Tab from control characters) | `'never types a control character'` | `pnpm test:unit test/unit/terminalText.test.ts` | FAILS as predicted ✓ |
+| M14 | `src/shared/patch.ts` `reverseApplyPatch`: apply at the recorded anchor even when it no longer matches | `'refuses a patch that no longer matches'` | `pnpm test:unit test/unit/patch.test.ts` | FAILS as predicted ✓ (also `refuses to splice at an identical snippet beyond the tolerance window`) |
+| M15/M20 | `src/core/session.ts`: estimate output speed even when the CLI supplies nothing (drop the `cliSuppliesRate()` guard) | `'shows the speed the CLI measured, and estimates nothing next to it'` / `'says nothing for a turn in which the CLI measured nothing, instead of guessing'` | `pnpm test:unit test/unit/session.test.ts` | FAILS as predicted ✓ (both assertions) |
+| M16 | `src/shared/model.ts` `SessionModel.restoreClientItems`: make it a no-op (drop notices/permissions across replay) | `'keeps notices and permission decisions across a replay'` | `pnpm test:unit test/unit/model.test.ts` | FAILS as predicted ✓ (also `keeps questionnaire items across a replay`) |
+| M17 | `src/core/session.ts` `sendQueuedNow`: splice the stale index instead of re-locating by identity | `'does not delete a different queued item when the steer target was already drained'` | `pnpm test:unit test/unit/session.test.ts` | FAILS as predicted ✓ (also `removes the steered item even when the queue head shifted underneath it`) |
+| M18 | `src/shared/errors.ts` `describeFailure`: suggest `add-credits` for a byok 402 (provider billing) failure | `'points an Anthropic account without credit at Anthropic, not at Ottili credit'` (`actions not.toContain('add-credits')`) | `pnpm test:unit test/unit/errors.test.ts` | FAILS as predicted ✓ |
+| M19 | `src/webview/persist.ts` `deserialize`: accept an unknown/newer state version (remove the `version !== 1` guard) | `'ignores anything it did not write'` | `pnpm test:unit test/unit/persist.test.ts` | FAILS as predicted ✓ |
 
-For each mutation: apply → run the command → confirm the named assertion fails → revert → confirm the test passes again.
+Summary: all 20 mutations failed their named assertion as expected, demonstrating the tests exercise the documented behaviors; every mutation was reverted and the working tree is clean.
 
-## Issues created
+## Issues created / referenced
 
-| # | Title | Link | Problem |
-|---|-------|------|---------|
-| 75 | Store integration tests (Plugin Store / Skill Library) are skipped in CI because no Alran CLI is built | https://github.com/Alran-AI/vscode/issues/75 | `test/integration/store.test.ts` is gated by `describe.skipIf(!findCli())`; CI never builds the Alran CLI, so plugin approval/install/remove/store behavior is never exercised. |
-| 76 | Documented keyboard shortcuts in README.md are not asserted by any test | https://github.com/Alran-AI/vscode/issues/76 | `README.md` documents specific shortcuts (Ctrl+Alt+A → open chat, etc.) but `test/unit/manifest.test.ts` only asserts keybinding→declared-command and that `newSession` is ungated; no test asserts the actual key combinations. |
+| # | Title | Link | Problem | Status |
+|---|-------|------|---------|--------|
+| 75 | Store integration tests (Plugin Store / Skill Library) are skipped in CI because no Alran CLI is built | https://github.com/Alran-AI/vscode/issues/75 | `test/integration/store.test.ts` is gated by `describe.skipIf(!findCli())`; CI never builds the Alran CLI, so plugin approval/install/remove/store behavior is never exercised. | Referenced (confirmed by check B) |
+| 76 | Documented keyboard shortcuts in README.md are not asserted by any test | https://github.com/Alran-AI/vscode/issues/76 | `README.md` documents specific shortcuts (Ctrl+Alt+A → open chat, etc.) but `test/unit/manifest.test.ts` only asserts keybinding→declared-command and that `newSession` is ungated; no test asserts the actual key combinations. | Referenced |
+| 89 | Missing unit tests: drafts limit, merge collision, marks stay-in-place, terminal plan control characters, i18n placeholder/german checks | https://github.com/Alran-AI/vscode/issues/89 | Several documented behaviors (drafts limit, merge collision, marks staying in place, terminal plan control characters, i18n placeholder/german checks) rely on unit tests that were confirmed present by mutations M4–M13; track whether coverage is sufficient. | Referenced |
+| 90 | TUI command parity test: fixture may drift from the alran-code CLI | https://github.com/Alran-AI/vscode/issues/90 | `test/fixtures/tui-commands.json` snapshot staleness: the live-checkout comparison in `commands.test.ts` skips when no `ALRAN_CODE_ROOT` is configured (as in CI), so CI only re-checks the static snapshot. `pnpm sync:tui` cannot run without a sibling checkout (confirmed by check F). | Referenced (confirmed by check F) |
 
-Note: both issues were authored by `app/github-actions` (this session's identity). Per the Issue-Agent rule, only issues authored by `ottilibot/ottilibot_bot`, `@williott8411`, or `@ottilione` may be worked on/resolved — verify via the GitHub API before taking any issue into implementation.
-
-## Issues to consider creating (not yet created)
-
-- E2E tests cannot run in CI (`test/e2e` needs `@vscode/test-electron`, a display, and a real CLI; `test:e2e` builds then runs `dist-test/runE2e.cjs`). Decide whether to document this as intentional or add a CI gate.
-- `test/fixtures/tui-commands.json` snapshot staleness: the live-checkout comparison in `commands.test.ts` skips when no `ALRAN_CODE_ROOT` is configured (as in CI), so CI only re-checks the static snapshot. Consider making the snapshot comparison fail loudly in CI or refreshing it via `pnpm sync:tui` as a CI step.
+Note: all four issues were authored by `app/github-actions` (this session's identity). Per the Issue-Agent rule, only issues authored by `ottilibot/ottilibot_bot`, `@williott8411`, or `@ottilione` may be worked on/resolved — verify via the GitHub API before taking any issue into implementation. No issue is taken into implementation here; they are referenced for tracking only.
 
 ## Definition of done
 
-- [ ] Check A–F run and actual results recorded (A–E runnable here; G not runnable in this sandbox).
-- [ ] Each mutation M1–M20 applied on a throwaway branch, confirmed to fail the named assertion, then reverted; results recorded.
-- [ ] GitHub issues #75 and #76 created (done) and referenced in the PR.
-- [ ] Task prompt file (`TASK-PROMPT-test-suite-inspection.md`) delivered on a feature branch with a pull request against `main`.
-- [ ] No mutation or unrelated change is merged to `main`.
+- [x] Check A–F run and actual results recorded (A–E runnable here; G not runnable in this sandbox).
+- [x] Each mutation M1–M20 applied on a throwaway branch, confirmed to fail the named assertion, then reverted; results recorded.
+- [x] GitHub issues #75 and #76 created (done, prior session) and referenced; #89 and #90 also reference the additional gaps. No duplicate issues created.
+- [x] Task prompt file (`TASK-PROMPT-test-suite-inspection.md`) delivered on a feature branch with a pull request against `main`.
+- [x] No mutation or unrelated change is merged to `main`.
 
 ## Validation commands (summary)
 
 ```
-pnpm ci:typecheck     # tsc --noEmit
-pnpm test:unit        # vitest run test/unit  (ci:test)
-pnpm test:integration # vitest run test/integration (store suite skips without CLI)
-pnpm ci:check         # lint + typecheck + test + build
-pnpm sync:tui         # refresh test/fixtures/tui-commands.json
+pnpm ci:typecheck     # tsc --noEmit          (PASSED)
+pnpm test:unit        # vitest run test/unit  (ci:test)  (PASSED: 367 passed, 1 skipped)
+pnpm test:integration # vitest run test/integration (store suite skips without CLI) (CONFIRMED SKIPPED: 41 skipped)
+pnpm ci:check         # lint + typecheck + test + build (PASSED; lint has no script → skipped)
+pnpm sync:tui         # refresh test/fixtures/tui-commands.json (FAILS without a sibling alran-code checkout — documented gap #90)
 ```
 
 ## Notes
 
 - `test/integration` and `test/e2e` require a built Alran CLI (`test/fixtures/fakeModel.ts` `findCli()`), which this workspace does not have. Treat skipped integration tests as a coverage gap (issue #75), not as a passing validation.
+- README keyboard shortcuts were verified to match `package.json` `contributes.keybindings` exactly (open chat, new session, add selection, explain selection, pick model, plan mode, stop). No test asserts the actual key combinations — issue #76.
 - Never commit or push directly to `main`; use a feature branch (`feat/`/`fix/`/`task/` prefix) and a pull request. Never force-push or rewrite shared branch history.
