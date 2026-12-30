@@ -45,7 +45,7 @@ export const CLIENT_COMMANDS: readonly CommandView[] = [
   { name: 'ratelimit', description: 'Choose retry behavior or a fixed retry interval for provider throttling (opens the TUI)', hint: '[default|none|once|infinite] [interval, e.g. 500ms]', source: 'client' },
   { name: 'hotkeys', description: 'Open keyboard shortcuts', source: 'client' },
   { name: 'reload', description: 'Restart the agent and reload configuration (new chats load new Plugins and Skills)', source: 'client' },
-  { name: 'feedback', description: 'Send redacted product feedback headlessly (no terminal)', hint: '<message>', source: 'client' },
+  { name: 'feedback', description: 'Send product feedback (no terminal)', hint: '<message>', source: 'client' },
   { name: 'rewind', description: 'Rewind this Session (opens the TUI)', source: 'client' },
   { name: 'edit', description: 'Edit an earlier message (opens the TUI)', source: 'client' },
   { name: 'rename', description: 'Rename this Session (opens the TUI)', hint: '[title]', source: 'client' },

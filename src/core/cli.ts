@@ -348,12 +348,6 @@ export const telemetry = {
   preview: (context: CliContext) => runChecked(context, ['telemetry', 'preview']),
 };
 
-export const feedback = {
-  /** `alran feedback <message>` — sends product feedback headlessly, no terminal. */
-  send: (context: CliContext, message: string) =>
-    runChecked(context, ['feedback', message]),
-};
-
 export function pluginSelector(plugin: PluginInfo): string {
   const id = plugin.id ?? plugin.pluginId ?? plugin.name;
   // A malformed entry degrades to an empty selector instead of throwing.
