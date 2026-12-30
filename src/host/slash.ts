@@ -101,8 +101,8 @@ export class SlashRouter {
         ),
       statusline: tui('statusline'),
       theme: tui('theme'),
-      'output-style': tui('output-style'),
-      ratelimit: tui('ratelimit'),
+      'output-style': (args) => a.outputStyle(args),
+      ratelimit: (args) => a.rateLimit(args),
       hotkeys: async () => {
         await vscode.commands.executeCommand(
           'workbench.action.openGlobalKeybindings',

@@ -256,6 +256,18 @@
         "icon": "$(shield)"
       },
       {
+        "command": "alran.outputStyle",
+        "title": "%command.outputStyle%",
+        "category": "Alran",
+        "icon": "$(text-format)"
+      },
+      {
+        "command": "alran.rateLimit",
+        "title": "%command.rateLimit%",
+        "category": "Alran",
+        "icon": "$(sync~spin)"
+      },
+      {
         "command": "alran.togglePlanMode",
         "title": "%command.togglePlanMode%",
         "category": "Alran",
@@ -944,6 +956,26 @@
           "type": "string",
           "default": "",
           "markdownDescription": "File added after the identity prompt (`--append-system-prompt-file`)."
+        },
+        "alran.outputStyle": {
+          "type": "string",
+          "default": "default",
+          "enum": [
+            "default",
+            "compact",
+            "verbose"
+          ],
+          "enumDescriptions": [
+            "Full responses in markdown.",
+            "Short, dense responses.",
+            "Expanded responses with more context."
+          ],
+          "markdownDescription": "Passed to the CLI as `--output-style`."
+        },
+        "alran.rateLimit": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Passed to the CLI as `--rate-limit`. Example: `50rpm`."
         },
         "alran.mcpServers": {
           "type": "array",

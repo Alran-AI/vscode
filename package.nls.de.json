@@ -25,6 +25,8 @@
   "command.pickModel": "Modell wählen…",
   "command.pickEffort": "Denkaufwand wählen…",
   "command.pickPermissionMode": "Berechtigungsmodus wählen…",
+  "command.outputStyle": "Ausgabeformat wählen…",
+  "command.rateLimit": "Ratenlimit wählen…",
   "command.togglePlanMode": "Planmodus umschalten",
   "command.viewPlan": "Letzten Plan ansehen",
   "command.goalStart": "Ziel starten…",

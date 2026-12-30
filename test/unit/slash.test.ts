@@ -87,6 +87,50 @@ describe('native editor slash commands', () => {
     expect(notices).toEqual([]);
   });
 
+  it('routes /output-style natively instead of opening the TUI', async () => {
+    const calls: string[] = [];
+    const actions = {
+      active: { pushNotice: () => undefined },
+      guarded: async (operation: () => Promise<void>) => operation(),
+      outputStyle: async (style?: string) => calls.push(`output-style:${style ?? ''}`),
+    } as never;
+    const router = new SlashRouter(
+      actions,
+      {
+        focusCapabilities: async () => undefined,
+        focusAgents: async () => undefined,
+        focusChanges: async () => undefined,
+      },
+      { open: async () => undefined } as never,
+    );
+
+    await router.dispatch({ name: 'output-style', args: 'compact' } as never);
+
+    expect(calls).toEqual(['output-style:compact']);
+  });
+
+  it('routes /ratelimit natively instead of opening the TUI', async () => {
+    const calls: string[] = [];
+    const actions = {
+      active: { pushNotice: () => undefined },
+      guarded: async (operation: () => Promise<void>) => operation(),
+      rateLimit: async (limit?: string) => calls.push(`ratelimit:${limit ?? ''}`),
+    } as never;
+    const router = new SlashRouter(
+      actions,
+      {
+        focusCapabilities: async () => undefined,
+        focusAgents: async () => undefined,
+        focusChanges: async () => undefined,
+      },
+      { open: async () => undefined } as never,
+    );
+
+    await router.dispatch({ name: 'ratelimit', args: '50rpm' } as never);
+
+    expect(calls).toEqual(['ratelimit:50rpm']);
+  });
+
   it('warns for unknown /ci subcommands', async () => {
     const notices: Array<{ level: string; message: string }> = [];
     const actions = {

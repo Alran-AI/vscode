@@ -114,3 +114,31 @@ describe('AlranRuntime CLI resolution cache', () => {
     runtime.dispose();
   });
 });
+
+describe('AlranRuntime global arguments', () => {
+  beforeEach(() => {
+    settings.clear();
+  });
+
+  it('passes --output-style and --rate-limit when set', () => {
+    const runtime = new AlranRuntime(createContext() as never);
+    settings.set('outputStyle', 'compact');
+    settings.set('rateLimit', '50rpm');
+    expect(runtime.globalArgs()).toEqual(['--output-style', 'compact', '--rate-limit', '50rpm']);
+    runtime.dispose();
+  });
+
+  it('omits the default output style and an empty rate limit', () => {
+    const runtime = new AlranRuntime(createContext() as never);
+    settings.set('outputStyle', 'default');
+    expect(runtime.globalArgs()).toEqual([]);
+    runtime.dispose();
+  });
+
+  it('passes only --output-style when the rate limit is cleared', () => {
+    const runtime = new AlranRuntime(createContext() as never);
+    settings.set('outputStyle', 'verbose');
+    expect(runtime.globalArgs()).toEqual(['--output-style', 'verbose']);
+    runtime.dispose();
+  });
+});

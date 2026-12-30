@@ -36,6 +36,8 @@ const AGENT_SETTINGS = [
   'alran.nodePath',
   'alran.env',
   'alran.lane',
+  'alran.outputStyle',
+  'alran.rateLimit',
   'alran.systemPrompt',
   'alran.systemPromptFile',
   'alran.appendSystemPrompt',

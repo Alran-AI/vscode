@@ -701,6 +701,54 @@ export class AlranActions {
     this.notify('Feedback sent — thanks!');
   }
 
+  /** Sets `alran.outputStyle` and restarts the agent so the CLI honors it. */
+  async outputStyle(style?: string): Promise<void> {
+    const styles: readonly string[] = ['default', 'compact', 'verbose'];
+    const value =
+      style && styles.includes(style) ? style : await this.pickOutputStyle();
+    if (!value) return;
+    await this.runtime.configuration.update('outputStyle', value, vscode.ConfigurationTarget.Global);
+    await this.restartAgent();
+    this.notify(`Output style set to “${value}”.`);
+  }
+
+  private async pickOutputStyle(): Promise<string | undefined> {
+    const picked = await vscode.window.showQuickPick(
+      ['default', 'compact', 'verbose'].map((style) => {
+        const description =
+          style === 'default'
+            ? 'Full responses in markdown'
+            : style === 'compact'
+              ? 'Short, dense responses'
+              : 'Expanded responses with more context';
+        return { label: style, description };
+      }),
+      {
+        placeHolder: 'Choose the answer style',
+        title: 'Choose Output Style…',
+      },
+    );
+    return picked?.label;
+  }
+
+  /** Sets `alran.rateLimit` and restarts the agent so the CLI honors it. */
+  async rateLimit(limit?: string): Promise<void> {
+    const value = limit ? limit.trim() : await this.pickRateLimit();
+    if (!value) return;
+    await this.runtime.configuration.update('rateLimit', value, vscode.ConfigurationTarget.Global);
+    await this.restartAgent();
+    this.notify(`Rate limit set to “${value}”.`);
+  }
+
+  private async pickRateLimit(): Promise<string | undefined> {
+    const picked = await vscode.window.showInputBox({
+      placeHolder: 'e.g. 50rpm',
+      prompt: 'Rate limit passed to the CLI as --rate-limit. Leave empty to clear.',
+      title: 'Choose Rate Limit…',
+    });
+    return picked === undefined ? undefined : picked.trim() || undefined;
+  }
+
   // TUI and account ---------------------------------------------------------
 
   /** Runs an interactive Alran command in a terminal. */

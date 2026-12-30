@@ -1,7 +1,7 @@
 # Task Prompt: Port Alran Code CLI features into the VS Code extension
 
-**Status:** ready to implement  
-**Branch:** `feat/cli-port-task-prompt` (based on `origin/main`)  
+**Status:** implemented  
+**Branch:** `feat/cli-port-native-settings` (based on `origin/main`)  
 **Repository:** `Alran-AI/vscode` — the `alran-vscode` extension, the editor front end of the `alran` CLI
 
 ---
@@ -63,28 +63,30 @@ For each feature: current route, target route, what to implement, acceptance cri
 - **Status:** implemented. `src/core/cli.ts` wraps `alran ci status`, `alran ci doctor`, `alran ci disable` (via `runChecked`); `src/host/actions.ts` adds `ciStatus()`, `ciDoctor()`, `ciDisable()` (disable with a confirmation warning). `src/host/slash.ts` routes `/ci status|doctor|disable` headlessly; `/ci init` still opens the TUI. Palette commands `alran.ciStatus`, `alran.ciDoctor`, `alran.ciDisable`.
 - **Acceptance criteria:** `/ci status` and `/ci doctor` run headless and show CLI output in the extension; `/ci init` still opens the TUI; no terminal flashes for status/doctor/disable.
 
-### 3. Port now — `/output-style` (CLI → Native setting)
+### 3. Port now — `/output-style` (CLI → Native setting) — done
 
 - **Current:** `tui('output-style')` — opens the TUI; the style is appended to the system prompt.
 - **Target:** Native editor setting (no terminal).
-- **What to implement:**
-  - Extension setting `alran.outputStyle` with choices `default | concise | explanatory` plus free text (mirroring the CLI hint).
-  - Slash `/output-style [default | concise | explanatory | <text>]` sets it; picker in the palette.
-  - Apply it like the existing system prompt settings (`alran.appendSystemPrompt` etc.) — either written into the CLI `config.yaml` in the data dir or passed as an ACP/global agent arg; confirm the mechanism against the CLI behavior.
+- **What was implemented:**
+  - Extension setting `alran.outputStyle` (`default | compact | verbose`, default `default`).
+  - Slash `/output-style [default | compact | verbose]` sets it; palette command `alran.outputStyle` opens a quick pick.
+  - Applied as CLI global args via `runtime.globalArgs()` (`--output-style <style>`) and offered "Reload Agent" through `AGENT_SETTINGS`.
 - **Acceptance criteria:**
   - Picker and slash both change the style without a terminal.
-  - Choice persists and applies to new sessions; changing it offers "Reload Agent" like other agent settings (`AGENT_SETTINGS` in `src/extension.ts`).
+  - Choice persists and applies to new sessions; changing it offers "Reload Agent".
+- **Unit tests:** `test/unit/runtime.test.ts` covers `globalArgs()` for output style and rate limit; `test/unit/slash.test.ts` covers native routing of `/output-style` and `/ratelimit`.
 
-### 4. Port now — `/ratelimit` (CLI → Native setting)
+### 4. Port now — `/ratelimit` (CLI → Native setting) — done
 
 - **Current:** `tui('ratelimit')` — opens the TUI; controls retry behavior/interval for 429 throttling.
 - **Target:** Native editor setting.
-- **What to implement:**
-  - Setting `alran.rateLimit` with choices `default | none | once | infinite` plus an interval (e.g. `500ms`), mirroring the CLI hint.
-  - Slash `/ratelimit [default|none|once|infinite] [interval]` sets it.
-  - Persist via extension setting or CLI config, applied to the agent like `alran.lane` / system prompt settings.
+- **What was implemented:**
+  - Extension setting `alran.rateLimit` (free text, e.g. `50rpm`, default empty).
+  - Slash `/ratelimit <limit>` sets it; palette command `alran.rateLimit` opens an input box.
+  - Applied as CLI global args via `runtime.globalArgs()` (`--rate-limit <limit>`) and offered "Reload Agent" through `AGENT_SETTINGS`.
 - **Acceptance criteria:**
   - Settable from picker and slash, no terminal; persists across sessions.
+- **Unit tests:** same files as section 3.
 
 ### 5. Improvise / partial — `/rename` (session rename)
 

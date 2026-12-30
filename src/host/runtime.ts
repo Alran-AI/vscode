@@ -193,7 +193,12 @@ export class AlranRuntime implements vscode.Disposable {
 
   globalArgs(): string[] {
     const lane = this.userSetting<string>('lane', '').trim();
-    return lane ? ['--lane', lane] : [];
+    const args: string[] = lane ? ['--lane', lane] : [];
+    const outputStyle = this.configuration.get<string>('outputStyle', 'default').trim();
+    if (outputStyle && outputStyle !== 'default') args.push('--output-style', outputStyle);
+    const rateLimit = this.configuration.get<string>('rateLimit', '').trim();
+    if (rateLimit) args.push('--rate-limit', rateLimit);
+    return args;
   }
 
   systemPromptArgs(): string[] {

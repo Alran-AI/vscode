@@ -25,6 +25,8 @@
   "command.pickModel": "Choose Model…",
   "command.pickEffort": "Choose Thinking Effort…",
   "command.pickPermissionMode": "Choose Permission Mode…",
+  "command.outputStyle": "Choose Output Style…",
+  "command.rateLimit": "Choose Rate Limit…",
   "command.togglePlanMode": "Toggle Plan Mode",
   "command.viewPlan": "View Latest Plan",
   "command.goalStart": "Start Goal…",
