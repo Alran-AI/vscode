@@ -121,7 +121,20 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
     'alran.showTranscript': () => actions.showTranscript(),
     'alran.copyLastResponse': () => actions.copyLastResponse(),
     'alran.session.history': async (limit?: number) => actions.showHistory(limit),
-    'alran.session.rename': async (title?: string) => actions.rename(title ?? ''),
+    'alran.session.rename': async (title?: string) => {
+      let name = title?.trim();
+      if (!name) {
+        const input = await vscode.window.showInputBox({
+          title: 'Rename Session',
+          prompt: 'New title for the active session',
+          ignoreFocusOut: true,
+        });
+        if (input === undefined) return;
+        name = input.trim();
+        if (!name) return;
+      }
+      await actions.rename(name);
+    },
     'alran.feedback': async () => {
       const message = await vscode.window.showInputBox({
         prompt: 'Enter your feedback',
