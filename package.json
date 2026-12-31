@@ -232,6 +232,18 @@
         "icon": "$(comment)"
       },
       {
+        "command": "alran.outputStyle",
+        "title": "%command.outputStyle%",
+        "category": "Alran",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "alran.rateLimit",
+        "title": "%command.rateLimit%",
+        "category": "Alran",
+        "icon": "$(sync~spin)"
+      },
+      {
         "command": "alran.session.restoreTurn",
         "title": "%command.session.restoreTurn%",
         "category": "Alran",
@@ -944,6 +956,45 @@
           "type": "string",
           "default": "",
           "markdownDescription": "File added after the identity prompt (`--append-system-prompt-file`)."
+        },
+        "alran.outputStyle": {
+          "type": "string",
+          "enum": [
+            "default",
+            "concise",
+            "explanatory",
+            "custom"
+          ],
+          "enumDescriptions": [
+            "The CLI's default answer style.",
+            "Append a short, concise answer style to the system prompt.",
+            "Append an explanatory, thorough answer style to the system prompt.",
+            "Use the custom text in `alran.outputStyleCustom`."
+          ],
+          "default": "default",
+          "markdownDescription": "The answer style appended to the system prompt (`default | concise | explanatory | <custom text>`). Choose it with **Alran: Choose Answer Style…** or `/output-style`. Takes effect for new sessions after reloading the agent."
+        },
+        "alran.outputStyleCustom": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Custom answer style text appended to the system prompt, used when `alran.outputStyle` is `custom`."
+        },
+        "alran.rateLimit": {
+          "type": "string",
+          "enum": [
+            "default",
+            "none",
+            "once",
+            "infinite"
+          ],
+          "enumDescriptions": [
+            "The CLI's default retry behavior after provider throttling (429) or server errors (5xx).",
+            "Never retry on throttling or server errors.",
+            "Retry once, then report the failure.",
+            "Retry indefinitely until the provider recovers."
+          ],
+          "default": "default",
+          "markdownDescription": "Retry behavior after provider throttling (429) or server errors (5xx) (`default | none | once | infinite`). Choose it with **Alran: Set Retry Behavior…** or `/ratelimit`. Passed to the agent as `--rate-limit`; takes effect for new sessions after reloading the agent."
         },
         "alran.mcpServers": {
           "type": "array",

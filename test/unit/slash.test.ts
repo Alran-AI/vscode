@@ -133,4 +133,58 @@ describe('native editor slash commands', () => {
     expect(openTui).toHaveBeenCalledWith('/ci init');
     expect(notices).toEqual([]);
   });
+
+  it('routes /output-style natively and never opens the terminal', async () => {
+    const openTui = vi.fn(async (_command: string) => undefined);
+    const styles: string[] = [];
+    const actions = {
+      openTui,
+      active: { pushNotice: (level: string, message: string) => undefined },
+      guarded: async (operation: () => Promise<void>) => operation(),
+      pickOutputStyle: async (text?: string) => styles.push(text ?? '(picker)'),
+    } as never;
+    const router = new SlashRouter(
+      actions,
+      {
+        focusCapabilities: async () => undefined,
+        focusAgents: async () => undefined,
+        focusChanges: async () => undefined,
+      },
+      { open: async () => undefined } as never,
+    );
+
+    await router.dispatch({ name: 'output-style', args: 'concise' } as never);
+    await router.dispatch({ name: 'output-style', args: 'default' } as never);
+    await router.dispatch({ name: 'output-style', args: 'answer in short paragraphs' } as never);
+
+    expect(styles).toEqual(['concise', 'default', 'answer in short paragraphs']);
+    expect(openTui).not.toHaveBeenCalled();
+  });
+
+  it('routes /ratelimit natively and never opens the terminal', async () => {
+    const openTui = vi.fn(async (_command: string) => undefined);
+    const modes: string[] = [];
+    const actions = {
+      openTui,
+      active: { pushNotice: (level: string, message: string) => undefined },
+      guarded: async (operation: () => Promise<void>) => operation(),
+      pickRateLimit: async (mode?: string) => modes.push(mode ?? '(picker)'),
+    } as never;
+    const router = new SlashRouter(
+      actions,
+      {
+        focusCapabilities: async () => undefined,
+        focusAgents: async () => undefined,
+        focusChanges: async () => undefined,
+      },
+      { open: async () => undefined } as never,
+    );
+
+    await router.dispatch({ name: 'ratelimit', args: 'none' } as never);
+    await router.dispatch({ name: 'ratelimit', args: 'once' } as never);
+    await router.dispatch({ name: 'ratelimit', args: 'bogus' } as never);
+
+    expect(modes).toEqual(['none', 'once', 'default']);
+    expect(openTui).not.toHaveBeenCalled();
+  });
 });

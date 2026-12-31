@@ -114,3 +114,65 @@ describe('AlranRuntime CLI resolution cache', () => {
     runtime.dispose();
   });
 });
+
+describe('AlranRuntime system prompt arguments', () => {
+  beforeEach(() => {
+    settings.clear();
+  });
+
+  function systemPromptArgs(runtime: AlranRuntime): string[] {
+    return runtime.systemPromptArgs();
+  }
+
+  function globalArgs(runtime: AlranRuntime): string[] {
+    return runtime.globalArgs();
+  }
+
+  it('appends no style text when outputStyle is default', () => {
+    settings.set('outputStyle', 'default');
+    const runtime = new AlranRuntime(createContext() as never);
+    expect(systemPromptArgs(runtime)).toHaveLength(0);
+    runtime.dispose();
+  });
+
+  it('appends “Be concise.” for concise', () => {
+    settings.set('outputStyle', 'concise');
+    const runtime = new AlranRuntime(createContext() as never);
+    expect(systemPromptArgs(runtime)).toEqual(['--append-system-prompt', 'Be concise.']);
+    runtime.dispose();
+  });
+
+  it('appends “Be explanatory and thorough.” for explanatory', () => {
+    settings.set('outputStyle', 'explanatory');
+    const runtime = new AlranRuntime(createContext() as never);
+    expect(systemPromptArgs(runtime)).toEqual(['--append-system-prompt', 'Be explanatory and thorough.']);
+    runtime.dispose();
+  });
+
+  it('appends custom text for custom, else nothing when empty', () => {
+    settings.set('outputStyle', 'custom');
+    settings.set('outputStyleCustom', 'answer in short paragraphs');
+    const runtime = new AlranRuntime(createContext() as never);
+    expect(systemPromptArgs(runtime)).toEqual(['--append-system-prompt', 'answer in short paragraphs']);
+    runtime.dispose();
+
+    settings.set('outputStyleCustom', '');
+    const empty = new AlranRuntime(createContext() as never);
+    expect(systemPromptArgs(empty)).toHaveLength(0);
+    empty.dispose();
+  });
+
+  it('passes --rate-limit for non-default rateLimit', () => {
+    settings.set('rateLimit', 'none');
+    const runtime = new AlranRuntime(createContext() as never);
+    expect(globalArgs(runtime)).toEqual(['--rate-limit', 'none']);
+    runtime.dispose();
+  });
+
+  it('omits --rate-limit when rateLimit is default', () => {
+    settings.set('rateLimit', 'default');
+    const runtime = new AlranRuntime(createContext() as never);
+    expect(globalArgs(runtime)).toEqual([]);
+    runtime.dispose();
+  });
+});
