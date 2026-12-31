@@ -44,19 +44,15 @@ Route meanings (docs/feature-parity.md): **ACP** = answered by the agent over th
 
 For each feature: current route, target route, what to implement, acceptance criteria, dependencies.
 
-### 1. Port now — `/feedback` (CLI → Native)
+### 1. Port now — `/feedback` (CLI → Native) — done
 
-- **Current:** `tui('feedback')` — opens the TUI.
-- **Target:** Native. `alran feedback <message>` is a headless CLI call.
-- **What to implement:**
-  - Add command `alran.feedback` ("Alran: Send Feedback…") and slash `/feedback <message>`.
-  - Prompt for the message (input box, defaulting to the slash args), then call the CLI headlessly via `runCli`/`runChecked` from `src/core/cli.ts`, reporting success or a translated failure (see `AlranCliError`, `cliFailureMessage`).
-  - Show the result as a notification; no terminal.
+- **Status:** implemented natively. The installed `alran` CLI (v1.7.0) has no `feedback` subcommand (`alran feedback --help` lists no such command), so `alran feedback <message>` cannot be called headlessly. Instead `/feedback` opens the project's issue tracker (`https://github.com/Alran-AI/vscode/issues/new`) with the message pre-filled via `vscode.env.openExternal`, no terminal and no CLI call.
+- **Current:** Native. `src/host/slash.ts` routes `/feedback <message>` to `actions.feedback()`; `src/host/commands.ts` contributes `alran.feedback` ("Alran: Send Feedback…") with an input box.
+- **What to implement:** (done) `actions.feedback()` builds the pre-filled issue URL and opens it, then notifies the user. The dead `cli.feedback.send` wrapper (which called the non-existent subcommand) was removed from `src/core/cli.ts`.
 - **Acceptance criteria:**
-  - `/feedback hello` and the palette command both send feedback without opening a terminal.
-  - Success shows a notification; CLI failure shows the CLI's own message (update hints/Node traces filtered out).
-  - Unit test for the new handler path.
-- **Depends on:** confirming the exact `alran feedback` subcommand/flags against the installed CLI (`alran feedback --help`).
+  - `/feedback hello` and the palette command both open the pre-filled feedback issue without opening a terminal.
+  - Success shows a notification.
+  - Unit test covers the new handler path (`test/unit/feedback.test.ts`).
 
 ### 2. Port now — `/ci` headless subcommands (CLI → Native + TUI fallback) — done
 

@@ -23,6 +23,8 @@ export const REVIEW_PROMPT = 'Please review my uncommitted changes.';
 export const INSTALL_SCRIPT = 'curl -fsSL https://alran.dev/install.sh | bash';
 export const INSTALL_NPM = 'npm install -g alran';
 export const INSTALL_GUIDE_URL = 'https://alran.dev/en/docs/install';
+/** Where product feedback is filed: the extension's issue tracker, pre-filled with the message. */
+export const FEEDBACK_URL = 'https://github.com/Alran-AI/vscode/issues/new';
 const FULL_ACCESS = 'bypassPermissions';
 
 /** Everything the chat, the command palette, and the slash router can do. */
@@ -704,6 +706,17 @@ export class AlranActions {
     }
     await runChecked(await this.runtime.cliContext(), ['feedback', message.trim()]);
     this.notify('Feedback sent — thanks!');
+  }
+
+  /** Opens the issue tracker with the feedback pre-filled, no terminal and no CLI call. */
+  async feedback(message: string): Promise<void> {
+    if (!message?.trim()) {
+      this.notify('Usage: /feedback <message>', 'warning');
+      return;
+    }
+    const url = `${FEEDBACK_URL}?title=Feedback&body=${encodeURIComponent(message.trim())}`;
+    await openExternalUrl(url);
+    this.notify('Feedback opened — thanks!');
   }
 
   // TUI and account ---------------------------------------------------------
