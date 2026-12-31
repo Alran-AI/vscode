@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
-import { composerHint } from '../../shared/composer';
+import { busyPlaceholderKey, composerHint } from '../../shared/composer';
 import { mergeCommands } from '../../shared/commands';
 import { formatTokensPerSecond } from '../../shared/rate';
 import type {
@@ -458,10 +458,17 @@ export function Composer({
     sendShortcut: preferences.sendShortcut,
     modifier,
   });
+  const busyHint = busy
+    ? busyPlaceholderKey({
+        enterWhileRunning: preferences.enterWhileRunning,
+        sendShortcut: preferences.sendShortcut,
+        modifier,
+      })
+    : undefined;
   const placeholder = disabled
     ? t('composer.connect')
     : busy
-      ? t(busyAction === 'steer' ? 'composer.steer' : 'composer.queue')
+      ? t(busyHint!.textKey, busyHint!.values)
       : currentPage() === 'changes'
         ? t('composer.askChanges')
         : preferences.sendShortcut === 'ctrlEnter'
