@@ -93,6 +93,17 @@ describe('TUI parity', () => {
     expect(TUI_COMMANDS.find(({ name }) => name === 'ci')).toMatchObject({ args: 'init' });
   });
 
+  it('does not claim a native command opens the TUI', () => {
+    // Commands handled natively (no terminal) must not describe themselves as
+    // opening the TUI; /rename and /history were ported to native handlers but
+    // their descriptions still said so.
+    const tuiNames = new Set(TUI_COMMANDS.map(({ name }) => name));
+    const mislabeled = CLIENT_COMMANDS.filter(
+      (command) => !tuiNames.has(command.name) && /opens the TUI/u.test(command.description),
+    );
+    expect(mislabeled.map((command) => command.name)).toEqual([]);
+  });
+
   it('the TUI command quick pick is built from the described shared list', () => {
     const source = read('src/host/commands.ts');
     expect(source).toContain('TUI_COMMANDS.map(({ name, args, description })');
