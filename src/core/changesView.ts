@@ -11,7 +11,10 @@ const MAX_LINES = 120;
 const CONTEXT = 2;
 
 const folderOf = (path: string, root: string | undefined) => {
-  const directory = root ? relative(root, dirname(path)) : dirname(path);
+  // Never fall back to the file's absolute directory: a changed file at the
+  // project root must not be listed with its full absolute path. Without a
+  // working directory the folder is empty and only the file name is shown.
+  const directory = root ? relative(root, dirname(path)) : '';
   return directory === '' ? '' : `${directory.split(sep).join('/')}/`;
 };
 
