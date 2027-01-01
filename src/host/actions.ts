@@ -97,7 +97,9 @@ export class AlranActions {
       return;
     }
     if (error instanceof AlranCliError && (error.kind === 'offline' || error.kind === 'rate-limit' || error.kind === 'timeout')) {
-      void vscode.window.showWarningMessage(message);
+      void vscode.window.showWarningMessage(message, 'Show Logs').then((choice) => {
+        if (choice === 'Show Logs') this.runtime.output.show();
+      });
       return;
     }
     void vscode.window.showErrorMessage(`Alran Code: ${message}`, 'Show Logs').then((choice) => {
