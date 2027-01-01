@@ -9,7 +9,7 @@ The agent is always the Alran Code runtime (`alran acp`). This page records how 
 | **Native** | Implemented in the extension with the editor's own UI |
 | **TUI** | ACP offers no equivalent, so the current Session opens in the real TUI in an integrated terminal and reattaches when the terminal closes |
 
-`test/unit/commands.test.ts` fails if a public command of the TUI has no route here. It reads a snapshot of the TUI's commands, `test/fixtures/tui-commands.json`; run `pnpm sync:tui` with an `alran-code` (or `code`) checkout next to this repository, or set `ALRAN_CODE_ROOT=/path/to/alran-code`. When a checkout is there, the test also checks the snapshot against it; an `ALRAN_CODE_ROOT` that does not resolve fails the test instead of skipping.
+`test/unit/commands.test.ts` fails if a public command of the TUI is not available in the extension — every TUI command must either be handled by the host (`CLIENT_COMMANDS`) or answered by the agent over ACP (`AGENT_HANDLED_COMMANDS`). It reads a snapshot of the TUI's commands, `test/fixtures/tui-commands.json`; run `pnpm sync:tui` with an `alran-code` (or `code`) checkout next to this repository, or set `ALRAN_CODE_ROOT=/path/to/alran-code`. When a checkout is there, the test also checks the snapshot against it; an `ALRAN_CODE_ROOT` that does not resolve fails the test instead of skipping.
 
 ## Slash commands
 
