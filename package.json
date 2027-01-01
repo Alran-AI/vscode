@@ -763,6 +763,18 @@
         "key": "ctrl+alt+p",
         "mac": "cmd+alt+p",
         "win": "ctrl+shift+alt+p"
+      },
+      {
+        "command": "alran.changes.focus",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c",
+        "win": "ctrl+shift+alt+c"
+      },
+      {
+        "command": "alran.sessions.focus",
+        "key": "ctrl+alt+s",
+        "mac": "cmd+alt+s",
+        "win": "ctrl+shift+alt+s"
       }
     ],
     "menus": {
