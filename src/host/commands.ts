@@ -128,6 +128,7 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
           title: 'Rename Session',
           prompt: 'New title for the active session',
           ignoreFocusOut: true,
+          validateInput: (value) => (value.trim() ? undefined : 'Enter a title.'),
         });
         if (input === undefined) return;
         name = input.trim();
