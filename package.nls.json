@@ -98,6 +98,7 @@
   "command.switchCompany": "Switch Company…",
   "command.selectProject": "Choose Project…",
   "command.pickDefaultModel": "Choose Default Model…",
+  "command.outputStyle": "Choose Answer Style…",
   "command.openBilling": "Add Credit and Manage Billing",
   "command.openProviderKeys": "Add or Replace Your Anthropic Key (Claude)",
   "command.refreshAccount": "Refresh Account",
