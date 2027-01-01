@@ -340,7 +340,7 @@ const de: Readonly<Record<TextKey, string>> = {
   'composer.connect': 'Zum Start oben Alran Code verbinden',
   'composer.steer': 'Schreiben, um die laufende Aufgabe zu lenken',
   'composer.queue': 'Schreiben, um die nächste Nachricht einzureihen',
-  'composer.steerShortcut': '{key} zum Lenken der laufende Aufgabe',
+  'composer.steerShortcut': '{key} zum Lenken der laufenden Aufgabe',
   'composer.queueShortcut': '{key} zum Einreihen der nächsten Nachricht',
   'composer.send': 'Senden',
   'composer.sendSteer': 'Jetzt senden und lenken',
