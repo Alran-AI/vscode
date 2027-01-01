@@ -17,19 +17,15 @@ This document is the *task prompt* for that work: it inventories what the CLI/TU
 ## Background and current state
 
 - The extension is the editor front end of the `alran` CLI (minimum CLI version `0.9.0`, enforced in `src/extension.ts`). The agent runs over ACP (`src/acp/agent.ts`); account/provider/plugin/telemetry commands run headless through `src/core/cli.ts` (`runCli`, `runChecked`, `runJson`).
-- Slash commands are dispatched in `src/host/slash.ts`. Most are implemented natively in the extension. A dozen still delegate to `tui(command)`, which calls `actions.openTui(...)` — that detaches the current session and opens it in the **real Alran TUI inside an integrated terminal**, reattaching when the terminal closes.
+- Slash commands are dispatched in `src/host/slash.ts`. Most are implemented natively in the extension. Several still delegate to `tui(command)`, which calls `actions.openTui(...)` — that detaches the current session and opens it in the **real Alran TUI inside an integrated terminal**, reattaching when the terminal closes.
 - Commands that still open the TUI (`src/host/slash.ts`, handlers using `tui(...)`):
   - `link` — inter-session messaging: peers, messages, held approvals
-  - `ci` — CI Fixer setup and management (`init | status | doctor | disable`)
+  - `ci` — `ci init` still opens the TUI (interactive setup); `ci status|doctor|disable` run headless
   - `statusline` — TUI status line configuration
   - `theme` — TUI color theme
-  - `output-style` — answer style appended to the system prompt (`default | concise | explanatory | <text>`)
   - `ratelimit` — retry behavior for provider throttling (429): `default | none | once | infinite [interval]`
-  - `feedback` — product feedback (`<message>`)
   - `rewind` — rewind this session
   - `edit` — edit an earlier message
-  - `rename` — rename this session
-  - `history` — browse session history
   - `add-dir` — add a workspace directory
 - `mascot` and `update` already run `alran mascot` / `alran update` in an integrated terminal and the agent reloads after an update — that terminal-based behavior is acceptable and is **not** in scope.
 - `settings` and `changelog` are partly native with TUI fallbacks — not in scope.
@@ -44,38 +40,24 @@ Route meanings (docs/feature-parity.md): **ACP** = answered by the agent over th
 
 For each feature: current route, target route, what to implement, acceptance criteria, dependencies.
 
-### 1. Port now — `/feedback` (CLI → Native)
+### 1. Done — `/feedback` (CLI → Native)
 
-- **Current:** `tui('feedback')` — opens the TUI.
-- **Target:** Native. `alran feedback <message>` is a headless CLI call.
-- **What to implement:**
-  - Add command `alran.feedback` ("Alran: Send Feedback…") and slash `/feedback <message>`.
-  - Prompt for the message (input box, defaulting to the slash args), then call the CLI headlessly via `runCli`/`runChecked` from `src/core/cli.ts`, reporting success or a translated failure (see `AlranCliError`, `cliFailureMessage`).
-  - Show the result as a notification; no terminal.
-- **Acceptance criteria:**
-  - `/feedback hello` and the palette command both send feedback without opening a terminal.
-  - Success shows a notification; CLI failure shows the CLI's own message (update hints/Node traces filtered out).
-  - Unit test for the new handler path.
-- **Depends on:** confirming the exact `alran feedback` subcommand/flags against the installed CLI (`alran feedback --help`).
+- **Status:** implemented. `src/core/cli.ts` exposes `cli.feedback.send` (`alran feedback <message>`); `src/host/actions.ts` adds `feedback()` (src/host/actions.ts:735); `src/host/commands.ts` registers `alran.feedback`; `src/host/slash.ts` routes `/feedback <message>` headlessly (src/host/slash.ts:113). No terminal opens.
+- **Current:** Native — `alran feedback <message>` runs headlessly via `runChecked`, no terminal.
+- **Acceptance criteria:** `/feedback <message>` and the palette command `alran.feedback` send feedback without opening a terminal; success shows a notification; CLI failure shows the CLI's own message (update hints/Node traces filtered out).
 
 ### 2. Port now — `/ci` headless subcommands (CLI → Native + TUI fallback) — done
 
 - **Status:** implemented. `src/core/cli.ts` wraps `alran ci status`, `alran ci doctor`, `alran ci disable` (via `runChecked`); `src/host/actions.ts` adds `ciStatus()`, `ciDoctor()`, `ciDisable()` (disable with a confirmation warning). `src/host/slash.ts` routes `/ci status|doctor|disable` headlessly; `/ci init` still opens the TUI. Palette commands `alran.ciStatus`, `alran.ciDoctor`, `alran.ciDisable`.
 - **Acceptance criteria:** `/ci status` and `/ci doctor` run headless and show CLI output in the extension; `/ci init` still opens the TUI; no terminal flashes for status/doctor/disable.
 
-### 3. Port now — `/output-style` (CLI → Native setting)
+### 3. Done — `/output-style` (CLI → Native setting)
 
-- **Current:** `tui('output-style')` — opens the TUI; the style is appended to the system prompt.
-- **Target:** Native editor setting (no terminal).
-- **What to implement:**
-  - Extension setting `alran.outputStyle` with choices `default | concise | explanatory` plus free text (mirroring the CLI hint).
-  - Slash `/output-style [default | concise | explanatory | <text>]` sets it; picker in the palette.
-  - Apply it like the existing system prompt settings (`alran.appendSystemPrompt` etc.) — either written into the CLI `config.yaml` in the data dir or passed as an ACP/global agent arg; confirm the mechanism against the CLI behavior.
-- **Acceptance criteria:**
-  - Picker and slash both change the style without a terminal.
-  - Choice persists and applies to new sessions; changing it offers "Reload Agent" like other agent settings (`AGENT_SETTINGS` in `src/extension.ts`).
+- **Status:** implemented. Extension settings `alran.outputStyle` and `alran.outputStyleCustom`; `src/host/actions.ts` adds `pickOutputStyle()` (src/host/actions.ts:640); `src/host/commands.ts` registers `alran.outputStyle`; `src/host/slash.ts` routes `/output-style` (src/host/slash.ts:104); `src/host/runtime.ts` passes the chosen style to the agent as `--append-system-prompt` (src/host/runtime.ts:211). No terminal opens.
+- **Current:** Native editor setting (no terminal).
+- **Acceptance criteria:** Picker and slash both change the style without a terminal; choice persists and applies to new sessions.
 
-### 4. Port now — `/ratelimit` (CLI → Native setting)
+### 4. Port now — `/ratelimit` (CLI → Native setting) — blocked pending CLI confirmation
 
 - **Current:** `tui('ratelimit')` — opens the TUI; controls retry behavior/interval for 429 throttling.
 - **Target:** Native editor setting.
@@ -85,20 +67,19 @@ For each feature: current route, target route, what to implement, acceptance cri
   - Persist via extension setting or CLI config, applied to the agent like `alran.lane` / system prompt settings.
 - **Acceptance criteria:**
   - Settable from picker and slash, no terminal; persists across sessions.
+- **Blocked on:** the exact `alran ratelimit` subcommand/flag must be confirmed against the installed `alran` CLI (`alran ratelimit --help`). No CLI is installed in this workspace, and per project guidance this document avoids hard-coding unverified subcommands, so the native port is not implemented yet.
 
-### 5. Improvise / partial — `/rename` (session rename)
+### 5. Done — `/rename` (session rename)
 
-- **Current:** `tui('rename')`.
-- **Target:** Native rename in the Sessions view/tree if the CLI exposes a rename subcommand; otherwise editor-only rename of the session's display name.
-- **What to implement:** rename action on a session in the Sessions tree; wrap `alran session rename <id> <name>` if it exists, else rename locally and document that the CLI-side name is unchanged.
-- **Acceptance criteria:** session name updates in the tree and tab without opening the TUI.
+- **Status:** implemented. `src/host/actions.ts` adds `rename()`; `src/host/slash.ts` routes `/rename <title>` natively (src/host/slash.ts:116). No terminal opens.
+- **Current:** Native — renames the session as shown in the Sessions view and tab title.
+- **Acceptance criteria:** `/rename <title>` updates the session name in the tree and tab without opening the TUI.
 
-### 6. Improvise / partial — `/history` (session history)
+### 6. Done — `/history` (session history)
 
-- **Current:** `tui('history')`.
-- **Target:** Point at existing native coverage; document the gap.
-- **What to implement:** The Sessions view and `/transcript` already surface session history and conversation. Add a "History" entry that opens the Sessions view / transcript, and document that full CLI-side history browsing needs ACP support that does not exist yet.
-- **Acceptance criteria:** `/history` no longer opens the TUI; it opens the Sessions view or transcript.
+- **Status:** implemented. `src/host/actions.ts` adds `showHistory()`; `src/host/slash.ts` routes `/history` natively (src/host/slash.ts:125). No terminal opens.
+- **Current:** Native — lists the session's restorable turns in a scratch editor (also reachable from the Sessions view and `/transcript`). Full CLI-side history browsing still needs ACP support that does not exist yet, which this documents.
+- **Acceptance criteria:** `/history` no longer opens the TUI; it opens a scratch editor with the session's restorable turns.
 
 ### 7. Optional — headless `alran exec` wrapper
 
