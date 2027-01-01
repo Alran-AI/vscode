@@ -8,6 +8,7 @@ import { contentSecurityPolicy } from '../shared/csp';
 import type { HostMessage, QueueOperation, GoalOperation, WebviewMessage } from '../shared/protocol';
 import type { ComposerAttachment, MentionCandidate, TranscriptItem } from '../shared/types';
 import type { FailureAction } from '../shared/errors';
+import { translator } from '../shared/i18n';
 import type { PanelPage } from '../shared/panels';
 import type { ChangesView } from '../shared/changesView';
 import { changedFile } from '../core/changesView';
@@ -152,6 +153,10 @@ export class ChatHub implements vscode.WebviewViewProvider, vscode.Disposable {
       if (message.turn) await undoSince(session, message.turn);
     } else if (message.op === 'undoAll') await undoAllChanges(session);
     else if (message.op === 'keepAll') {
+      const t = translator(vscode.env.language);
+      const confirm = t('changes.confirmClear');
+      const question = t('changes.askClearAll');
+      if ((await vscode.window.showWarningMessage(question, { modal: true }, confirm)) !== confirm) return;
       session.changes.keepAll();
       session.changesTouched();
     }
