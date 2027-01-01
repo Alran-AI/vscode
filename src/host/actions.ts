@@ -667,6 +667,62 @@ export class AlranActions {
     this.notify(`Answer style set to “${style}”.`, 'info');
   }
 
+  /** Lets the user pick the retry behavior for provider throttling (`alran.rateLimit`). */
+  async pickRateLimit(mode?: string, interval?: string): Promise<void> {
+    const config = this.runtime.configuration;
+    const choices: readonly string[] = ['default', 'none', 'once', 'infinite'];
+    const current = config.get<string>('rateLimit', 'default');
+
+    const chosen = mode ? (choices.includes(mode) ? mode : undefined) : undefined;
+    if (chosen === undefined && mode !== undefined) {
+      this.notify(`Unknown retry behavior “${mode}”. Use default, none, once or infinite.`, 'warning');
+      return;
+    }
+    let resolvedMode = chosen ?? current;
+    let resolvedInterval = interval;
+
+    if (!resolvedMode) {
+      const marked = (m: string) => (current === m ? `$(check) ${m}` : m);
+      const picked = await vscode.window.showQuickPick(
+        choices.map((m) => ({ label: marked(m), value: m })),
+        {
+          title: 'Choose Retry Behavior',
+          placeHolder: 'What should Alran do when a provider throttles requests (429)?',
+        },
+      );
+      if (!picked) return;
+      resolvedMode = picked.value;
+    }
+
+    if ((resolvedMode === 'once' || resolvedMode === 'infinite') && !resolvedInterval) {
+      const input = await vscode.window.showInputBox({
+        title: 'Retry interval',
+        prompt: 'How long to wait before retrying, for example 500ms',
+        value: config.get<string>('rateLimitInterval', ''),
+        ignoreFocusOut: true,
+      });
+      if (input === undefined) return;
+      resolvedInterval = input.trim() || undefined;
+    }
+
+    await this.applyRateLimit(resolvedMode, resolvedInterval);
+  }
+
+  private async applyRateLimit(mode: string, interval?: string): Promise<void> {
+    const config = this.runtime.configuration;
+    await config.update('rateLimit', mode, vscode.ConfigurationTarget.Global);
+    if (interval !== undefined) await config.update('rateLimitInterval', interval, vscode.ConfigurationTarget.Global);
+    else if (mode !== 'once' && mode !== 'infinite') await config.update('rateLimitInterval', '', vscode.ConfigurationTarget.Global);
+    try {
+      await cli.rateLimit.set(await this.runtime.cliContext(), mode, interval);
+    } catch (error) {
+      // The setting is saved even if the CLI is missing or too old; report it so the user can locate or install the CLI.
+      await this.reportError(error);
+      return;
+    }
+    this.notify(`Retry behavior set to “${mode}”${interval ? ` (${interval})` : ''}.`, 'info');
+  }
+
   /** Shows the recent session history (restorable turns) in a scratch editor. */
   async showHistory(limit?: number): Promise<void> {
     const session = this.active;

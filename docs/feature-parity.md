@@ -49,7 +49,7 @@ The agent is always the Alran Code runtime (`alran acp`). This page records how 
 | `/quit`, `/exit` | Native | Closes the Session tab |
 | `/suggestions` | Not applicable | Alran does not generate prompt suggestions for ACP clients |
 | `/output-style` | Native | The answer style appended to the system prompt (`alran.outputStyle`, `alran.outputStyleCustom`) with `alran.outputStyle` command or slash; no terminal opened |
-| `/ratelimit` | TUI | Retry behavior and interval for provider throttling (429) open in the real TUI |
+| `/ratelimit` | CLI, Native | Retry behavior and interval for provider throttling (429): `alran ratelimit <mode> [interval]` runs headless (`/ratelimit`, **Alran: Choose Retry Behavior…**); persists via `alran.rateLimit` / `alran.rateLimitInterval`. |
 | `/rewind`, `/edit`, `/add-dir`, `/statusline`, `/theme` | TUI | ACP has no equivalent |
 | `/rename` | Native | Renames the session as shown in the Sessions view and tab title, no terminal |
 | `/history` | Native | Lists the session's restorable turns in a scratch editor, no terminal |

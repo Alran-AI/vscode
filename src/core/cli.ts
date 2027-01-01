@@ -354,6 +354,12 @@ export const feedback = {
     runChecked(context, ['feedback', message]),
 };
 
+export const rateLimit = {
+  /** `alran ratelimit <mode> [interval]` — persists retry behavior for provider throttling (429), no terminal. */
+  set: (context: CliContext, mode: string, interval?: string) =>
+    runChecked(context, ['ratelimit', mode, ...(interval ? [interval] : [])], { timeoutMs: 120_000 }),
+};
+
 /** `alran ci` subcommands that are safe to run headless: status and doctor are read-only,
  *  disable turns the CI Fixer off (the user confirms first in the host). `ci init` stays in
  *  the TUI because it is an interactive setup flow. */

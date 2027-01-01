@@ -1,7 +1,7 @@
 # Task Prompt: Port Alran Code CLI features into the VS Code extension
 
-**Status:** ready to implement  
-**Branch:** `feat/cli-port-task-prompt` (based on `origin/main`)  
+**Status:** implemented  
+**Branch:** `feat/cli-port-ratelimit` (based on `origin/main`)  
 **Repository:** `Alran-AI/vscode` — the `alran-vscode` extension, the editor front end of the `alran` CLI
 
 ---
@@ -20,17 +20,13 @@ This document is the *task prompt* for that work: it inventories what the CLI/TU
 - Slash commands are dispatched in `src/host/slash.ts`. Most are implemented natively in the extension. A dozen still delegate to `tui(command)`, which calls `actions.openTui(...)` — that detaches the current session and opens it in the **real Alran TUI inside an integrated terminal**, reattaching when the terminal closes.
 - Commands that still open the TUI (`src/host/slash.ts`, handlers using `tui(...)`):
   - `link` — inter-session messaging: peers, messages, held approvals
-  - `ci` — CI Fixer setup and management (`init | status | doctor | disable`)
+  - `ci` — only `ci init` (interactive setup); `status`, `doctor`, `disable` run headless
   - `statusline` — TUI status line configuration
   - `theme` — TUI color theme
-  - `output-style` — answer style appended to the system prompt (`default | concise | explanatory | <text>`)
-  - `ratelimit` — retry behavior for provider throttling (429): `default | none | once | infinite [interval]`
-  - `feedback` — product feedback (`<message>`)
   - `rewind` — rewind this session
   - `edit` — edit an earlier message
-  - `rename` — rename this session
-  - `history` — browse session history
   - `add-dir` — add a workspace directory
+- Ported to native (`src/host/slash.ts` routes them headlessly): `feedback`, `ci status|doctor|disable`, `output-style`, `ratelimit`, `rename`, `history`.
 - `mascot` and `update` already run `alran mascot` / `alran update` in an integrated terminal and the agent reloads after an update — that terminal-based behavior is acceptable and is **not** in scope.
 - `settings` and `changelog` are partly native with TUI fallbacks — not in scope.
 - Headless `alran exec` is not wrapped by the extension (docs/feature-parity.md) — optional, see "Improvise / partial".

@@ -102,7 +102,14 @@ export class SlashRouter {
       statusline: tui('statusline'),
       theme: tui('theme'),
       'output-style': () => a.pickOutputStyle(),
-      ratelimit: tui('ratelimit'),
+      ratelimit: async (args) => {
+        const trimmed = args.trim();
+        if (!trimmed) await a.pickRateLimit();
+        else {
+          const [mode, interval] = trimmed.split(/\s+/u);
+          await a.pickRateLimit(mode, interval);
+        }
+      },
       hotkeys: async () => {
         await vscode.commands.executeCommand(
           'workbench.action.openGlobalKeybindings',

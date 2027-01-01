@@ -99,6 +99,7 @@
   "command.selectProject": "Projekt wählen…",
   "command.pickDefaultModel": "Standardmodell wählen…",
   "command.outputStyle": "Antwortstil wählen…",
+  "command.ratelimit": "Wiederholungsverhalten wählen…",
   "command.openBilling": "Guthaben aufladen und Abrechnung",
   "command.openProviderKeys": "Anthropic-Schlüssel hinzufügen oder ersetzen (Claude)",
   "command.refreshAccount": "Konto neu laden",

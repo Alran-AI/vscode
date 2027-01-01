@@ -250,6 +250,11 @@
         "icon": "$(edit)"
       },
       {
+        "command": "alran.ratelimit",
+        "title": "%command.ratelimit%",
+        "category": "Alran"
+      },
+      {
         "command": "alran.pickEffort",
         "title": "%command.pickEffort%",
         "category": "Alran",
@@ -984,6 +989,28 @@
           "type": "string",
           "default": "",
           "markdownDescription": "Custom answer style text appended to the system prompt, used when `alran.outputStyle` is `custom`."
+        },
+        "alran.rateLimit": {
+          "type": "string",
+          "enum": [
+            "default",
+            "none",
+            "once",
+            "infinite"
+          ],
+          "enumDescriptions": [
+            "The CLI's default retry behavior.",
+            "Do not retry when a provider throttles requests.",
+            "Retry once after the configured interval.",
+            "Retry until the request succeeds, with the configured interval between attempts."
+          ],
+          "default": "default",
+          "markdownDescription": "How Alran retries when a provider throttles requests (429) (`default | none | once | infinite`). Choose it with **Alran: Choose Retry Behavior…** or `/ratelimit`. Takes effect for new sessions after reloading the agent."
+        },
+        "alran.rateLimitInterval": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Retry interval for `alran.rateLimit` set to `once` or `infinite`, for example `500ms`. Empty uses the CLI's default."
         },
         "alran.mcpServers": {
           "type": "array",

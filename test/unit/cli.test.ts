@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { cliFailureMessage, ci, type CliContext, type CliResult, feedback, pluginSelector, plugins, providers, runCli } from '../../src/core/cli';
+import { cliFailureMessage, ci, type CliContext, type CliResult, feedback, pluginSelector, plugins, providers, rateLimit, runCli } from '../../src/core/cli';
 
 const script = path.resolve(__dirname, '..', 'fixtures', 'stubborn-cli.cjs');
 const context = (mode: string): CliContext => ({
@@ -66,6 +66,16 @@ describe('--json shape drift', () => {
 describe('cli.feedback', () => {
   it('runs the CLI with the feedback message and succeeds on exit 0', async () => {
     await expect(feedback.send(context('ok'), 'Great tool!')).resolves.toBe('ok\n');
+  });
+});
+
+describe('cli.rateLimit', () => {
+  it('runs alran ratelimit with a mode and succeeds on exit 0', async () => {
+    await expect(rateLimit.set(context('ok'), 'once', '500ms')).resolves.toBe('ok\n');
+  });
+
+  it('runs alran ratelimit with a mode and no interval', async () => {
+    await expect(rateLimit.set(context('ok'), 'none')).resolves.toBe('ok\n');
   });
 });
 
