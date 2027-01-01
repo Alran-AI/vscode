@@ -111,6 +111,7 @@ On Windows, `Ctrl+Alt` is the same key as `AltGr`, which types characters such a
 | `alran.executablePath`, `alran.nodePath` | Which CLI and Node.js to run |
 | `alran.autoConnect` | Start the agent and open a session as soon as the chat is shown |
 | `alran.env` | Extra environment for the agent, such as `ALRAN_DATA_DIR` or `ALRAN_STORE_URL` |
+| `alran.lane` | Managed backend lane, for test or staging builds only. |
 | `alran.systemPrompt`, `alran.systemPromptFile` | Replace the identity prompt for the session |
 | `alran.appendSystemPrompt`, `alran.appendSystemPromptFile` | Add to the identity prompt |
 | `alran.mcpServers` | MCP servers added to sessions opened from this editor |
