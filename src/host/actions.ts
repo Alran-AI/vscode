@@ -718,7 +718,11 @@ export class AlranActions {
       ) as { readonly timestamp: number; readonly content: readonly { readonly text: string }[] } | undefined;
       const when = item ? new Date(item.timestamp).toLocaleString() : '-';
       const goal = item ? cleanUserText(item.content.map((part) => part.text).join(' ')) : '';
-      return { label: goal ? '"' + goal + '"' : key, description: when, key };
+      return {
+        label: goal ? '"' + goal + '"' : '(no message)',
+        description: when + (goal ? '' : ' · ' + key),
+        key,
+      };
     });
     const picked = await vscode.window.showQuickPick(items, {
       title: 'Restore changes since a turn',
