@@ -105,6 +105,20 @@ describe('TUI parity', () => {
     );
     expect(missing.map((command) => command.name)).toEqual([]);
   });
+
+  it('no client command claims to open the TUI unless a slash handler routes it there', () => {
+    const tuiNames = new Set(TUI_COMMANDS.map(({ name }) => name));
+    const slash = read('src/host/slash.ts');
+    const handledByTui = [...slash.matchAll(/tui\('([a-z][a-z-]*)'\)/gu)]
+      .map((match) => match[1] ?? '')
+      .filter(Boolean);
+    const mislabeled = CLIENT_COMMANDS.filter(
+      (command) =>
+        /opens the TUI/u.test(command.description) &&
+        (!tuiNames.has(command.name) || !handledByTui.includes(command.name)),
+    );
+    expect(mislabeled.map((command) => command.name)).toEqual([]);
+  });
 });
 
 describe('manifest', () => {
