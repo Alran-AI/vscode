@@ -4,6 +4,7 @@ import * as cli from '../core/cli';
 import { TUI_COMMANDS } from '../shared/commands';
 import { itemFromPluginInfo, itemFromSelector } from '../core/store';
 import { describeFailure } from '../shared/errors';
+import { translator } from '../shared/i18n';
 import type { ComposerAttachment } from '../shared/types';
 import type { AccountService } from './account';
 import type { AlranActions } from './actions';
@@ -269,10 +270,15 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
       await undoAllChanges(session);
       changes.refresh();
     },
-    'alran.clearChanges': () => {
+    'alran.clearChanges': async () => {
       const session = runtime.manager.active;
-      session?.changes.keepAll();
-      session?.changesTouched();
+      if (!session) return;
+      const t = translator(vscode.env.language);
+      const confirm = t('changes.confirmClear');
+      const question = t('changes.askClearAll');
+      if ((await vscode.window.showWarningMessage(question, { modal: true }, confirm)) !== confirm) return;
+      session.changes.keepAll();
+      session.changesTouched();
       changes.refresh();
     },
     'alran.refreshChanges': () => changes.refresh(),
