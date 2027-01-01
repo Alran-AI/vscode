@@ -136,13 +136,13 @@ describe('AlranRuntime system prompt args', () => {
   it('appends concise style for outputStyle concise', () => {
     settings.set('outputStyle', 'concise');
     const { args } = appendArgs();
-    expect(args()).toEqual(['--append-system-prompt', 'Answer concisely.']);
+    expect(args()).toEqual(['--append-system-prompt', 'Be concise.']);
   });
 
   it('appends explanatory style for outputStyle explanatory', () => {
     settings.set('outputStyle', 'explanatory');
     const { args } = appendArgs();
-    expect(args()).toEqual(['--append-system-prompt', 'Answer in a detailed, explanatory way.']);
+    expect(args()).toEqual(['--append-system-prompt', 'Be explanatory and thorough.']);
   });
 
   it('appends custom style text for outputStyle custom', () => {
@@ -157,5 +157,24 @@ describe('AlranRuntime system prompt args', () => {
     settings.set('outputStyleCustom', 'Answer like a pirate.');
     const { args } = appendArgs();
     expect(args()).toEqual([]);
+  });
+});
+
+describe('AlranRuntime global arguments', () => {
+  beforeEach(() => {
+    settings.clear();
+  });
+
+  it('omits --rate-limit when rateLimit is default', () => {
+    const runtime = new AlranRuntime(createContext() as never);
+    expect(runtime.globalArgs()).toEqual([]);
+    runtime.dispose();
+  });
+
+  it('passes --rate-limit for non-default rateLimit', () => {
+    settings.set('rateLimit', 'none');
+    const runtime = new AlranRuntime(createContext() as never);
+    expect(runtime.globalArgs()).toEqual(['--rate-limit', 'none']);
+    runtime.dispose();
   });
 });

@@ -193,32 +193,47 @@ export class AlranRuntime implements vscode.Disposable {
 
   globalArgs(): string[] {
     const lane = this.userSetting<string>('lane', '').trim();
-    return lane ? ['--lane', lane] : [];
+    const args: string[] = [];
+    if (lane) args.push('--lane', lane);
+    const rateLimit = this.configuration.get<'default' | 'none' | 'once' | 'infinite'>('rateLimit', 'default');
+    if (rateLimit !== 'default') args.push('--rate-limit', rateLimit);
+    return args;
   }
 
   systemPromptArgs(): string[] {
     const config = this.configuration;
+    const args: string[] = [];
     const pairs: ReadonlyArray<readonly [string, string]> = [
       ['--system-prompt', 'systemPrompt'],
       ['--system-prompt-file', 'systemPromptFile'],
       ['--append-system-prompt', 'appendSystemPrompt'],
       ['--append-system-prompt-file', 'appendSystemPromptFile'],
     ];
-    const out = pairs.flatMap(([flag, key]) => {
+    for (const [flag, key] of pairs) {
       const value = config.get<string>(key, '').trim();
-      return value ? [flag, value] : [];
-    });
-    const outputStyle = config.get<string>('outputStyle', 'default');
-    const outputStyleCustom = config.get<string>('outputStyleCustom', '').trim();
-    const outputStyleText = outputStyle === 'custom'
-      ? outputStyleCustom
-      : outputStyle === 'concise'
-        ? 'Answer concisely.'
-        : outputStyle === 'explanatory'
-          ? 'Answer in a detailed, explanatory way.'
-          : '';
-    if (outputStyleText) out.push('--append-system-prompt', outputStyleText);
-    return out;
+      if (value) args.push(flag, value);
+    }
+    const style = this.outputStyleAppendText();
+    if (style) args.push('--append-system-prompt', style);
+    return args;
+  }
+
+  /** The answer style the user chose, rendered as text appended to the system prompt. */
+  private outputStyleAppendText(): string | undefined {
+    const config = this.configuration;
+    const style = config.get<'default' | 'concise' | 'explanatory' | 'custom'>('outputStyle', 'default');
+    switch (style) {
+      case 'concise':
+        return 'Be concise.';
+      case 'explanatory':
+        return 'Be explanatory and thorough.';
+      case 'custom': {
+        const text = config.get<string>('outputStyleCustom', '').trim();
+        return text || undefined;
+      }
+      default:
+        return undefined;
+    }
   }
 
   mcpServers(): acp.McpServer[] {

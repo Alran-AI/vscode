@@ -636,10 +636,26 @@ export class AlranActions {
     session.pushNotice('info', `Session renamed to “${session.meta.title}”.`);
   }
 
-  /** Lets the user pick the answer style appended to the system prompt (`alran.outputStyle`). */
-  async pickOutputStyle(): Promise<void> {
+  /**
+   * Chooses or sets the answer style appended to the system prompt (`alran.outputStyle`).
+   * When `text` is provided (from a slash command), applies it directly without opening the picker.
+   */
+  async pickOutputStyle(text?: string): Promise<void> {
     const config = this.runtime.configuration;
     const current = config.get<string>('outputStyle', 'default');
+    const named = ['default', 'concise', 'explanatory'] as const;
+    const apply = async (style: string, custom?: string) => {
+      if (style === 'custom' && custom !== undefined) {
+        await config.update('outputStyleCustom', custom.trim(), vscode.ConfigurationTarget.Global);
+      }
+      if (style === current) return;
+      await config.update('outputStyle', style, vscode.ConfigurationTarget.Global);
+      this.notify(`Answer style set to “${style}”.`, 'info');
+    };
+    if (text) {
+      await apply(named.includes(text as never) ? text : 'custom', named.includes(text as never) ? undefined : text);
+      return;
+    }
     const marked = (style: string) => (current === style ? `$(check) ${style}` : style);
     const items: (vscode.QuickPickItem & { value?: string })[] = [
       { label: marked('default'), description: "The CLI's default answer style.", value: 'default' },
@@ -653,6 +669,7 @@ export class AlranActions {
     });
     if (!picked) return;
     const style = picked.value;
+    if (!style) return;
     if (style === 'custom') {
       const custom = await vscode.window.showInputBox({
         title: 'Custom Answer Style',
@@ -660,11 +677,48 @@ export class AlranActions {
         value: config.get<string>('outputStyleCustom', ''),
       });
       if (custom === undefined) return;
-      await config.update('outputStyleCustom', custom, vscode.ConfigurationTarget.Global);
+      await apply('custom', custom);
+      return;
     }
-    if (style === current) return;
-    await config.update('outputStyle', style, vscode.ConfigurationTarget.Global);
-    this.notify(`Answer style set to “${style}”.`, 'info');
+    await apply(style);
+  }
+
+  /**
+   * Chooses or sets the retry behavior after provider throttling (429) or server errors (5xx),
+   * passed to the agent as `--rate-limit`, without opening the TUI.
+   */
+  async pickRateLimit(mode?: string): Promise<void> {
+    const config = this.runtime.configuration;
+    const modes: readonly string[] = ['default', 'none', 'once', 'infinite'];
+    const apply = async (chosen: string) => {
+      await config.update('rateLimit', chosen, vscode.ConfigurationTarget.Global);
+      this.notify(`Retry behavior set to “${chosen}”.`, 'info');
+    };
+    if (mode) {
+      const chosen = modes.includes(mode) ? mode : 'default';
+      await apply(chosen);
+      return;
+    }
+    const picked = await vscode.window.showQuickPick(
+      modes.map((chosen) => ({
+        label: chosen.charAt(0).toUpperCase() + chosen.slice(1),
+        description:
+          chosen === 'default'
+            ? "The CLI's default retry behavior"
+            : chosen === 'none'
+            ? 'Never retry on throttling or server errors'
+            : chosen === 'once'
+            ? 'Retry once, then report the failure'
+            : 'Retry indefinitely until the provider recovers',
+        value: chosen,
+      })),
+      {
+        title: 'Set Retry Behavior',
+        placeHolder: 'Pick what happens after provider throttling (429) or server errors (5xx)',
+      },
+    );
+    if (!picked) return;
+    await apply(picked.value);
   }
 
   /** Shows the recent session history (restorable turns) in a scratch editor. */
