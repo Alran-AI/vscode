@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('vscode', () => ({}));
+vi.mock('vscode', () => ({
+  window: { showInputBox: vi.fn() },
+}));
+
+import * as vscode from 'vscode';
 
 import { SlashRouter } from '../../src/host/slash';
 
@@ -46,6 +50,38 @@ describe('native editor slash commands', () => {
     expect(notices).toEqual([
       { level: 'info', message: 'Session renamed to “Release candidate”.' },
     ]);
+  });
+
+  it('prompts for a title when /rename is given none', async () => {
+    const { router, notices, rename } = createRouter();
+    vi.mocked(vscode.window.showInputBox).mockClear();
+    vi.mocked(vscode.window.showInputBox).mockResolvedValueOnce('Release candidate');
+
+    await router.dispatch({ name: 'rename', args: '' } as never);
+
+    expect(vscode.window.showInputBox).toHaveBeenCalledOnce();
+    expect(vscode.window.showInputBox).toHaveBeenCalledWith({
+      title: 'Rename Session',
+      prompt: 'New title for the active session',
+      ignoreFocusOut: true,
+    });
+    expect(rename).toHaveBeenCalledOnce();
+    expect(rename).toHaveBeenCalledWith('Release candidate');
+    expect(notices).toEqual([
+      { level: 'info', message: 'Session renamed to “Release candidate”.' },
+    ]);
+  });
+
+  it('does nothing when the /rename prompt is cancelled', async () => {
+    const { router, notices, rename } = createRouter();
+    vi.mocked(vscode.window.showInputBox).mockClear();
+    vi.mocked(vscode.window.showInputBox).mockResolvedValueOnce(undefined);
+
+    await router.dispatch({ name: 'rename', args: '' } as never);
+
+    expect(vscode.window.showInputBox).toHaveBeenCalledOnce();
+    expect(rename).not.toHaveBeenCalled();
+    expect(notices).toEqual([]);
   });
 
   it('rejects /history 0 instead of treating it as an unlimited history request', async () => {

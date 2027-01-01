@@ -116,10 +116,20 @@ export class SlashRouter {
       rename: async (text) => {
         const title = text.trim();
         if (!title) {
-          session()?.pushNotice('warning', 'Usage: /rename <title>');
+          // Prompt instead of scolding, so /rename from a bare keystroke behaves
+          // like the “Alran: Rename Session” command from the palette.
+          const picked = await vscode.window.showInputBox({
+            title: 'Rename Session',
+            prompt: 'New title for the active session',
+            ignoreFocusOut: true,
+          });
+          if (picked === undefined) return;
+          const trimmed = picked.trim();
+          if (!trimmed) return;
+          // AlranActions owns the single confirmation notice and reports a missing session.
+          await a.rename(trimmed);
           return;
         }
-        // AlranActions owns the single confirmation notice and reports a missing session.
         await a.rename(title);
       },
       history: async (text) => {
