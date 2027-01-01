@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AGENT_HANDLED_COMMANDS,
   CLIENT_COMMANDS,
+  commandMenuIcon,
   mergeCommands,
   parseGoalArgs,
   parseSlash,
@@ -50,6 +51,18 @@ describe('slash parsing', () => {
     expect(merged.find((command) => command.name === 'new')?.source).toBe('client');
     expect(merged.find((command) => command.name === 'compact')?.source).toBe('agent');
     expect(merged.at(-1)?.name).toBe('deploy');
+  });
+});
+
+describe('command menu icon', () => {
+  it('shows sparkle for commands the agent answers', () => {
+    expect(commandMenuIcon('agent')).toBe('sparkle');
+  });
+  it('shows terminal for commands this extension implements', () => {
+    expect(commandMenuIcon('client')).toBe('terminal');
+  });
+  it('shows wand for Skills', () => {
+    expect(commandMenuIcon('skill')).toBe('wand');
   });
 });
 

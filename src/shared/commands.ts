@@ -115,6 +115,18 @@ export function mergeCommands(agent: readonly CommandView[]): CommandView[] {
   });
 }
 
+/** Which icon the chat's slash-command menu shows for a command, by where it is handled. */
+const COMMAND_MENU_ICON: Readonly<Record<CommandView['source'], 'wand' | 'sparkle' | 'terminal'>> = {
+  agent: 'sparkle',
+  client: 'terminal',
+  skill: 'wand',
+};
+
+/** The menu icon for a command: `sparkle` for agent-answered commands, `terminal` for commands this extension implements, `wand` for Skills. */
+export function commandMenuIcon(source: CommandView['source']): 'wand' | 'sparkle' | 'terminal' {
+  return COMMAND_MENU_ICON[source];
+}
+
 /** `/goal` argument grammar from the TUI: an objective, an action, or `budget=`. */
 export type GoalCommand =
   | { readonly action: 'show' }
