@@ -217,7 +217,7 @@ export class AlranRuntime implements vscode.Disposable {
         : outputStyle === 'explanatory'
           ? 'Answer in a detailed, explanatory way.'
           : '';
-    if (outputStyleText) out.push(['--append-system-prompt', outputStyleText]);
+    if (outputStyleText) out.push('--append-system-prompt', outputStyleText);
     return out;
   }
 

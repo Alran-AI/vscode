@@ -72,7 +72,6 @@ export const TUI_COMMANDS: readonly TuiCommandChoice[] = [
   { name: 'ci', args: 'init', description: 'Initialize the CI Fixer in the TUI' },
   { name: 'edit', description: 'Edit a file from this session in the TUI' },
   { name: 'link', description: 'Manage links between Alran sessions' },
-  { name: 'output-style', description: 'Choose the answer style' },
   { name: 'ratelimit', description: 'Set retry behavior for provider throttling' },
   { name: 'rewind', description: 'Rewind this session' },
   { name: 'statusline', description: 'Configure the TUI status line' },

@@ -641,7 +641,7 @@ export class AlranActions {
     const config = this.runtime.configuration;
     const current = config.get<string>('outputStyle', 'default');
     const marked = (style: string) => (current === style ? `$(check) ${style}` : style);
-    const items: vscode.QuickPickItem[] = [
+    const items: (vscode.QuickPickItem & { value?: string })[] = [
       { label: marked('default'), description: "The CLI's default answer style.", value: 'default' },
       { label: marked('concise'), description: 'Append a short, concise answer style.', value: 'concise' },
       { label: marked('explanatory'), description: 'Append a detailed, explanatory answer style.', value: 'explanatory' },
