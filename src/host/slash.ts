@@ -101,7 +101,10 @@ export class SlashRouter {
         ),
       statusline: tui('statusline'),
       theme: tui('theme'),
-      'output-style': tui('output-style'),
+      'output-style': async (args) => {
+        if (!args.trim()) await a.pickOutputStyle();
+        else await a.pickOutputStyle(args);
+      },
       ratelimit: tui('ratelimit'),
       hotkeys: async () => {
         await vscode.commands.executeCommand(

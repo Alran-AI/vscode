@@ -636,6 +636,61 @@ export class AlranActions {
     session.pushNotice('info', `Session renamed to “${session.meta.title}”.`);
   }
 
+  /**
+   * Chooses the answer style appended to the system prompt (`--append-system-prompt`).
+   * `default` appends nothing; `concise` / `explanatory` append a canned instruction; anything
+   * else is stored as `alran.outputStyleCustom` and appended as-is. Takes effect for new
+   * sessions once the agent is reloaded. Runs from the palette and from /output-style.
+   */
+  async pickOutputStyle(style?: string): Promise<void> {
+    const config = vscode.workspace.getConfiguration('alran');
+    const current = config.get<string>('outputStyle', 'default');
+    const apply = async (value: string, customText?: string): Promise<void> => {
+      if (value === 'custom' && customText !== undefined) {
+        await config.update('outputStyleCustom', customText, vscode.ConfigurationTarget.Global);
+      }
+      if (value !== current) {
+        await config.update('outputStyle', value, vscode.ConfigurationTarget.Global);
+        this.notify(`Answer style set to “${value}”. Reload the agent to apply it to new sessions.`);
+      } else {
+        this.notify(`Answer style already “${value}”.`);
+      }
+    };
+    if (!style) {
+      const marked = (value: string) => (current === value ? `$(check) ${value}` : value);
+      const picked = await vscode.window.showQuickPick<vscode.QuickPickItem & { readonly value: string }>(
+        [
+          { label: marked('default'), description: "The CLI's default answer style.", value: 'default' },
+          { label: marked('concise'), description: 'Append a short, concise answer style.', value: 'concise' },
+          { label: marked('explanatory'), description: 'Append a detailed, explanatory answer style.', value: 'explanatory' },
+          { label: 'Enter custom text…', description: 'Any text appended to the system prompt.', value: 'custom' },
+        ],
+        { title: 'Choose Answer Style', placeHolder: 'default | concise | explanatory | <text>' },
+      );
+      if (!picked) return;
+      if (picked.value === 'custom') {
+        const custom = await vscode.window.showInputBox({
+          title: 'Custom Answer Style',
+          placeHolder: 'Text appended to the system prompt.',
+          value: config.get<string>('outputStyleCustom', ''),
+        });
+        if (custom === undefined) return;
+        await apply('custom', custom.trim());
+        return;
+      }
+      await apply(picked.value);
+      return;
+    }
+    const value = style.trim();
+    if (value === 'default' || value === 'concise' || value === 'explanatory') {
+      await apply(value);
+    } else if (value) {
+      await apply('custom', value);
+    } else {
+      this.notify('Usage: /output-style [default | concise | explanatory | <text>]', 'warning');
+    }
+  }
+
   /** Shows the recent session history (restorable turns) in a scratch editor. */
   async showHistory(limit?: number): Promise<void> {
     const session = this.active;

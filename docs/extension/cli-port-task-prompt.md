@@ -63,9 +63,11 @@ For each feature: current route, target route, what to implement, acceptance cri
 - **Status:** implemented. `src/core/cli.ts` wraps `alran ci status`, `alran ci doctor`, `alran ci disable` (via `runChecked`); `src/host/actions.ts` adds `ciStatus()`, `ciDoctor()`, `ciDisable()` (disable with a confirmation warning). `src/host/slash.ts` routes `/ci status|doctor|disable` headlessly; `/ci init` still opens the TUI. Palette commands `alran.ciStatus`, `alran.ciDoctor`, `alran.ciDisable`.
 - **Acceptance criteria:** `/ci status` and `/ci doctor` run headless and show CLI output in the extension; `/ci init` still opens the TUI; no terminal flashes for status/doctor/disable.
 
-### 3. Port now — `/output-style` (CLI → Native setting)
+### 3. Port now — `/output-style` (CLI → Native setting) — done
 
 - **Current:** `tui('output-style')` — opens the TUI; the style is appended to the system prompt.
+- **Status:** implemented. `src/host/runtime.ts` appends the chosen answer style to the `--append-system-prompt` argument for new agent sessions; `src/host/actions.ts` adds `pickOutputStyle()` (picker plus custom text); `src/host/slash.ts` routes `/output-style [default | concise | explanatory | <text>]` headlessly; palette command `alran.outputStyle`.
+- **Acceptance criteria:** picker and slash both change the style without a terminal; choice persists and applies to new sessions after reloading the agent (`AGENT_SETTINGS` in `src/extension.ts`).
 - **Target:** Native editor setting (no terminal).
 - **What to implement:**
   - Extension setting `alran.outputStyle` with choices `default | concise | explanatory` plus free text (mirroring the CLI hint).
