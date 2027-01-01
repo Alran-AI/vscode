@@ -461,3 +461,30 @@ describe('prompts during a replay', () => {
     await submitted;
   });
 });
+
+describe('applyControlState', () => {
+  it('clears a pending mode when new mode state arrives', () => {
+    const context = createSession();
+    context.session.meta.pendingModeId = 'plan';
+    context.session.applyControlState({
+      modes: {
+        currentModeId: 'default',
+        availableModes: [
+          { id: 'default', name: 'Default' },
+          { id: 'plan', name: 'Plan' },
+        ],
+      },
+    });
+    expect(context.session.meta.pendingModeId).toBeUndefined();
+    expect(context.session.meta.currentModeId).toBe('default');
+  });
+
+  it('leaves pendingModeId alone when no modes arrive', () => {
+    const context = createSession();
+    context.session.meta.pendingModeId = 'plan';
+    context.session.applyControlState({
+      configOptions: [],
+    });
+    expect(context.session.meta.pendingModeId).toBe('plan');
+  });
+});

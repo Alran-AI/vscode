@@ -170,6 +170,7 @@ export class SessionController {
     if (state.modes) {
       this.meta.modes = toModeViews(state.modes);
       this.meta.currentModeId = state.modes.currentModeId;
+      this.meta.pendingModeId = undefined;
     }
     if (state.configOptions) this.meta.config = toConfigViews(state.configOptions);
     this.emitMeta();
