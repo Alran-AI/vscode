@@ -24,6 +24,19 @@ describe('mergeText', () => {
     expect(mergeText(base, 'one\nmine\nthree\nfour\nfive\n', 'one\ntwo\ntheirs\nfour\nfive\n')).toBe('one\nmine\ntheirs\nfour\nfive\n');
   });
 
+  it('keeps an edit made at the same spot Alran later removes', () => {
+    // Alran inserted 'X' after 'one'; the user inserted 'Y' at that same spot.
+    // Reverting Alran's insertion must not take the user's insertion with it:
+    // undo keeps your own edits.
+    expect(
+      mergeText(
+        'one\nX\ntwo\nthree\nfour\nfive\n', // Alran's version (the base to undo)
+        'one\nY\nX\ntwo\nthree\nfour\nfive\n', // user's version (their edit kept)
+        'one\ntwo\nthree\nfour\nfive\n', // original
+      ),
+    ).toBe('one\nY\ntwo\nthree\nfour\nfive\n');
+  });
+
   it('refuses two different insertions at the same line boundary', () => {
     expect(mergeText(base, 'one\\nmine\\ntwo\\nthree\\nfour\\nfive\\n', 'one\\ntheirs\\ntwo\\nthree\\nfour\\nfive\\n')).toBeUndefined();
   });

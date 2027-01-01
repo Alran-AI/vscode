@@ -233,8 +233,14 @@ export function mergeText(base: string, ours: string, theirs: string): string | 
     edits.push(edit);
   }
   const lines = base.split('\n');
-  // From the end, so earlier positions stay valid.
-  for (const edit of edits.sort((a, b) => b.start - a.start)) lines.splice(edit.start, edit.end - edit.start, ...edit.lines);
+  // From the end, so earlier positions stay valid. When two edits start at the
+  // same spot, remove or replace before inserting: an insertion at the same
+  // place a removal starts at must not be eaten by that removal — reverting
+  // Alran's change must not take the user's own edit with it.
+  for (const edit of edits.sort((a, b) => {
+    if (b.start !== a.start) return b.start - a.start;
+    return (b.end > b.start) - (a.end > a.start);
+  })) lines.splice(edit.start, edit.end - edit.start, ...edit.lines);
   return lines.join('\n');
 }
 

@@ -16,6 +16,7 @@
 - **"Stop all sub-agents" now stops sub-agents of every open session.** Previously it stopped only the active session's sub-agents, so sub-agents of other sessions kept running with no way to stop them from the editor.
 - Error cards in German now always explain what happened in German. Provider out of credit, invalid requests and unknown failures previously showed a German heading with an English explanation; they now carry a German detail too.
 - **`/rename` with an empty title no longer clobbers the session name.** It now posts `Usage: /rename <title>` instead of renaming the session to an empty string. Whitespace-only titles are treated the same way.
+- **Reverting Alran's changes no longer drops an edit you made at the same spot.** Undoing an insertion Alran made previously also removed your own insertion at that position; now your edit is kept, in line with "undo keeps your own edits."
 
 ## 1.2.0
 
