@@ -636,6 +636,37 @@ export class AlranActions {
     session.pushNotice('info', `Session renamed to “${session.meta.title}”.`);
   }
 
+  /** Lets the user pick the answer style appended to the system prompt (`alran.outputStyle`). */
+  async pickOutputStyle(): Promise<void> {
+    const config = this.runtime.configuration;
+    const current = config.get<string>('outputStyle', 'default');
+    const marked = (style: string) => (current === style ? `$(check) ${style}` : style);
+    const items: (vscode.QuickPickItem & { value?: string })[] = [
+      { label: marked('default'), description: "The CLI's default answer style.", value: 'default' },
+      { label: marked('concise'), description: 'Append a short, concise answer style.', value: 'concise' },
+      { label: marked('explanatory'), description: 'Append a detailed, explanatory answer style.', value: 'explanatory' },
+      { label: marked('custom'), description: 'Use the custom text in alran.outputStyleCustom.', value: 'custom' },
+    ];
+    const picked = await vscode.window.showQuickPick(items, {
+      title: 'Choose Answer Style',
+      placeHolder: 'The chosen style is appended to the system prompt for new sessions.',
+    });
+    if (!picked) return;
+    const style = picked.value;
+    if (style === 'custom') {
+      const custom = await vscode.window.showInputBox({
+        title: 'Custom Answer Style',
+        placeHolder: 'Text appended to the system prompt.',
+        value: config.get<string>('outputStyleCustom', ''),
+      });
+      if (custom === undefined) return;
+      await config.update('outputStyleCustom', custom, vscode.ConfigurationTarget.Global);
+    }
+    if (style === current) return;
+    await config.update('outputStyle', style, vscode.ConfigurationTarget.Global);
+    this.notify(`Answer style set to “${style}”.`, 'info');
+  }
+
   /** Shows the recent session history (restorable turns) in a scratch editor. */
   async showHistory(limit?: number): Promise<void> {
     const session = this.active;
@@ -687,7 +718,11 @@ export class AlranActions {
       ) as { readonly timestamp: number; readonly content: readonly { readonly text: string }[] } | undefined;
       const when = item ? new Date(item.timestamp).toLocaleString() : '-';
       const goal = item ? cleanUserText(item.content.map((part) => part.text).join(' ')) : '';
-      return { label: goal ? '"' + goal + '"' : key, description: when, key };
+      return {
+        label: goal ? '"' + goal + '"' : '(no message)',
+        description: when + (goal ? '' : ' · ' + key),
+        key,
+      };
     });
     const picked = await vscode.window.showQuickPick(items, {
       title: 'Restore changes since a turn',

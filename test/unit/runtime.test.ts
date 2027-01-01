@@ -114,3 +114,48 @@ describe('AlranRuntime CLI resolution cache', () => {
     runtime.dispose();
   });
 });
+
+describe('AlranRuntime system prompt args', () => {
+  beforeEach(() => {
+    settings.clear();
+  });
+
+  function appendArgs() {
+    const runtime = new AlranRuntime(createContext() as never);
+    return {
+      runtime,
+      args: () => runtime.systemPromptArgs(),
+    };
+  }
+
+  it('appends nothing when outputStyle is default', () => {
+    const { args } = appendArgs();
+    expect(args()).toEqual([]);
+  });
+
+  it('appends concise style for outputStyle concise', () => {
+    settings.set('outputStyle', 'concise');
+    const { args } = appendArgs();
+    expect(args()).toEqual(['--append-system-prompt', 'Answer concisely.']);
+  });
+
+  it('appends explanatory style for outputStyle explanatory', () => {
+    settings.set('outputStyle', 'explanatory');
+    const { args } = appendArgs();
+    expect(args()).toEqual(['--append-system-prompt', 'Answer in a detailed, explanatory way.']);
+  });
+
+  it('appends custom style text for outputStyle custom', () => {
+    settings.set('outputStyle', 'custom');
+    settings.set('outputStyleCustom', 'Answer like a pirate.');
+    const { args } = appendArgs();
+    expect(args()).toEqual(['--append-system-prompt', 'Answer like a pirate.']);
+  });
+
+  it('ignores custom text when outputStyle is not custom', () => {
+    settings.set('outputStyle', 'default');
+    settings.set('outputStyleCustom', 'Answer like a pirate.');
+    const { args } = appendArgs();
+    expect(args()).toEqual([]);
+  });
+});

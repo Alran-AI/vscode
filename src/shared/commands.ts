@@ -41,15 +41,15 @@ export const CLIENT_COMMANDS: readonly CommandView[] = [
   { name: 'suggestions', description: 'Next-message suggestions (TUI only)', hint: '[on | off]', source: 'client' },
   { name: 'statusline', description: 'Configure the TUI status line (opens the TUI)', source: 'client' },
   { name: 'theme', description: 'Choose the TUI color theme (opens the TUI)', source: 'client' },
-  { name: 'output-style', description: 'Choose the answer style appended to the system prompt (opens the TUI)', hint: '[default | concise | explanatory | <style text>]', source: 'client' },
+  { name: 'output-style', description: 'Choose the answer style appended to the system prompt', hint: '[default | concise | explanatory | <style text>]', source: 'client' },
   { name: 'ratelimit', description: 'Choose retry behavior or a fixed retry interval for provider throttling (opens the TUI)', hint: '[default|none|once|infinite] [interval, e.g. 500ms]', source: 'client' },
   { name: 'hotkeys', description: 'Open keyboard shortcuts', source: 'client' },
   { name: 'reload', description: 'Restart the agent and reload configuration (new chats load new Plugins and Skills)', source: 'client' },
   { name: 'feedback', description: 'Send redacted product feedback headlessly (no terminal)', hint: '<message>', source: 'client' },
   { name: 'rewind', description: 'Rewind this Session (opens the TUI)', source: 'client' },
   { name: 'edit', description: 'Edit an earlier message (opens the TUI)', source: 'client' },
-  { name: 'rename', description: 'Rename this Session (opens the TUI)', hint: '[title]', source: 'client' },
-  { name: 'history', description: 'Browse Session history (opens the TUI)', source: 'client' },
+  { name: 'rename', description: 'Rename this session', hint: '[title]', source: 'client' },
+  { name: 'history', description: 'Browse recent history for this session', source: 'client' },
   { name: 'add-dir', description: 'Add a workspace directory (opens the TUI)', hint: '<path>', source: 'client' },
   { name: 'mascot', description: 'Visit the little man who lives in the TUI', source: 'client' },
   { name: 'quit', description: 'Close this session tab', source: 'client' },
@@ -72,7 +72,6 @@ export const TUI_COMMANDS: readonly TuiCommandChoice[] = [
   { name: 'ci', args: 'init', description: 'Initialize the CI Fixer in the TUI' },
   { name: 'edit', description: 'Edit a file from this session in the TUI' },
   { name: 'link', description: 'Manage links between Alran sessions' },
-  { name: 'output-style', description: 'Choose the answer style' },
   { name: 'ratelimit', description: 'Set retry behavior for provider throttling' },
   { name: 'rewind', description: 'Rewind this session' },
   { name: 'statusline', description: 'Configure the TUI status line' },
@@ -114,6 +113,18 @@ export function mergeCommands(agent: readonly CommandView[]): CommandView[] {
     const rank = (command: CommandView) => (command.source === 'skill' ? 1 : 0);
     return rank(left) - rank(right) || left.name.localeCompare(right.name);
   });
+}
+
+/** Which icon the chat's slash-command menu shows for a command, by where it is handled. */
+const COMMAND_MENU_ICON: Readonly<Record<CommandView['source'], 'wand' | 'sparkle' | 'terminal'>> = {
+  agent: 'sparkle',
+  client: 'terminal',
+  skill: 'wand',
+};
+
+/** The menu icon for a command: `sparkle` for agent-answered commands, `terminal` for commands this extension implements, `wand` for Skills. */
+export function commandMenuIcon(source: CommandView['source']): 'wand' | 'sparkle' | 'terminal' {
+  return COMMAND_MENU_ICON[source];
 }
 
 /** `/goal` argument grammar from the TUI: an objective, an action, or `budget=`. */

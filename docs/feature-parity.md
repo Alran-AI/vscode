@@ -48,9 +48,11 @@ The agent is always the Alran Code runtime (`alran acp`). This page records how 
 | `/changelog` | Native, TUI | Opens the packaged changelog, or the TUI panel |
 | `/quit`, `/exit` | Native | Closes the Session tab |
 | `/suggestions` | Not applicable | Alran does not generate prompt suggestions for ACP clients |
-| `/output-style` | TUI | The answer style appended to the system prompt opens in the real TUI |
+| `/output-style` | Native | The answer style appended to the system prompt (`alran.outputStyle`, `alran.outputStyleCustom`) with `alran.outputStyle` command or slash; no terminal opened |
 | `/ratelimit` | TUI | Retry behavior and interval for provider throttling (429) open in the real TUI |
-| `/rewind`, `/edit`, `/rename`, `/history`, `/add-dir`, `/statusline`, `/theme` | TUI | ACP has no equivalent |
+| `/rewind`, `/edit`, `/add-dir`, `/statusline`, `/theme` | TUI | ACP has no equivalent |
+| `/rename` | Native | Renames the session as shown in the Sessions view and tab title, no terminal |
+| `/history` | Native | Lists the session's restorable turns in a scratch editor, no terminal |
 | `/feedback` | Native | Prompt input box sends `alran feedback <message>` to the CLI, no terminal opened |
 
 Skills appear as slash commands, as in the TUI. Built-in names take priority over Skills with the same name.

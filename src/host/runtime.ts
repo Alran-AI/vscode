@@ -204,10 +204,21 @@ export class AlranRuntime implements vscode.Disposable {
       ['--append-system-prompt', 'appendSystemPrompt'],
       ['--append-system-prompt-file', 'appendSystemPromptFile'],
     ];
-    return pairs.flatMap(([flag, key]) => {
+    const out = pairs.flatMap(([flag, key]) => {
       const value = config.get<string>(key, '').trim();
       return value ? [flag, value] : [];
     });
+    const outputStyle = config.get<string>('outputStyle', 'default');
+    const outputStyleCustom = config.get<string>('outputStyleCustom', '').trim();
+    const outputStyleText = outputStyle === 'custom'
+      ? outputStyleCustom
+      : outputStyle === 'concise'
+        ? 'Answer concisely.'
+        : outputStyle === 'explanatory'
+          ? 'Answer in a detailed, explanatory way.'
+          : '';
+    if (outputStyleText) out.push('--append-system-prompt', outputStyleText);
+    return out;
   }
 
   mcpServers(): acp.McpServer[] {

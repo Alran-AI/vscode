@@ -218,6 +218,25 @@ function editsFrom(base: string, changed: string): Edit[] {
 const sameEdit = (a: Edit, b: Edit) => a.start === b.start && a.end === b.end && a.lines.join('\n') === b.lines.join('\n');
 
 /**
+ * Two edits conflict when they touch a common line: an edit [s, e) touches lines s..e-1,
+ * an insertion [p, p) touches line p. Two insertions at the same point both touch that line.
+ */
+function editsConflict(
+  a: { readonly start: number; readonly end: number },
+  b: { readonly start: number; readonly end: number },
+): boolean {
+  // The ranges overlap (covers two real edits, or an insertion strictly inside another).
+  if (a.start < b.end && b.start < a.end) return true;
+  // An insertion [p, p) touches line p: it conflicts with an edit whose range covers p,
+  // including when p is the edit's first line (an insertion right before a replaced line).
+  if (a.start === a.end && b.start <= a.start && a.start < b.end) return true;
+  if (b.start === b.end && a.start <= b.start && b.start < a.end) return true;
+  // Two insertions at the same point both touch that line.
+  if (a.start === a.end && b.start === b.end && a.start === b.start) return true;
+  return false;
+}
+
+/**
  * Applies both the changes from `base` to `ours` and from `base` to `theirs`, line by line.
  * `undefined` when the two touch the same lines in different ways: nothing is guessed then.
  * Edits that merely abut (one ends where the other begins) are different lines and can merge.
@@ -226,10 +245,7 @@ export function mergeText(base: string, ours: string, theirs: string): string | 
   const edits = editsFrom(base, ours);
   for (const edit of editsFrom(base, theirs)) {
     if (edits.some((other) => sameEdit(other, edit))) continue;
-    if (edits.some((other) =>
-      (other.start < edit.end && edit.start < other.end)
-      || (other.start === other.end && edit.start === edit.end && other.start === edit.start)
-    )) return undefined;
+    if (edits.some((other) => editsConflict(other, edit))) return undefined;
     edits.push(edit);
   }
   const lines = base.split('\n');

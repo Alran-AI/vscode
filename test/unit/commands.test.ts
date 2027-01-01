@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AGENT_HANDLED_COMMANDS,
   CLIENT_COMMANDS,
+  commandMenuIcon,
   mergeCommands,
   parseGoalArgs,
   parseSlash,
@@ -50,6 +51,18 @@ describe('slash parsing', () => {
     expect(merged.find((command) => command.name === 'new')?.source).toBe('client');
     expect(merged.find((command) => command.name === 'compact')?.source).toBe('agent');
     expect(merged.at(-1)?.name).toBe('deploy');
+  });
+});
+
+describe('command menu icon', () => {
+  it('shows sparkle for commands the agent answers', () => {
+    expect(commandMenuIcon('agent')).toBe('sparkle');
+  });
+  it('shows terminal for commands this extension implements', () => {
+    expect(commandMenuIcon('client')).toBe('terminal');
+  });
+  it('shows wand for Skills', () => {
+    expect(commandMenuIcon('skill')).toBe('wand');
   });
 });
 
@@ -104,6 +117,20 @@ describe('TUI parity', () => {
       (command) => !new RegExp(`['\\s]${command.name}'?:`, 'u').test(slash),
     );
     expect(missing.map((command) => command.name)).toEqual([]);
+  });
+
+  it('no client command claims to open the TUI unless a slash handler routes it there', () => {
+    const tuiNames = new Set(TUI_COMMANDS.map(({ name }) => name));
+    const slash = read('src/host/slash.ts');
+    const handledByTui = [...slash.matchAll(/tui\('([a-z][a-z-]*)'\)/gu)]
+      .map((match) => match[1] ?? '')
+      .filter(Boolean);
+    const mislabeled = CLIENT_COMMANDS.filter(
+      (command) =>
+        /opens the TUI/u.test(command.description) &&
+        (!tuiNames.has(command.name) || !handledByTui.includes(command.name)),
+    );
+    expect(mislabeled.map((command) => command.name)).toEqual([]);
   });
 });
 

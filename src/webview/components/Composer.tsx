@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { busyPlaceholderKey, composerHint } from '../../shared/composer';
-import { mergeCommands } from '../../shared/commands';
+import { commandMenuIcon, mergeCommands } from '../../shared/commands';
 import { formatTokensPerSecond } from '../../shared/rate';
 import type {
   ChatPreferences,
@@ -302,7 +302,7 @@ export function Composer({
           key: command.name,
           label: `/${command.name}${command.hint ? ` ${command.hint}` : ''}`,
           detail: command.description,
-          icon: command.source === 'skill' ? ('wand' as const) : ('terminal' as const),
+          icon: commandMenuIcon(command.source),
           query: slashQuery,
           apply: () => applyCommand(command),
         }));
