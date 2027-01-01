@@ -28,3 +28,18 @@ export function composerHint(input: ComposerHintInput): string | undefined {
   // Enter keeps its newline; only the combo acts on the run.
   return `${combo} ${primaryAction}`;
 }
+
+/** Which busy placeholder applies, accounting for the send shortcut: when only the modifier+Enter
+ * combo sends, the placeholder names that combo instead of implying plain Enter acts on the run. */
+export function busyPlaceholderKey(input: {
+  readonly enterWhileRunning: ChatPreferences['enterWhileRunning'];
+  readonly sendShortcut: ChatPreferences['sendShortcut'];
+  readonly modifier: 'Ctrl' | 'Cmd';
+}): { readonly textKey: 'composer.steer' | 'composer.queue' | 'composer.steerShortcut' | 'composer.queueShortcut'; readonly values?: { readonly key: string } } {
+  const action = input.enterWhileRunning === 'steer' ? 'steer' : 'queue';
+  const base = `composer.${action}` as const;
+  if (input.sendShortcut === 'ctrlEnter') {
+    return { textKey: `composer.${action}Shortcut` as const, values: { key: `${input.modifier}+Enter` } };
+  }
+  return { textKey: base };
+}
