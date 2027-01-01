@@ -28,6 +28,20 @@ describe('mergeText', () => {
     expect(mergeText(base, 'one\\nmine\\ntwo\\nthree\\nfour\\nfive\\n', 'one\\ntheirs\\ntwo\\nthree\\nfour\\nfive\\n')).toBeUndefined();
   });
 
+  it('refuses an insertion at the start boundary when the other side replaced that line', () => {
+    // Both sides touch line 1: one inserts before it, the other replaces it. Nothing is guessed.
+    expect(mergeText(base, 'mine\none\ntwo\nthree\nfour\nfive\n', 'ONE\ntwo\nthree\nfour\nfive\n')).toBeUndefined();
+  });
+
+  it('refuses a replacement of the first line when the other side inserted before it', () => {
+    expect(mergeText(base, 'ONE\ntwo\nthree\nfour\nfive\n', 'mine\none\ntwo\nthree\nfour\nfive\n')).toBeUndefined();
+  });
+
+  it('still merges an insertion at the start boundary with a later change', () => {
+    // Insertion at line 1 and a change on line 4 are different lines: both apply.
+    expect(mergeText(base, 'mine\none\ntwo\nthree\nfour\nfive\n', 'one\ntwo\nthree\nTHEIRS\nfour\nfive\n')).toBe('mine\none\ntwo\nthree\nTHEIRS\nfour\nfive\n');
+  });
+
   it('refuses to guess when both changed the same line', () => {
     expect(mergeText(base, 'one\nmine\nthree\nfour\nfive\n', 'one\ntheirs\nthree\nfour\nfive\n')).toBeUndefined();
   });
