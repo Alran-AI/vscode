@@ -476,6 +476,25 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
       );
       if (picked) await actions.openTui(picked.label);
     },
+    'alran.returnToParent': () => actions.returnToParent(),
+    'alran.steer': async () => {
+      const message = await vscode.window.showInputBox({
+        title: 'Steer the running task',
+        prompt: 'What should Alran do next?',
+        ignoreFocusOut: true,
+      });
+      if (!message?.trim()) return;
+      await actions.steer(message.trim());
+    },
+    'alran.queue': async () => {
+      const message = await vscode.window.showInputBox({
+        title: 'Queue a message',
+        prompt: 'Message to run after the current turn finishes',
+        ignoreFocusOut: true,
+      });
+      if (!message?.trim()) return;
+      await actions.queue(message.trim());
+    },
     'alran.telemetryStatus': async () => {
       runtime.output.info(await cli.telemetry.status(await runtime.cliContext()));
       runtime.output.show();
