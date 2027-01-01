@@ -160,6 +160,7 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
     'alran.pickEffort': () => actions.pickConfig('thinkingEffort'),
     'alran.pickPermissionMode': () => actions.pickConfig('permissionMode'),
     'alran.outputStyle': () => actions.pickOutputStyle(),
+    'alran.rateLimit': () => actions.pickRateLimit(),
     'alran.togglePlanMode': () => actions.cycleMode(),
     'alran.viewPlan': () => actions.viewLatestPlan(),
 
