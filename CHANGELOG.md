@@ -7,6 +7,7 @@
 - **Restore changes since a turn**: the command palette (`alran.session.restoreTurn`) and the Changes page toolbar now take the files Alran edited back to how they stood when one of your messages started; your own edits and the conversation stay untouched.
 - **Steer, queue and return to parent from the editor**: `alran.steer`, `alran.queue` and `alran.returnToParent` are now available in the command palette, so the slash-only session actions (`/steer`, `/queue`, `/parent`) can be triggered and keybound without opening the chat composer.
 - **Keyboard shortcuts for selection commands**: *Fix This Code*, *Write Tests for This Code* and *Refactor This Code* now have keyboard shortcuts (Ctrl+Alt+F / T / R, Cmd+Alt+F / T / R on macOS), matching *Explain This Code* so the whole selection family is keybindable and discoverable from the keyboard.
+- **Cancel every running turn**: `alran.cancelAll` stops the active turn of every open session from the command palette. Previously `alran.cancel` stopped only the active session's running turn, so turns in other sessions kept running with no way to stop them from the editor.
 
 ### Changed
 

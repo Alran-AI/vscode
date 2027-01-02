@@ -312,6 +312,12 @@ export class AlranActions {
     await this.active?.cancel();
   }
 
+  /** Cancels the active turn of every open session, not only the active one. */
+  async cancelAll(): Promise<void> {
+    await this.runtime.manager.cancelAllSessions();
+    this.notify('All running turns cancelled.');
+  }
+
   async retry(): Promise<void> {
     await this.active?.retry();
   }

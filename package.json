@@ -184,6 +184,12 @@
         "icon": "$(debug-stop)"
       },
       {
+        "command": "alran.cancelAll",
+        "title": "%command.cancelAll%",
+        "category": "Alran",
+        "icon": "$(debug-stop)"
+      },
+      {
         "command": "alran.retry",
         "title": "%command.retry%",
         "category": "Alran",
