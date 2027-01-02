@@ -348,6 +348,21 @@ export class SessionManager {
     );
   }
 
+  /**
+   * Cancels the active turn of every open session, not only the active one.
+   * A session whose cancellation fails is logged and skipped: one session must
+   * not take the others down with it. Sessions without a running turn are no-ops.
+   */
+  async cancelAllSessions(): Promise<void> {
+    await Promise.all(
+      [...this.sessions.values()].map((session) =>
+        session.cancel().catch((error) => {
+          this.listener.log(`cancel all turns: ${session.id}: ${error instanceof Error ? error.message : String(error)}`);
+        }),
+      ),
+    );
+  }
+
   /** Releases the ACP attachment so another Alran process can own the Session. */
   async detachForTui(id: string): Promise<void> {
     const session = this.sessions.get(id);

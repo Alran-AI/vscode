@@ -116,6 +116,7 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
       if (question !== undefined) await actions.sideQuestion(question);
     },
     'alran.cancel': () => actions.cancel(),
+    'alran.cancelAll': () => actions.cancelAll(),
     'alran.retry': () => actions.retry(),
     'alran.compact': () => actions.agentCommand('compact'),
     'alran.exportSession': () => actions.exportSession(''),
