@@ -966,6 +966,43 @@ export class AlranActions {
     await this.runInTerminal(['mascot']);
   }
 
+  /**
+   * Runs `alran exec <command>` in an integrated terminal. The command line is split on spaces
+   * and handed to the CLI as argv, so the command and its arguments must be separate words.
+   * When the terminal closes with a non-zero exit code, the code is reported as an error.
+   */
+  async exec(command?: string): Promise<void> {
+    if (!command) {
+      const picked = await vscode.window.showInputBox({
+        title: 'Run Shell Command',
+        prompt: 'The command to run through `alran exec`, e.g. "ls -la"',
+        ignoreFocusOut: true,
+      });
+      if (picked === undefined) return;
+      command = picked.trim();
+    } else {
+      command = command.trim();
+    }
+    if (!command) {
+      this.notify('Usage: /exec <command>', 'warning');
+      return;
+    }
+    const terminal = await this.runInTerminal(
+      ['exec', ...command.split(/\s+/u)],
+      this.runtime.defaultCwd(),
+    );
+    const listener = vscode.window.onDidCloseTerminal((closed) => {
+      if (closed !== terminal) return;
+      listener.dispose();
+      const code = terminal.exitStatus?.code;
+      if (typeof code === 'number' && code !== 0) {
+        void vscode.window.showErrorMessage(
+          `\`alran exec ${command}\` exited with code ${String(code)}.`,
+        );
+      }
+    });
+  }
+
   async restartAgent(): Promise<void> {
     await this.runtime.manager.restart();
     if (!this.runtime.manager.active) await this.runtime.ensureSession();

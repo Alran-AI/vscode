@@ -515,6 +515,7 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
     },
     'alran.showLogs': () => runtime.output.show(),
     'alran.mascot': () => actions.mascot(),
+    'alran.exec': () => actions.exec(),
   };
 
   return Object.entries(handlers).map(([id, handler]) =>

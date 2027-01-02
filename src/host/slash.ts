@@ -142,6 +142,14 @@ export class SlashRouter {
       },
       'add-dir': tui('add-dir'),
       mascot: () => a.mascot(),
+      exec: async (text) => {
+        const command = text.trim();
+        if (!command) {
+          session()?.pushNotice('warning', 'Usage: /exec <command>');
+          return;
+        }
+        await a.exec(command);
+      },
       quit: () => a.closeTab(),
       exit: () => a.closeTab(),
     };

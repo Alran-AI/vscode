@@ -21,6 +21,7 @@
   "command.retry": "Retry Last Message",
   "command.compact": "Compact Conversation",
   "command.exportSession": "Export Session as Markdown…",
+  "command.exec": "Run Shell Command…",
   "command.showTranscript": "Open Transcript",
   "command.copyLastResponse": "Copy Last Response",
   "command.pickModel": "Choose Model…",

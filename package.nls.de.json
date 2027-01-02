@@ -21,6 +21,7 @@
   "command.retry": "Letzte Nachricht wiederholen",
   "command.compact": "Gespräch zusammenfassen",
   "command.exportSession": "Sitzung als Markdown exportieren…",
+  "command.exec": "Shell-Befehl ausführen…",
   "command.showTranscript": "Protokoll öffnen",
   "command.copyLastResponse": "Letzte Antwort kopieren",
   "command.pickModel": "Modell wählen…",

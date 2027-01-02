@@ -197,6 +197,38 @@ describe('native editor slash commands', () => {
     expect(openTui).not.toHaveBeenCalled();
   });
 
+  it('routes /exec natively and warns without a command', async () => {
+    const openTui = vi.fn(async (_command: string) => undefined);
+    const execCalls: string[] = [];
+    const notices: Array<{ level: string; message: string }> = [];
+    const actions = {
+      openTui,
+      active: {
+        pushNotice: (level: string, message: string) => notices.push({ level, message }),
+      },
+      guarded: async (operation: () => Promise<void>) => operation(),
+      exec: async (command: string) => execCalls.push(command),
+    } as never;
+    const router = new SlashRouter(
+      actions,
+      {
+        focusCapabilities: async () => undefined,
+        focusAgents: async () => undefined,
+        focusChanges: async () => undefined,
+      },
+      { open: async () => undefined } as never,
+    );
+
+    await router.dispatch({ name: 'exec', args: 'ls -la' } as never);
+    await router.dispatch({ name: 'exec', args: '' } as never);
+
+    expect(execCalls).toEqual(['ls -la']);
+    expect(notices).toEqual([
+      { level: 'warning', message: 'Usage: /exec <command>' },
+    ]);
+    expect(openTui).not.toHaveBeenCalled();
+  });
+
   it('routes /ratelimit natively and never opens the terminal', async () => {
     const openTui = vi.fn(async (_command: string) => undefined);
     const modes: string[] = [];

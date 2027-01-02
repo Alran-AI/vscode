@@ -208,6 +208,12 @@
         "icon": "$(export)"
       },
       {
+        "command": "alran.exec",
+        "title": "%command.exec%",
+        "category": "Alran",
+        "icon": "$(terminal)"
+      },
+      {
         "command": "alran.showTranscript",
         "title": "%command.showTranscript%",
         "category": "Alran",

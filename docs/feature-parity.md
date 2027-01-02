@@ -91,7 +91,7 @@ Skills appear as slash commands, as in the TUI. Built-in names take priority ove
 | `--lane` | CLI flag | `alran.lane` |
 | Terminal titles, OSC notifications | Native | Status bar, tab status, `alran.notifications.*` |
 | Telemetry inspection | CLI | **Alran: Show Telemetry Status**, **Preview Telemetry Payload** |
-| Headless `alran exec` | Terminal | Unchanged; the extension does not wrap it |
+| Headless `alran exec <command>` | Native | Runs `alran exec <command>` in an integrated terminal via the palette command **Alran: Run Shell Command…** or `/exec <command>`; a non-zero exit code is reported as an error |
 | `@alran` in the editor's Chat view | ACP | One Alran session per chat conversation, continued in the Alran panel |
 | Terminal UI | Native | *Alran Code* terminal profile |
 
