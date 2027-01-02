@@ -1,5 +1,5 @@
 {
-  "alranCodeVersion": "1.5.2",
+  "alranCodeVersion": "1.7.0",
   "names": [
     "add-dir",
     "allow",
@@ -46,6 +46,7 @@
     "retry",
     "review",
     "rewind",
+    "schedule",
     "sessions",
     "settings",
     "skills",
@@ -57,8 +58,10 @@
     "tasks",
     "theme",
     "transcript",
+    "ultra",
     "update",
-    "usage"
+    "usage",
+    "welcome"
   ],
   "aliases": [
     "clear",
