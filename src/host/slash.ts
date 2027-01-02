@@ -68,7 +68,7 @@ export class SlashRouter {
         }
       },
       queue: async (text) => {
-        if (!text) session()?.pushNotice('info', 'Queued messages are listed above the composer.');
+        if (!text) session()?.pushNotice('warning', 'Usage: /queue <message>');
         else if (session()?.busy) await session()?.enqueue({ text, attachments: [] });
         else await session()?.submit({ text, attachments: [] });
       },

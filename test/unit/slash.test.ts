@@ -95,6 +95,16 @@ describe('native editor slash commands', () => {
     ]);
   });
 
+  it('tells how to use /queue when it is given no message', async () => {
+    const { router, notices } = createRouter();
+
+    await router.dispatch({ name: 'queue', args: '' } as never);
+
+    expect(notices).toEqual([
+      { level: 'warning', message: 'Usage: /queue <message>' },
+    ]);
+  });
+
   it('routes /ci status, doctor and disable to the actions headlessly', async () => {
     const calls: string[] = [];
     const notices: Array<{ level: string; message: string }> = [];
