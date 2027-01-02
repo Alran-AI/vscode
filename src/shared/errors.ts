@@ -260,7 +260,7 @@ export function describeFailure(raw: string): FailureView {
       code: 'rateLimit',
           kind: 'rate-limit',
       title: provider ? `${provider} is rate limiting requests` : 'Too many requests right now',
-      detail: 'Wait a moment, then try again.',
+      detail: withReason('Wait a moment, then try again.'),
       actions: ['retry', 'switch-model'],
       retryable: true,
     };
