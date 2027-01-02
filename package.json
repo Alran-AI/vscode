@@ -801,6 +801,13 @@
         "when": "alran.running"
       },
       {
+        "command": "alran.cancelAll",
+        "key": "ctrl+alt+shift+backspace",
+        "mac": "cmd+alt+shift+backspace",
+        "win": "ctrl+shift+alt+backspace",
+        "when": "alran.running"
+      },
+      {
         "command": "alran.pickModel",
         "key": "ctrl+alt+m",
         "mac": "cmd+alt+m",
