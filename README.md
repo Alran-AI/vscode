@@ -101,6 +101,7 @@ Resume and fork sessions, ask side questions without interrupting a running task
 | `Cmd+Alt+C` | `Ctrl+Alt+C` | `Ctrl+Shift+Alt+C` | Show the Changes tab |
 | `Cmd+Alt+S` | `Ctrl+Alt+S` | `Ctrl+Shift+Alt+S` | Show the Sessions tab |
 | `Cmd+Alt+Backspace` | `Ctrl+Alt+Backspace` | `Ctrl+Alt+Backspace` | Stop the running task |
+| `Cmd+Alt+Shift+Backspace` | `Ctrl+Alt+Shift+Backspace` | `Ctrl+Shift+Alt+Backspace` | Stop every running task |
 
 On Windows, `Ctrl+Alt` is the same key as `AltGr`, which types characters such as `@`, `€`, `µ` or `ł`; the Windows shortcuts add `Shift` so they never get in the way of typing. In the composer: `Shift+Tab` toggles Plan Mode, `Alt+M` cycles the permission mode, `Esc` stops and `↑` recalls earlier messages.
 
