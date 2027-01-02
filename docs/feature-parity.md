@@ -15,7 +15,7 @@ The agent is always the Alran Code runtime (`alran acp`). This page records how 
 
 | Command | Route | In the editor |
 | --- | --- | --- |
-| `/help`, `/status`, `/doctor`, `/context`, `/usage`, `/skills`, `/mcp`, `/model`, `/compact` | ACP | Answered by the agent in the chat |
+| `/help`, `/status`, `/doctor`, `/context`, `/usage`, `/skills`, `/mcp`, `/model`, `/compact`, `/schedule`, `/ultra`, `/welcome` | ACP | Answered by the agent in the chat |
 | `/new`, `/clear` | ACP | New Session tab |
 | `/sessions`, `/resume` | ACP | Quick pick and Sessions view; history is replayed |
 | `/fork` | ACP | Forks into a new tab |
