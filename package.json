@@ -1026,7 +1026,7 @@
             "Use the custom text in `alran.outputStyleCustom`."
           ],
           "default": "default",
-          "markdownDescription": "The answer style appended to the system prompt (`default | concise | explanatory | <custom text>`). Choose it with **Alran: Choose Answer Style…** or `/output-style`. Takes effect for new sessions after reloading the agent."
+          "markdownDescription": "The answer style appended to the system prompt (`default | concise | explanatory | custom`). Choose it with **Alran: Choose Answer Style…** or `/output-style`. Takes effect for new sessions after reloading the agent."
         },
         "alran.outputStyleCustom": {
           "type": "string",
