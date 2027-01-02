@@ -120,6 +120,7 @@ On Windows, `Ctrl+Alt` is the same key as `AltGr`, which types characters such a
 | `alran.context.includeActiveFile` | Share the current file by default |
 | `alran.outputStyle` | The answer style appended to the system prompt (`default | concise | explanatory | <custom text>`). Choose it with **Alran: Choose Answer Style…** or `/output-style`; takes effect for new sessions after reloading the agent. |
 | `alran.outputStyleCustom` | Custom answer style text appended to the system prompt, used when `alran.outputStyle` is `custom`. |
+| `alran.rateLimit` | Retry behavior after provider throttling (429) or server errors (5xx) (`default | none | once | infinite`). Choose it with **Alran: Set Retry Behavior…** or `/ratelimit`; passed to the agent as `--rate-limit`; takes effect for new sessions after reloading the agent. |
 | `alran.notifications.when`, `alran.notifications.events` | Notifications, matching the terminal UI's options |
 | `alran.confirmFullAccess` | Confirm before enabling Full Access |
 
