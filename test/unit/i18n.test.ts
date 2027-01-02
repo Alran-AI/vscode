@@ -13,6 +13,14 @@ describe('interface texts', () => {
     }
   });
 
+  it('has every German text in English with the same placeholders', () => {
+    for (const [key, german] of Object.entries(DICTIONARIES.de)) {
+      const english = DICTIONARIES.en[key as keyof typeof DICTIONARIES.en];
+      expect(english, key).toBeTruthy();
+      expect(placeholders(english), key).toEqual(placeholders(german));
+    }
+  });
+
   it('avoids gendered German forms and exclamation marks', () => {
     for (const [key, german] of Object.entries(DICTIONARIES.de)) {
       expect(german, key).not.toMatch(/[*:_]innen|\w\*in\b|Innen\b/u);

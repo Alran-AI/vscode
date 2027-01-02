@@ -23,4 +23,12 @@ describe('planTerminalText', () => {
   it('has nothing to type for an empty block', () => {
     expect(planTerminalText(' \n\n')).toEqual({ kind: 'paste', text: '' });
   });
+
+  it('treats a lone trailing-space-only block as a paste with empty text', () => {
+    expect(planTerminalText('   ')).toEqual({ kind: 'paste', text: '' });
+  });
+
+  it('trims trailing whitespace before typing a single-line command', () => {
+    expect(planTerminalText('npm test   ')).toEqual({ kind: 'type', text: 'npm test' });
+  });
 });
