@@ -5,6 +5,8 @@ import * as vscode from 'vscode';
 
 import type { ComposerAttachment, MentionCandidate } from '../shared/types';
 
+import { translator } from '../shared/i18n';
+
 const IMAGE_TYPES: Readonly<Record<string, string>> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -172,6 +174,7 @@ export async function mentionAttachment(
   kind: 'symbol' | 'problems' | 'terminal',
   value: string,
 ): Promise<ComposerAttachment | undefined> {
+  const t = translator(vscode.env.language);
   if (kind === 'problems') {
     const lines: string[] = [];
     for (const [uri, list] of vscode.languages.getDiagnostics()) {
@@ -189,7 +192,7 @@ export async function mentionAttachment(
     const text = await vscode.env.clipboard.readText();
     await vscode.env.clipboard.writeText(previous);
     if (text) return textAttachment('Terminal selection', text);
-    void vscode.window.showInformationMessage('Select some text in the terminal first.');
+    void vscode.window.showInformationMessage(t('terminal.noSelection'));
     return undefined;
   }
   const symbol = JSON.parse(value) as { path: string; start: number; end: number; name: string };

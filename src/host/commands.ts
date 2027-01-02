@@ -44,6 +44,7 @@ const API_FORMAT_HINTS: Readonly<Record<string, string>> = {
 
 export function registerCommands(deps: CommandDependencies): vscode.Disposable[] {
   const { runtime, actions, hub, account, sessions, changes, agents, capabilities, store } = deps;
+  const t = translator(vscode.env.language);
 
   const addToChat = async (attachments: readonly ComposerAttachment[]) => {
     await hub.focus();
@@ -53,7 +54,7 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
   const withEditor = (run: (editor: vscode.TextEditor) => Promise<void>) => async () => {
     const editor = vscode.window.activeTextEditor;
     if (editor) await run(editor);
-    else void vscode.window.showInformationMessage('Open a file first.');
+    else void vscode.window.showInformationMessage(t('editor.noFile'));
   };
 
   const askAboutSelection = (instruction: string) =>
@@ -196,7 +197,7 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
       const text = await vscode.env.clipboard.readText();
       await vscode.env.clipboard.writeText(previous);
       if (text && text !== previous) await addToChat([textAttachment('Terminal selection', text)]);
-      else void vscode.window.showInformationMessage('Select some text in the terminal first.');
+      else void vscode.window.showInformationMessage(t('terminal.noSelection'));
     },
     'alran.explainSelection': askAboutSelection('Explain this code.'),
     'alran.fixSelection': askAboutSelection('Find and fix the problems in this code.'),
@@ -229,7 +230,7 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
       if (!document) return;
       const problems = diagnostics ?? vscode.languages.getDiagnostics(document.uri);
       if (problems.length === 0) {
-        void vscode.window.showInformationMessage('No problems were reported in this file.');
+        void vscode.window.showInformationMessage(t('diagnostics.noProblems'));
         return;
       }
       await actions.sendPrompt({
@@ -461,7 +462,7 @@ export function registerCommands(deps: CommandDependencies): vscode.Disposable[]
       if (!actions.active) {
         const start = 'New Session';
         const choice = await vscode.window.showInformationMessage(
-          'No Alran session is open. Start one first, then run a TUI command.',
+          t('tui.noSession'),
           start,
         );
         if (choice !== start) return;

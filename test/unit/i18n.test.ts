@@ -26,4 +26,22 @@ describe('interface texts', () => {
     expect(translator('fr')('tabs.close', { title: 'Parser' })).toBe('Close Parser');
     expect(translator(undefined)('nav.chat')).toBe('Chat');
   });
+
+  it('translates the newly localized command-flow messages', () => {
+    expect(translator('de')('editor.noFile')).toBe('Öffne zuerst eine Datei.');
+    expect(translator('de')('diagnostics.noProblems')).toBe(
+      'In dieser Datei wurden keine Probleme gemeldet.',
+    );
+    expect(translator('de')('terminal.noSelection')).toBe('Wähle zuerst Text im Terminal aus.');
+    expect(translator('de')('tui.noSession')).toBe(
+      'Keine Alran-Sitzung ist geöffnet. Starte zuerst eine, und führe dann einen TUI-Befehl aus.',
+    );
+    // English stays English for any non-German locale.
+    expect(translator('fr')('editor.noFile')).toBe('Open a file first.');
+    expect(translator('fr')('diagnostics.noProblems')).toBe('No problems were reported in this file.');
+    expect(translator('fr')('terminal.noSelection')).toBe('Select some text in the terminal first.');
+    expect(translator('fr')('tui.noSession')).toBe(
+      'No Alran session is open. Start one first, then run a TUI command.',
+    );
+  });
 });

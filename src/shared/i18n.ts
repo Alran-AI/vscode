@@ -287,6 +287,12 @@ const en = {
   'done.commitPrompt': 'Summarize what you changed in this session in a few lines, say which tests you ran, and suggest a commit message. Do not commit.',
   'composer.pastedText': 'Pasted text, {lines} lines',
   'conversation.earlier': 'Show earlier ({count})',
+  // Command-flow messages that used to be hardcoded English, so they appear in
+  // the editor's language instead of always in English.
+  'editor.noFile': 'Open a file first.',
+  'diagnostics.noProblems': 'No problems were reported in this file.',
+  'terminal.noSelection': 'Select some text in the terminal first.',
+  'tui.noSession': 'No Alran session is open. Start one first, then run a TUI command.',
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -573,6 +579,12 @@ const de: Readonly<Record<TextKey, string>> = {
   'done.commitPrompt': 'Fasse in wenigen Zeilen zusammen, was du in dieser Sitzung geändert hast, nenne die ausgeführten Tests und schlage eine Commit-Nachricht vor. Nicht committen.',
   'composer.pastedText': 'Eingefügter Text, {lines} Zeilen',
   'conversation.earlier': 'Frühere anzeigen ({count})',
+  // Befehlsabläufe, die früher auf Englisch fest verdrahtet waren, erscheinen
+  // nun in der Sprache des Editors statt immer auf Englisch.
+  'editor.noFile': 'Öffne zuerst eine Datei.',
+  'diagnostics.noProblems': 'In dieser Datei wurden keine Probleme gemeldet.',
+  'terminal.noSelection': 'Wähle zuerst Text im Terminal aus.',
+  'tui.noSession': 'Keine Alran-Sitzung ist geöffnet. Starte zuerst eine, und führe dann einen TUI-Befehl aus.',
 };
 
 export type Translate = (key: TextKey, values?: Readonly<Record<string, string | number>>) => string;
