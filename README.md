@@ -122,6 +122,7 @@ On Windows, `Ctrl+Alt` is the same key as `AltGr`, which types characters such a
 | `alran.outputStyleCustom` | Custom answer style text appended to the system prompt, used when `alran.outputStyle` is `custom`. |
 | `alran.notifications.when`, `alran.notifications.events` | Notifications, matching the terminal UI's options |
 | `alran.confirmFullAccess` | Confirm before enabling Full Access |
+| `alran.rateLimit` | Retry behavior after provider throttling (429) or server errors (`default | none | once | infinite`). Choose it with **Alran: Set Retry Behavior…** or `/ratelimit`; passed to the agent as `--rate-limit`, takes effect for new sessions after reloading the agent. |
 
 Providers, permission rules and everything else stay in Alran's own `config.yaml` (**Alran: Open config.yaml**), shared with the terminal UI.
 
