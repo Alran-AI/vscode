@@ -774,6 +774,27 @@
         "win": "ctrl+shift+alt+e"
       },
       {
+        "command": "alran.fixSelection",
+        "key": "ctrl+alt+f",
+        "mac": "cmd+alt+f",
+        "when": "editorHasSelection",
+        "win": "ctrl+shift+alt+f"
+      },
+      {
+        "command": "alran.testSelection",
+        "key": "ctrl+alt+t",
+        "mac": "cmd+alt+t",
+        "when": "editorHasSelection",
+        "win": "ctrl+shift+alt+t"
+      },
+      {
+        "command": "alran.refactorSelection",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "editorHasSelection",
+        "win": "ctrl+shift+alt+r"
+      },
+      {
         "command": "alran.cancel",
         "key": "ctrl+alt+backspace",
         "mac": "cmd+alt+backspace",
