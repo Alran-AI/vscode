@@ -82,13 +82,16 @@ export const AGENT_HANDLED_COMMANDS: ReadonlySet<string> = new Set([
   'help',
   'init',
   'model',
+  'schedule',
   'status',
   'doctor',
   'context',
   'skills',
   'mcp',
+  'ultra',
   'usage',
   'compact',
+  'welcome',
 ]);
 
 export interface SlashInvocation {
