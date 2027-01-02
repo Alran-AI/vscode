@@ -82,6 +82,13 @@ describe('describeFailure', () => {
     });
   });
 
+  it('keeps the provider\'s rate-limit retry guidance instead of hiding it', () => {
+    const view = describeFailure(byok('429 Too many requests. Wait 30 seconds and try again.'));
+    expect(view).toMatchObject({ kind: 'rate-limit', retryable: true });
+    expect(view.detail).toContain('Wait a moment, then try again.');
+    expect(view.detail).toContain('Wait 30 seconds and try again.');
+  });
+
   it('suggests compacting when the context is full', () => {
     expect(
       describeFailure(byok("400 This model's maximum context length is 32768 tokens.")),
