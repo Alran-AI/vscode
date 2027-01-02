@@ -17,6 +17,7 @@
   "command.sideQuestion": "Nebenfrage stellen (/btw)…",
   "command.stopAgent": "Diesen Agenten stoppen",
   "command.cancel": "Laufende Antwort stoppen",
+  "command.cancelAll": "Alle laufenden Antworten stoppen",
   "command.retry": "Letzte Nachricht wiederholen",
   "command.compact": "Gespräch zusammenfassen",
   "command.exportSession": "Sitzung als Markdown exportieren…",

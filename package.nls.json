@@ -17,6 +17,7 @@
   "command.sideQuestion": "Ask a Side Question (/btw)…",
   "command.stopAgent": "Stop this agent",
   "command.cancel": "Stop Running Turn",
+  "command.cancelAll": "Stop All Running Turns",
   "command.retry": "Retry Last Message",
   "command.compact": "Compact Conversation",
   "command.exportSession": "Export Session as Markdown…",
