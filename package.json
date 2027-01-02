@@ -771,6 +771,7 @@
         "command": "alran.cancel",
         "key": "ctrl+alt+backspace",
         "mac": "cmd+alt+backspace",
+        "win": "ctrl+shift+alt+backspace",
         "when": "alran.running"
       },
       {
