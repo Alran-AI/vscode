@@ -119,6 +119,21 @@ describe('TUI parity', () => {
     expect(missing.map((command) => command.name)).toEqual([]);
   });
 
+  it('documents output-style with the enum value the manifest declares', () => {
+    const manifest = JSON.parse(read('package.json')) as {
+      contributes: { configuration: { properties: Record<string, { enum?: string[] }> } };
+    };
+    const outputStyle = manifest.contributes.configuration.properties['alran.outputStyle'];
+    const values = outputStyle?.enum ?? [];
+    const command = CLIENT_COMMANDS.find(({ name }) => name === 'output-style');
+    expect(command?.hint).toContain('custom');
+    expect(command?.hint).not.toContain('<style text>');
+    // The hint must not advertise a value the manifest does not accept.
+    for (const value of ['default', 'concise', 'explanatory', 'custom']) {
+      if (values.includes(value)) expect(command?.hint).toContain(value);
+    }
+  });
+
   it('no client command claims to open the TUI unless a slash handler routes it there', () => {
     const tuiNames = new Set(TUI_COMMANDS.map(({ name }) => name));
     const slash = read('src/host/slash.ts');
